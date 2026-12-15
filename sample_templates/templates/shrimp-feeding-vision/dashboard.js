@@ -21,7 +21,6 @@ const btn=(a,label,cls='',more='')=>'<button type="button" class="'+cls+'" data-
 const option=(k,v,current)=>'<option value="'+esc(k)+'"'+(String(current)===String(k)?' selected':'')+'>'+esc(v)+'</option>';
 const pill=(v,tone='')=>'<span class="pill '+tone+'">'+v+'</span>';
 const value=(k,n)=>n==null?'—':k===L.keys[1]?'≈ '+n+' mm':n+'<small> / 3</small>';
-const modes={auto:'Tự động',review:'AI đề xuất',manual:'Giữ mức tay'};
 const outcomes={fast:'Kết quả sau 5 s',slow:'Kết quả sau 60 s',lost:'Mất kết quả',unclear:'Thước bị che',offline:'Camera mất kết nối'};
 const names=['Cám dư','Cỡ tôm (mm)','Mức bệnh'];
 const dt=t=>(Math.floor(t/86400)?'Ngày '+(1+Math.floor(t/86400))+' · ':'')+L.time(t,true);
@@ -111,21 +110,30 @@ function tray(p,r=p.last,large=false) {
     '<rect x="65" y="141" width="175" height="16" rx="2" fill="#e9e7d8"/>'+scale+
     (r.status==='unclear'?'<path fill="#5e887e" d="M170 132l100-17 9 44H154z"/>':'')+'</svg>';
 }
-function row(p) {
-  const c=p.cfg,r=p.last,v=L.effective(r),on=L.active(p),live=state.links[p.io],q=p.pending;
-  const run=L.phase(state,p), next=on||q?L.time(p.next):'—';
-  const review=L.needsReview(p),hasJob=r?.status==='waiting',n=c.every;
-  const stopLabel=p.stopped?'Tiếp tục':'Tạm dừng';
-  const small=(x)=>'<small>'+x+'</small>';
-  return '<article class="pond" data-id="'+p.id+'">'+
-    '<div class="identity"><button data-do="details" class="link">'+pondName(p.id)+'</button><span class="io"><i class="dot '+(live?'':'off')+'"></i>IO Pro '+p.io+'</span></div>'+
-    '<div class="dose"><b>'+c.seconds+' <em>s</em></b>'+(q?'<strong>→ '+q.cfg.seconds+' s</strong>':'')+small(q?'Chờ '+L.time(q.at):modes[c.mode])+'</div>'+
-    '<div class="schedule"><b>'+next+'</b><span class="phase '+(!on?'off':p.run||p.hoist?'moving':'')+'">'+run+'</span></div>'+
-    '<div class="progress"><b>'+p.count+' <em>/ '+n+'</em></b><div class="track" style="--n:'+Math.min(n,15)+'"><div style="width:'+Math.min(100,p.count*100/n)+'%"></div></div></div>'+
-    '<div class="reading"><button class="photo" data-do="vision" aria-label="Xem nhá '+pondName(p.id)+'">'+tray(p)+'</button><div>'+status(p)+small(r?L.time(r.at,true):'—')+'</div></div>'+
-    L.keys.map((k,i)=>'<div class="metric '+(v[k]>=(i===0?2:i===2?1:Infinity)?'hot':'')+'"><span>'+['Cám dư','Cỡ tôm','Mức bệnh'][i]+'</span><b>'+value(k,v[k])+'</b></div>').join('')+
-    '<div class="ops">'+btn('vision',icon('edit')+(r?.status==='lost'&&!r.edited?'Nhập tay':'Ghi đè'),'plain'+(review&&!hasJob?' attention':''),r?'':'disabled')+
-    btn('config','Chỉnh cho ăn','tint')+btn('quick',icon(p.stopped?'play':'pause'),'square','title="'+stopLabel+' '+pondName(p.id)+'" aria-label="'+stopLabel+' '+pondName(p.id)+'" '+(!live||!c.seconds&&!p.stopped?'disabled':''))+'</div></article>';
+function card(p) {
+  const {cfg:c,last:r,pending:q}=p, v=L.effective(r), live=state.links[p.io];
+  const phase=L.phase(state,p),scheduled=L.active(p)&&!p.run&&!p.hoist;
+  const stopLabel=(p.stopped?'Tiếp tục ':'Tạm dừng ')+pondName(p.id);
+  const progress=Math.min(100,p.count*100/c.every);
+  const result=v.leftover_level==null?'':['Hết cám','Dư ít','Còn cám','Dư nhiều'][v.leftover_level];
+  const warning=v.disease_level>0?'Nghi bệnh · mức '+v.disease_level:'';
+  const note=warning || (r?.status==='waiting'&&!r.edited?'Đang đọc nhá':
+    r?.offline&&!r.edited?'Camera mất kết nối':result || (r?'Chưa rõ lượng dư':'Chưa đọc nhá'));
+  const trayLabel=r && r.status==='lost' && !r.edited?'Nhập tay':'Xem nhá';
+  const awaiting=q&&q.cfg.seconds!==c.seconds?' → '+q.cfg.seconds+' s':'';
+  return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
+    '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
+      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+(live?'IO '+p.io:'Mất kết nối')+'</span>'+
+      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!live||!c.seconds&&!p.stopped?'disabled':''))+'</div>'+
+    '<div class="dose-line"><div class="dose"><b>'+c.seconds+'</b> s'+(awaiting?'<strong>'+awaiting+'</strong>':' / lượt')+'</div>'+
+    '<div class="schedule">'+(q?'<small>Chờ áp dụng</small><b>'+L.time(q.at)+'</b>':scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
+        '<span class="phase '+(L.active(p)?'moving':'')+'">'+phase+'</span>')+'</div></div>'+
+    '<div class="progress"><span>Đọc nhá</span><div class="track" style="--n:'+Math.min(c.every,14)+'"><div style="width:'+progress+'%"></div></div><b>'+p.count+'/'+c.every+'</b></div>'+
+    '<button class="reading" data-do="vision" aria-label="Xem nhá '+pondName(p.id)+'" '+(!r?'disabled':'')+'>'+
+      '<span class="photo">'+tray(p)+'</span><span class="reading-info"><b class="'+(warning?'hot':'')+'">'+note+'</b>'+
+        (r && !(r.status==='waiting'&&!r.edited) && !(r.offline&&!r.edited)?status(p):'')+'</span></button>'+
+    '<div class="ops">'+btn('vision',icon(r?.status==='lost'?'edit':'camera')+trayLabel,'plain',r?'':'disabled')+
+    btn('config',icon('settings')+'Chỉnh cho ăn','primary')+'</div></article>';
 }
 function events(rows,details=false) {
   return rows.map(e=>'<div class="event" data-id="'+e.id+'"><time>'+dt(e.at)+'</time><span class="node"></span>'+
@@ -133,13 +141,13 @@ function events(rows,details=false) {
     (details&&e.details?.before?'<div class="diff">'+diff(e.details.before,e.details.after)+'</div>':'')).join('')||'<p class="empty">Chưa có hoạt động.</p>';
 }
 function diff(a,b) {
-  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'N',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy',scatter:'Đĩa rải',mode:'Chế độ'};
-  const val=(k,v)=>k==='mode'?modes[v]:['start','end'].includes(k)?L.time(v):v??'—';
-  return Object.keys(b).filter(k=>a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
+  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy cám',scatter:'Đĩa rải'};
+  const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
+  return Object.keys(b).filter(k=>k!=='mode' && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
-function scopedLogs(){
+function showHistory(){
   const id=Number($('logpond').value);
-  return state.log.filter(e=>(!id||id===e.id)&&(!device||state.ponds[e.id-1].io===device));
+  $('all-events').innerHTML=events(state.log.filter(e=>(!id||id===e.id)&&(!device||state.ponds[e.id-1].io===device)),true);
 }
 function render(){
   $('work').hidden=false;$('clock').textContent=dt(state.now);
@@ -149,9 +157,7 @@ function render(){
     btn('filter',v+' <span>'+list.filter(filters[k]).length+'</span>',filter===k?'selected':'','data-value="'+k+'" aria-pressed="'+(filter===k)+'"')).join('');
   $('devices').innerHTML=['A','B'].map(io=>btn('io','<i class="dot '+(state.links[io]?'':'off')+'"></i>IO Pro '+io+(state.links[io]?'':' · Mất kết nối'),
     device===io?'tint':'plain','data-value="'+io+'" title="Lọc theo IO Pro '+io+'" aria-pressed="'+(device===io)+'"')).join('');
-  $('ponds').innerHTML='<div class="columns">'+['Ao nuôi','Thời lượng','Lượt kế','Đọc nhá','Camera nhá','Cám dư','Cỡ tôm','Mức bệnh','Điều khiển'].map(t=>'<span>'+t+'</span>').join('')+'</div>'+
-    (list.filter(filters[filter]).map(row).join('')||'<div class="empty">Không có ao phù hợp.</div>');
-  $('events').innerHTML=events(scopedLogs().slice(0,5));
+  $('ponds').innerHTML=list.filter(filters[filter]).map(card).join('')||'<div class="empty">Không có ao phù hợp.</div>';
   playLabel();
 }
 const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
@@ -163,31 +169,38 @@ function close(){ $('drawer').close();tab='';draft=null; }
 function footer(html){$('actions').innerHTML=html;}
 function modal(view,id=focusId){
   playing=false;playLabel();focusId=id;tab=view;$('error').hidden=true;
-  const p=current(),c=p.cfg,dlg=$('drawer'),panel=$('panel'),general=['lab','all','reset'].includes(view);
-  $('heading').textContent=general?(view==='all'?'Nhật ký vận hành':'Mô phỏng'):cfg.names[id-1];
-  $('sub').textContent=general?cfg.title+' · '+dt(state.now):'IO Pro '+p.io+'   /   CAM0'+id+'   ·   '+dt(state.now);
+  const p=current(),c=p.cfg,dlg=$('drawer'),panel=$('panel'),general=['lab','all','reset','quick','confirm'].includes(view);
+  $('heading').textContent=['all','lab','reset'].includes(view)?(view==='all'?'Nhật ký':'Mô phỏng'):cfg.names[id-1];
+  $('sub').textContent=general?cfg.title+' · '+dt(state.now):'IO Pro '+p.io;
   $('tabs').innerHTML=general?'':Object.entries({vision:'Đọc nhá',config:'Cho ăn',log:'Nhật ký',sim:'Mô phỏng'}).map(([k,v])=>btn(k,v,k===view?'selected':'')).join('');
   $('tabs').hidden=general;
   footer(btn('close','Đóng'));
   if(view==='config'){
-    const q=p.pending,d=draft||q?.cfg||c;draft=null;
-    panel.innerHTML='<div class="summary"><div>IO đang áp <b>'+c.seconds+' s</b></div>'+pill(L.phase(state,p),L.active(p)?'':'gray')+'</div>'+
-      (q?'<div class="box pending">Đã nhận '+d.seconds+' s · Chờ '+L.time(q.at)+' '+btn('cancel','Hủy lệnh','link')+'</div>':'')+
-      (!state.links[p.io]?'<div class="box pending">IO mất kết nối</div>':'')+
-      '<form id="edit">'+h('Thời lượng mỗi lượt')+'<div class="fields">'+
-      field('Thời lượng mới','seconds',d.seconds,0,86400,'s')+field('Bước điều chỉnh','step',d.step,1,86400,'s')+
-      field('Tối thiểu','min',d.min,0,86400,'s')+field('Tối đa','max',d.max,0,86400,'s')+'</div>'+
-      h('Lịch và đọc nhá')+'<div class="fields">'+when('Bắt đầu','start',d.start)+when('Kết thúc','end',d.end)+
-      field('Chu kỳ','period',d.period/60,1,1440,'phút')+field('Đọc sau N lượt','every',d.every,1,1440,'lượt')+
-      field('Chờ tôm ăn tối thiểu','rest',d.rest,0,86400,'s')+select('Điều chỉnh', 'mode',modes,d.mode)+'</div>'+
-      h('Hai động cơ')+'<div class="fields">'+field('Đẩy cám · FEED','feed',d.feed,1,100,'/100')+
-      field('Đĩa rải · SCATTER','scatter',d.scatter,1,100,'/100')+'</div></form><div id="estimate"></div>';
-    footer(btn('quick',p.stopped?'Tiếp tục':'Tạm dừng','danger')+btn('preview','Xem thay đổi '+icon('arrow'),'primary'));
-    $('edit').oninput=estimate;estimate();
+    const q=p.pending,d=draft?.id===id?draft.cfg:q?.cfg||c;draft=null;
+    panel.innerHTML=(!state.links[p.io]?'<div class="box pending">IO mất kết nối</div>':'')+
+      (q?'<div class="box pending">Đang rải '+c.seconds+' s · Chờ '+L.time(q.at)+' '+btn('cancel','Hủy lệnh','link')+'</div>':'')+
+      '<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
+      '<div class="stepper">'+btn('less','−','square','aria-label="Giảm một giây"')+
+      '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+d.seconds+'" required><span>giây</span>'+
+      btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
+      slider('Đẩy cám','feed',d.feed)+slider('Đĩa rải','scatter',d.scatter)+
+      '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
+        when('Bắt đầu','start',d.start)+when('Kết thúc','end',d.end)+
+        field('Rải mỗi','period',d.period/60,1,1440,'phút')+field('Đọc nhá sau','every',d.every,1,1440,'lượt')+
+      '</div><small id="estimate"></small></details></form>';
+    footer(btn('close','Hủy')+btn('preview','Xem thay đổi '+icon('arrow'),'primary',state.links[p.io]?'':'disabled'));
+    $('edit').oninput=updateControls;
+    $('edit').addEventListener('invalid',e=>{
+      if(e.target.closest('details'))e.target.closest('details').open=true;
+    },true);
+    updateControls();
   }
   if(view==='vision'){selectedSurvey=p.last?.id;vision();}
-  if(view==='log'||view==='all'){
-    panel.innerHTML=events(view==='log'?state.log.filter(e=>e.id===p.id):scopedLogs(),true);
+  if(view==='log')panel.innerHTML=events(state.log.filter(e=>e.id===p.id),true);
+  if(view==='all'){
+    panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...state.ponds.filter(a=>!device||a.io===device).map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
+    const picker=panel.querySelector('select');
+    picker.id='logpond';picker.onchange=showHistory;showHistory();
   }
   if(view==='sim'){
     const v=p.example;
@@ -210,7 +223,7 @@ function modal(view,id=focusId){
     const reset=view==='reset',save=view==='confirm';
     panel.innerHTML=h(reset?'Khôi phục bốn ao mẫu?':save?'Xác nhận thay đổi':p.stopped?'Tiếp tục theo lịch?':'Dừng hai động cơ ngay?')+
       '<div class="box">'+(reset?'Xóa thay đổi và nhật ký của phiên mô phỏng này.':save?
-        diff(p.cfg,draft)+'<hr>Áp dụng từ '+dt(L.slot(draft,state.now))+
+        diff(p.pending?.cfg||p.cfg,draft.cfg)+'<hr>Áp dụng từ '+dt(L.slot(draft.cfg,state.now))+
           (p.run?' · Giữ nguyên lượt đang chạy':'')+(p.pending?' · Thay bản đang chờ':'')+
           (p.stopped?' · Ao vẫn tạm dừng':''):
         pondName(p.id)+' · '+c.seconds+' s/lượt'+(!p.stopped&&p.pending?' · Hủy cả bản đang chờ':''))+'</div>';
@@ -223,6 +236,23 @@ function formData(){
   const el=$('edit');if(!el.reportValidity())return null;
   return Object.fromEntries(new FormData(el));
 }
+function slider(label,key,n){
+  return '<div class="motor"><label for="'+key+'">'+label+'</label>'+
+    '<output for="'+key+'" id="'+key+'-out">'+n+'</output>'+
+    '<input name="'+key+'" id="'+key+'" type="range" min="1" max="100" value="'+n+'" step="1"></div>';
+}
+function updateControls(){
+  const input=$('seconds');
+  for(const [action,limit] of [['less','min'],['more','max']]){
+    $('edit').querySelector('[data-do="'+action+'"]').disabled=input.valueAsNumber===Number(input[limit]);
+  }
+  for(const name of ['feed','scatter']){
+    const range=$(name);
+    $(name+'-out').value=range.value;
+    range.style.setProperty('--level',100*(range.valueAsNumber-1)/99+'%');
+  }
+  estimate();
+}
 function estimate(){
   const e=$('edit').elements;
   const n=Number(e.every.value);
@@ -233,34 +263,36 @@ function estimate(){
 }
 function preview(){
   const data=formData();if(!data)return;
-  const c={};
-  for(const [k,v] of Object.entries(data)){
-    c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='mode'?v:k==='period'?Number(v)*60:Number(v);
+  const p=current(),c={...(p.pending?.cfg||p.cfg)};
+  for(const k of ['seconds','start','end','period','every','feed','scatter']){
+    const v=data[k];
+    c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='period'?Number(v)*60:Number(v);
   }
   L.validate(c);
   if(!diff(current().pending?.cfg||current().cfg,c))throw Error('Chưa thay đổi tham số.');
-  draft=c;modal('confirm');
+  draft={id:focusId,cfg:c};modal('confirm');
 }
 function vision(){
   const p=current(),all=[p.last,...p.history].filter(Boolean),r=all.find(x=>x.id===selectedSurvey),panel=$('panel');
-  if(!r){panel.innerHTML='<p class="empty">Chưa có lần đọc nhá.</p>';return;}
+  if(!r){panel.innerHTML='<p class="empty">Chưa có lần đọc nhá.</p>';footer(btn('close','Đóng'));return;}
   const v=L.effective(r),editable=r===p.last;
+  const revised=Object.keys(r.patch).length>0;
+  const controls=L.keys.map((k,i)=>{
+    const val=r.patch[k]??'';
+    const editor=i===1?'<input aria-label="'+names[i]+'" type="number" step="0.1" min="0.1" max="999" name="'+k+'" value="'+esc(val)+'" placeholder="Theo AI">':
+      '<select name="'+k+'" aria-label="'+names[i]+'">'+option('','Theo AI',val)+
+        [0,1,2,3].map(n=>option(n,n,val)).join('')+'</select>';
+    return '<span>'+names[i]+'</span><span>'+value(k,r.raw?.[k])+'</span>'+
+      (editable?editor:'<b>'+value(k,v[k])+'</b>');
+  }).join('');
   panel.innerHTML='<div class="line">'+select('Lần đọc nhá','survey',Object.fromEntries(all.map(x=>[x.id,'#'+x.id+' · '+dt(x.at)])),r.id)+status(p,r)+'</div>'+
     '<div class="zoom">'+tray(p,r,true)+'<span>Ảnh mô phỏng · Thước 10 cm</span></div>'+
-    '<div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>Đang dùng</b>'+
-    L.keys.map((k,i)=>'<span>'+names[i]+'</span><span>'+value(k,r.raw?.[k])+'</span><b>'+value(k,v[k])+(k in r.patch?' <i>Tay</i>':'')+'</b>').join('')+'</div>'+
-    (editable?h('Ghi đè kết quả')+'<form id="edit"><div class="fields">'+L.keys.map((k,i)=>
-      i===1?'<label>Cỡ tôm (mm)<input type="number" min="0.1" step="0.1" max="999" name="'+k+'" value="'+esc(r.patch[k])+'" placeholder="Theo AI"></label>':
-      select(names[i],k,{'':'Theo AI',0:'0',1:'1',2:'2',3:'3'},r.patch[k]??'')).join('')+
-      '</div><label>Lý do sửa<input required name="reason" maxlength="150" placeholder="Nhập lý do hoặc quan sát tại ao"></label></form>':'')+
-    (r.edits.length?h('Lịch sử ghi đè')+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+'<br>'+esc(e.reason)+'<div>'+diff(e.before,e.after)+'</div></div>').join(''):'');
+    '<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
+    (editable?'<label>Lý do sửa<input required name="reason" maxlength="150"></label>':'')+'</form>'+
+    (r.edits.length?'<details><summary>Lịch sử chỉnh sửa</summary>'+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+'<br>'+esc(e.reason)+'<div>'+diff(e.before,e.after)+'</div></div>').join('')+'</details>':'');
   panel.querySelector('[name=survey]').onchange=e=>{selectedSurvey=Number(e.target.value);vision();};
-  const proposal=editable?L.propose(state,p):null;
   if(editable) {
-    const report=proposal!=null?btn('approve','Duyệt '+proposal+' s','tint'):
-      '<small>'+(p.pending?'Chờ '+p.pending.cfg.seconds+' s':r.used?'Đã áp dụng':'Giữ '+p.cfg.seconds+' s')+'</small>';
-    footer(report+(Object.keys(r.patch).length?btn('undo','Bỏ ghi đè'):'')+btn('override','Lưu ghi đè','primary'));
-    $('edit').oninput=()=>{const a=$('actions').querySelector('[data-do=approve]');if(a)a.disabled=true;};
+    footer((revised?btn('undo','Bỏ ghi đè'):btn('close','Hủy'))+btn('override','Lưu kết quả','primary'));
   }else footer(btn('close','Đóng'));
 }
 function command(text){return {id:focusId,io:current().io,text};}
@@ -280,7 +312,7 @@ function handle(a,v,id) {
   const p=current();
   switch(a) {
     case 'filter': filter=v;return render();
-    case 'io':device=device===v?'':v;$('logpond').value='';return render();
+    case 'io':device=device===v?'':v;return render();
     case 'close':return close();
     case 'back':return modal('config');
     case 'details':return modal('log',id);
@@ -298,20 +330,59 @@ function handle(a,v,id) {
         if(s.links[v]&&b.pending?.survey && b.last?.edited && b.pending.survey===b.last.id)L.cancel(s,b);
       }
     },'Đã cập nhật IO Pro '+v);
-    case 'reset-ok':return change(s=>Object.assign(s,L.seed()),'Đã đặt lại bốn ao mẫu').then(()=>{device='';filter='all';$('logpond').value='';render();});
+    case 'reset-ok':return change(s=>Object.assign(s,L.seed()),'Đã đặt lại bốn ao mẫu').then(()=>{device='';filter='all';render();});
     case 'override':case 'undo':return setOverride(a==='undo');
     case 'preview':return preview();
-    case 'approve':{
-      const n=L.propose(state,p);if(n==null)throw Error('Không còn đề xuất hợp lệ.');
-      return change((s,b)=>L.queue(s,b,{...b.cfg,seconds:n},'duyệt'),'Đã duyệt '+n+' s',command('APPROVE '+n));
+    case 'more':case 'less':{
+      const number=$('seconds');if(a==='more')number.stepUp();else number.stepDown();
+      return updateControls();
     }
-    case 'save':return change((s,b)=>L.queue(s,b,draft),'IO đã nhận · Chờ áp dụng',command('CONFIG '+JSON.stringify(draft)));
+    case 'save':return change((s,b)=>L.queue(s,b,draft.cfg),'IO đã nhận · Chờ áp dụng',command('CONFIG '+JSON.stringify(draft.cfg)));
     case 'toggle':return change((s,b)=>L.stop(s,b),p.stopped?'Đã tiếp tục lịch':'Đã dừng hai động cơ',command(p.stopped?'RESUME':'STOP'));
     case 'cancel':return change((s,b)=>L.cancel(s,b),'Đã hủy thay đổi',command('CANCEL'));
     default:return modal(a,id);
   }
 }
+// Same picker, palette and storage key as monitoring-aquaculture-ponds.
+function initThemePicker(){
+  const toggle=$('theme-picker-toggle'),menu=$('theme-picker-menu');
+  const options=Array.from(menu.querySelectorAll('[data-theme-option]'));
+  const key='sample-dashboard-theme';
+  const selectTheme=(id,persist)=>{
+    if(!options.some(o=>o.dataset.themeOption===id))id='neumorphism';
+    document.documentElement.setAttribute('data-theme',id);
+    for(const button of options){
+      const active=button.dataset.themeOption===id;
+      button.setAttribute('aria-checked',String(active));
+      button.setAttribute('aria-pressed',String(active));
+    }
+    if(persist)try{localStorage.setItem(key,id);}catch{}
+  };
+  const open=value=>{
+    menu.classList.toggle('is-open',value);
+    toggle.setAttribute('aria-expanded',String(value));
+    if(value)menu.querySelector('[aria-checked=true]').focus({preventScroll:true});
+  };
+  toggle.onclick=()=>open(!menu.classList.contains('is-open'));
+  menu.onclick=event=>{
+    const option=event.target.closest('[data-theme-option]');
+    if(!option)return;
+    selectTheme(option.dataset.themeOption,true);open(false);toggle.focus();
+  };
+  document.addEventListener('click',e=>{if(!e.target.closest('#theme-picker'))open(false);});
+  document.addEventListener('keydown',e=>{
+    if(!menu.classList.contains('is-open'))return;
+    if(e.key==='Escape'){open(false);toggle.focus();}
+    if(['ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      options[(options.indexOf(document.activeElement)+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus();
+    }
+  });
+  window.addEventListener('storage',e=>{if(e.key===key)selectTheme(e.newValue,false);});
+  selectTheme(document.documentElement.getAttribute('data-theme'),false);
+}
 async function init(){
+  initThemePicker();
   $('farm').textContent=cfg.title;
   for(const [id,key] of Object.entries({logo:'shrimp',close:'close',lab:'settings'}))$(id).innerHTML=icon(key);
   $('lab').innerHTML=icon('settings')+'<span>Kịch bản</span>';
@@ -336,8 +407,7 @@ async function init(){
     };
     return;
   }
-  $('logpond').innerHTML=option('','Tất cả ao','')+state.ponds.map(p=>option(p.id,cfg.names[p.id-1])).join('');
-  $('logpond').onchange=render;
+  $('history').innerHTML=icon('list')+'<span>Nhật ký</span>';
   $('history').onclick=()=>modal('all');
   $('run').onclick=()=>{playing=!playing;playLabel();};
   $('step').onclick=()=>jump(300);

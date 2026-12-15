@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const L=require('./simulation.js');
 function setup(scenario='fast'){
   const s=L.seed(),p=s.ponds[0];
-  p.cfg.mode='auto';p.scenario=scenario;
+  p.scenario=scenario;
   p.count=p.cfg.every;
   return [s,p];
 }
@@ -72,7 +72,7 @@ test('disease or missing reference blocks automatic changes',()=>{
   }
 });
 test('one simulated day includes 144 slots and 35 reads for N=4',()=>{
-  const s=L.seed(),p=s.ponds[0];p.cfg.mode='manual';
+  const s=L.seed(),p=s.ponds[0];p.example.leftover_level=1;
   L.advance(s,86400-s.now);L.advance(s,64800);
   assert.equal(p.completed,144);assert.equal(p.checks,35);
 });
@@ -88,5 +88,23 @@ test('shortcuts stop at spin up, lift and capture with no skipped events',()=>{
   L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:40');
   L.advance(s,10);assert.equal(p.last.status,'waiting');
   L.advance(s,5);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
-  L.advance(s,5);assert.equal(p.run.seconds,17);assert.equal(p.count,0);
+  L.advance(s,5);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
+});
+test('time limits stay fixed while an operator changes the motor settings',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  for(const change of [{min:2},{max:30}])assert.throws(()=>L.queue(s,p,{...p.cfg,...change}));
+  L.queue(s,p,{...p.cfg,feed:1,scatter:100});
+  assert.equal(p.cfg.feed,60);
+  L.seek(s,'run');
+  assert.equal(p.cfg.feed,1);assert.equal(p.cfg.scatter,100);
+  assert.equal(p.cfg.min,0);assert.equal(p.cfg.max,22);
+  assert.equal(p.cfg.seconds,17);
+});
+test('a manual change takes priority, then the next valid survey adjusts automatically',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  L.queue(s,p,{...p.cfg,seconds:20});
+  L.seek(s,'run');assert.equal(p.cfg.seconds,20);
+  L.seek(s,'tray');L.advance(s,15);
+  assert.equal(p.pending.cfg.seconds,19);assert.equal(p.cfg.seconds,20);
+  L.advance(s,5);assert.equal(p.cfg.seconds,19);
 });

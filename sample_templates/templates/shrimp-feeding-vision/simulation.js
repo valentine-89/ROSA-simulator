@@ -24,7 +24,6 @@
       throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (1–100).');
     if (c.max+2+c.rest+20>c.period || c.max+2+3+20>c.period)
       throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
-    if (!['auto','review','manual'].includes(c.mode)) throw Error('Chế độ không hợp lệ.');
   }
   function log(s,p,text,source='IO Pro',details=null) {
     s.log.unshift({at:s.now,id:p.id,text,source, details});
@@ -38,7 +37,7 @@
     const values=[metrics(2,84,0),null,metrics(2,null,0),null];
     for(let i=0;i<4;i++){
       const cfg={seconds:[17,17,19,0][i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
-        every:[4,4,8,1][i],feed:60,scatter:70,rest:180,mode:i===0?'review':'auto'};
+        every:[4,4,8,1][i],feed:60,scatter:70,rest:180};
       const p={id:i+1,io:i<2?'A':'B',cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22802+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
@@ -65,17 +64,16 @@
     return v===null || (k===keys[1] ? Number.isFinite(v)&&v>0 :
       Number.isInteger(v)&&v>=0&&v<=3);
   }
-  const rIsHandled=r=>r.used || r.edited;
   function needsReview(p) {
     if(!p.last) return false;
     const v=effective(p.last);
-    return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3 || (p.cfg.mode==='review' && !rIsHandled(p.last) && v.leftover_level!==1);
+    return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
   }
   function propose(s,p) {
     const r=p.last, c=p.cfg, v=effective(r);
     if(!r||!active(p)||p.run?.at===s.now||r.used||r.base!==p.rev||
       s.now-r.at>120||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
-      c.mode==='manual'||p.pending) return null;
+      p.pending) return null;
     // In the lab, successful feed and a reliable tray are the evidence for increasing.
     if(v.leftover_level===0 && (!p.completed || !p.lastEnd)) return null;
     const diff=v.leftover_level===0?1:v.leftover_level===1?0:-1;
@@ -85,6 +83,8 @@
   function queue(s,p,cfg,source='tay') {
     validate(cfg);
     if(!s.links[p.io]) throw Error('IO mất kết nối. Chưa gửi thay đổi.');
+    // Operator changes and AI decisions must respect the commissioned time limits.
+    if(cfg.min!==p.cfg.min || cfg.max!==p.cfg.max)throw Error('Không được đổi giới hạn thời gian rải.');
     if(source!=='tay' && cfg.seconds!==propose(s,p)) throw Error('Đề xuất đã thay đổi hoặc hết hạn.');
     if(p.pending) log(s,p,'Hủy bản chờ cũ','ROSA');
     const at=slot(cfg,s.now);
@@ -145,7 +145,7 @@
       (r.edited?' · Giữ bản sửa tay':''),'Vision');
     if(r!==p.last)return;
     const t=propose(s,p);
-    if(t!==null && p.cfg.mode==='auto' && !r.edited)queue(s,p,{...p.cfg,seconds:t},'auto');
+    if(t!==null && !r.edited)queue(s,p,{...p.cfg,seconds:t},'auto');
   }
   function tick(s,p) {
     const n=s.now;

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cho tôm ăn · ROSA</title>
   <link rel="stylesheet" href="/dashboard-themes.css?v=2026.04.18" />
-  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=1" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=2" />
   <script>
     (function () {
       try {
@@ -35,19 +35,37 @@
     <section class="work" hidden id="work">
       <div class="toolbar">
         <nav id="filters" aria-label="Lọc ao"></nav>
-        <div id="devices" class="group"></div>
+        <div class="group"><div id="devices" class="group"></div>
+          <button type="button" id="history" aria-label="Nhật ký" title="Nhật ký"></button>
+        </div>
       </div>
       <div id="ponds"></div>
-      <section class="ledger">
-        <div class="header"><h2>Nhật ký vận hành</h2><div class="group"><select id="logpond" aria-label="Lọc nhật ký"></select><button id="history">Xem tất cả</button></div></div>
-        <div id="events"></div>
-      </section>
     </section>
   </main>
   <dialog id="drawer"><div class="dialoghead"><div><h2 id="heading"></h2><small id="sub"></small></div><button aria-label="Đóng" id="close" class="square"></button></div>
     <div id="tabs"></div><div id="panel"></div><div id="error" role="alert" hidden></div><div id="actions"></div>
   </dialog>
   <div id="toast" role="status" hidden></div>
+  <div class="theme-picker" id="theme-picker">
+    <button class="theme-picker-toggle" type="button" id="theme-picker-toggle" aria-label="Chọn giao diện"
+      aria-haspopup="true" aria-expanded="false">&#127912;</button>
+    <div class="theme-picker-menu" id="theme-picker-menu" role="menu" aria-label="Tùy chọn giao diện">
+      <button class="theme-menu-button" type="button" data-theme-option="neumorphism"
+        role="menuitemradio">Neumorphism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="aurora-ui" role="menuitemradio">Aurora
+        UI</button>
+      <button class="theme-menu-button" type="button" data-theme-option="modern-flat" role="menuitemradio">Modern
+        Flat</button>
+      <button class="theme-menu-button" type="button" data-theme-option="glassmorphism"
+        role="menuitemradio">Glassmorphism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="cyberpunk"
+        role="menuitemradio">Cyberpunk</button>
+      <button class="theme-menu-button" type="button" data-theme-option="neo-brutalism" role="menuitemradio">Neo
+        Brutalism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="bento-grid" role="menuitemradio">Bento
+        Grid</button>
+    </div>
+  </div>
   <!-- AI-BRIDGE-EDITABLE HTML LAYOUT: END -->
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: START -->
   <script id="shrimp-config" type="application/json">
@@ -66,10 +84,10 @@
   </script>
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=1"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=2"></script>
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=1"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=2"></script>
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
 </body>
 </html>
