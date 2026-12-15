@@ -7,12 +7,13 @@ Mỗi ao có một thẻ. Bấm nút bảng màu ở góc dưới bên phải đ
 ## Mở và thử
 
 1. Khởi động ROSA Simulator. Chọn **Cho tôm ăn · AI Vision**, chọn **Tiếng Việt** rồi mở **Preview**. Nếu chưa có dữ liệu, nhấn **Nạp bốn ao** để ghép các bảng mẫu vào dữ liệu Simulator. Trên máy đang chạy ở cổng 4177 có thể [mở trực tiếp](http://127.0.0.1:4177/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html).
-2. Nhấn **Chạy** và chọn 1×, 10× hoặc 60×. Đồng hồ dừng khi mở bảng sửa. Dùng **+5 phút** để qua một chu kỳ mặc định hoặc vào **Kịch bản** để đến đúng lúc kéo nhá, rải, tua theo giây hay ngắt kết nối từng IO.
-3. **Ao 01 · IO Pro A** đang ở 17 s. Vào **Kịch bản → Đến lúc kéo nhá**. Đồng hồ tới 06:39:40. Thêm 5 s ba lần. Khi AI báo dư mức 2, máy tự nhận mức 16 s cho lượt kế. Thử mở **Xem nhá**, sửa cám dư thành 1 và nhập lý do. Ghi đè trước khi chốt sẽ hủy đề xuất đang chờ nếu IO xác nhận được. Kiểm tra lại sau 06:40.
-4. **Ao 02 · IO Pro A** có một lần mất kết quả. Chọn **Nhập tay**, điền cám dư, chiều dài theo thước 10 cm và mức bệnh, ghi lý do. Trường để theo AI sẽ dùng số liệu gốc khi có. Muốn chỉnh máy, vào **Chỉnh cho ăn**.
+2. Nhấn **Chạy** và chọn 1×, 10× hoặc 60×. Đồng hồ dừng khi mở bảng sửa. Dùng **Kịch bản → +5 phút** để qua một chu kỳ mặc định hoặc vào **Kịch bản** để đến đúng lúc kéo nhá, rải, tua theo giây hay ngắt kết nối từng IO.
+3. **Ao 01 · IO Pro A** đang ở 17 s. Vào **Kịch bản → Đến lúc kéo nhá**. Đồng hồ tới 06:39:40. Thêm 5 s ba lần. Khi AI báo dư mức 2, máy tự nhận mức 16 s cho lượt kế. Bấm vào ô kết quả có hình bút chì, sửa cám dư thành 1 và nhập lý do. Ghi đè trước khi chốt sẽ hủy đề xuất đang chờ nếu IO xác nhận được. Kiểm tra lại sau 06:40.
+4. **Ao 02 · IO Pro A** có một lần mất kết quả. Bấm vào ô kết quả trên thẻ ao, điền cám dư, chiều dài theo thước 10 cm và mức bệnh, ghi lý do. Trường để theo AI sẽ dùng số liệu gốc khi có. Muốn chỉnh máy, vào **Chỉnh cho ăn**.
 5. **Ao 03 · IO Pro B** có ảnh bị che thước. Cỡ tôm chưa rõ hiển thị dấu gạch. Trong **Chỉnh cho ăn**, dùng nút − và + để đổi số giây. Kéo hai thanh **Đẩy cám** và **Đĩa rải**. Mở **Lịch rải và đọc nhá** nếu cần sửa giờ, chu kỳ hoặc số lượt giữa hai lần đọc. Xem trước, xác nhận và kiểm tra mức đã áp ở lượt kế tiếp.
 6. **Ao 04 · IO Pro B** đang ở 0 s. Đặt 17 s rồi qua mốc kế. Kiểm tra N = 1, kết quả sau 60 s và thời lượng của hai lượt liên tiếp. Nút tạm dừng ngắt cả hai động cơ mô phỏng ngay.
-7. Bấm tên ao để xem nhật ký theo ao. Chọn **Mô phỏng** trong bảng chi tiết để đổi phản hồi cho lần đọc kế tiếp. **Kịch bản → Đặt lại mô phỏng** đặt lại dữ liệu thử của cả bốn ao khi xác nhận.
+7. Bấm **Lịch sử đọc nhá** trên thẻ ao để xem tối đa 13 lần gần nhất, mới nhất ở trên. Bấm ảnh để phóng to, bấm thời gian để xem kết quả gốc và các chỉnh sửa. Chỉ lần mới nhất cho phép sửa tay. Mức rải là số giây mỗi lượt tại thời điểm chụp. Dấu gạch biểu thị chưa có số liệu.
+8. Bấm tên ao để xem nhật ký theo ao. Vào **Kịch bản** ở đầu trang để đổi phản hồi của từng ao cho lần đọc kế tiếp. **Kịch bản → Đặt lại mô phỏng** đặt lại dữ liệu thử của cả bốn ao khi xác nhận.
 
 ## Phạm vi
 

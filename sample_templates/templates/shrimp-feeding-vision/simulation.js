@@ -29,21 +29,32 @@
     s.log.unshift({at:s.now,id:p.id,text,source, details});
     if (s.log.length>120) s.log.length=120;
   }
+  const startFeed=[17,17,19,0], firstSurveyAt=22790;
+  // A reading is tied to the dose in use when the tray was photographed.
+  // The opening readings in the demo belong to the fixed, pre-simulated morning.
+  function feedAt(p,r) {
+    if(Number.isFinite(r.feedSeconds))return r.feedSeconds;
+    if(r.id===1 && r.at===firstSurveyAt && p.id<=3)return startFeed[p.id-1];
+    return null;
+  }
   function survey(p,at,raw,status) {
-    return {id:++p.serial,at,raw,status,patch:{},edited:false,used:false,base:p.rev,edits:[]};
+    return {id:++p.serial,at,feedSeconds:p.cfg.seconds,raw,status,patch:{},edited:false,used:false,base:p.rev,edits:[]};
+  }
+  function readings(p) {
+    return [p.last,...p.history].filter(Boolean).sort((a,b)=>b.at-a.at || b.id-a.id);
   }
   function seed() {
     const s={now:22860,log:[],links:{A:true,B:true},ponds:[]};
     const values=[metrics(2,84,0),null,metrics(2,null,0),null];
     for(let i=0;i<4;i++){
-      const cfg={seconds:[17,17,19,0][i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
+      const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
         every:[4,4,8,1][i],feed:60,scatter:70,rest:180};
       const p={id:i+1,io:i<2?'A':'B',cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22802+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
       if(i!==3){
-        p.last=survey(p,22790,values[i],['ok','lost','unclear'][i]);
+        p.last=survey(p,firstSurveyAt,values[i],['ok','lost','unclear'][i]);
         if(i===0){p.last.patch={leftover_level:1};p.last.edited=true;
           p.last.edits.push({at:22852,by:'Người nuôi',reason:'Kiểm tra nhá, cám còn ít',before:values[i],after:metrics(1,84,0)});}
       }
@@ -130,6 +141,8 @@
     const mode=s.links[p.io]?p.scenario:'offline';
     p.last=survey(p,s.now,null,'waiting');
     p.last.offline=mode==='offline';
+    // Retain the simulated scene, independent of late results and operator edits.
+    if(!p.last.offline)p.last.photo={residue:p.example.leftover_level,obscured:mode==='unclear'};
     if(mode!=='offline')p.checks++;
     log(s,p,'Nhá ổn định · '+(mode==='offline'?'Mất kết nối':'Chụp ảnh #'+p.last.id));
     const delay={fast:5,slow:60,lost:121,unclear:5,offline:1}[mode];
@@ -219,7 +232,7 @@
     }
     return payload;
   }
-  const api={seed,keys,seek,validate,active,slot,time,phase,metrics,propose,effective,needsReview,
+  const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,propose,effective,needsReview,
     advance,queue,cancel,stop,override,telemetry,log};
   if(typeof module!=='undefined')module.exports=api;
   else root.ShrimpLab=api;

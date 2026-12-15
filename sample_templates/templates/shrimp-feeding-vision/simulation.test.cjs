@@ -108,3 +108,38 @@ test('a manual change takes priority, then the next valid survey adjusts automat
   assert.equal(p.pending.cfg.seconds,19);assert.equal(p.cfg.seconds,20);
   L.advance(s,5);assert.equal(p.cfg.seconds,19);
 });
+test('tray history preserves the feed dose and scene at capture, newest first',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  assert.deepEqual(L.readings(s.ponds[3]),[]);
+  L.seek(s,'tray');L.advance(s,10);
+  const reading=p.last;
+  assert.equal(reading.status,'waiting');
+  assert.deepEqual(reading.photo,{residue:2,obscured:false});
+  L.advance(s,10);
+  assert.equal(p.cfg.seconds,16);
+  p.example.leftover_level=1;
+  L.seek(s,'tray');L.advance(s,10);
+  assert.deepEqual(L.readings(p).map(r=>[r.id,L.feedAt(p,r)]),[[3,16],[2,17],[1,17]]);
+  assert.equal(reading.photo.residue,2);
+  assert.equal(L.effective(p.history[1]).leftover_level,1);
+  assert.equal(p.history[1].raw.leftover_level,2);
+  assert.equal(L.feedAt(p,{feedSeconds:0}),0);
+  assert.equal(L.feedAt(p,{id:7}),null);
+  L.advance(s,40000);
+  assert.equal(L.readings(p).length,13);
+  assert.equal(L.readings(s.ponds[3]).length,0);
+});
+test('manual zero, missing camera and missing AI remain distinct in tray history',()=>{
+  for(const mode of ['lost','offline','unclear']){
+    const [s,p]=setup(mode);
+    L.advance(s,360);
+    const r=p.last;
+    assert.equal(Boolean(r.photo),mode!=='offline');
+    if(r.photo)assert.equal(r.photo.obscured,mode==='unclear');
+    const photo=JSON.stringify(r.photo);
+    L.override(s,p,{leftover_level:0},'Đã xem nhá','A');
+    assert.equal(L.effective(r).leftover_level,0);
+    assert.equal(JSON.stringify(r.photo),photo);
+    assert.equal(L.feedAt(p,r),17);
+  }
+});

@@ -5,8 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cho tôm ăn · ROSA</title>
-  <link rel="stylesheet" href="/dashboard-themes.css?v=2026.04.18" />
-  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=2" />
+  <link rel="stylesheet" href="/dashboard-themes.css?v=3026.04.18" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=3" />
   <script>
     (function () {
       try {
@@ -27,7 +27,6 @@
         <span class="lab">Mô phỏng</span><time id="clock">06:21:00</time>
         <button id="run" class="primary" title="Chạy đồng hồ"></button>
         <select aria-label="Tốc độ mô phỏng" id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option></select>
-        <button id="step">+5 phút</button>
         <button id="lab" class="square" title="Kịch bản mô phỏng" aria-label="Kịch bản mô phỏng"></button>
       </div>
     </header>
@@ -42,8 +41,15 @@
       <div id="ponds"></div>
     </section>
   </main>
-  <dialog id="drawer"><div class="dialoghead"><div><h2 id="heading"></h2><small id="sub"></small></div><button aria-label="Đóng" id="close" class="square"></button></div>
-    <div id="tabs"></div><div id="panel"></div><div id="error" role="alert" hidden></div><div id="actions"></div>
+  <dialog id="drawer" aria-labelledby="heading"><div class="dialoghead"><div><h2 id="heading"></h2></div><button aria-label="Đóng" id="close" class="square"></button></div>
+    <div id="panel"></div><div id="error" role="alert" hidden></div><div id="actions"></div>
+  </dialog>
+  <dialog id="photo-viewer" aria-labelledby="photo-heading">
+    <div class="dialoghead">
+      <div><h2 id="photo-heading"></h2><small id="photo-time"></small></div>
+      <button type="button" aria-label="Đóng ảnh" id="close-photo" class="square"></button>
+    </div>
+    <div id="photo-frame"></div>
   </dialog>
   <div id="toast" role="status" hidden></div>
   <div class="theme-picker" id="theme-picker">
@@ -84,10 +90,10 @@
   </script>
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=2"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=3"></script>
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=2"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=3"></script>
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
 </body>
 </html>
