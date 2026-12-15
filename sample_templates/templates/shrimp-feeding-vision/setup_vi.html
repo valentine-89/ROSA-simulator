@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt trại tôm</title><link rel="stylesheet" href="/sample_dashboards/setup_shared.css">
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:16px}form{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}input{font:inherit;width:100%;padding:9px;border-radius:6px;box-sizing:border-box;border:1px solid #8babb5;background:transparent;color:inherit}</style>
+</head><body><form id="editor" onsubmit="return false"></form>
+<script src="/sample_dashboards/setup_bridge.js"></script>
+<script>
+let config;
+const form=document.getElementById('editor');
+DashboardSetupBridge.start({
+  onInit({config:original}){
+    config=original;
+    form.replaceChildren();
+    ['Tên trại','Người thao tác','IO Pro A · 01','IO Pro A · 02','IO Pro B · 03','IO Pro B · 04'].forEach((caption,i)=>{
+      const el=document.createElement('label'),input=document.createElement('input');
+      el.textContent=caption; input.maxLength=35;input.required=true;
+      input.value=[config.title,config.operator,...config.names][i];
+      el.append(input);form.append(el);
+    });
+  },
+  onCollect(){
+    const [title,operator,...names]=Array.from(form.elements,e=>e.value.trim());
+    if(!title||!operator||names.some(x=>!x)||new Set(names).size!==4)throw Error('Nhập đủ tên trại, người thao tác và bốn tên ao khác nhau.');
+    return {...config,title,operator,names};
+  }
+});
+</script></body></html>

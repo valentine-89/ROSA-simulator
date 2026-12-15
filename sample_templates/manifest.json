@@ -682,6 +682,49 @@
       ]
     },
     {
+      "id": "shrimp-feeding-vision",
+      "name": "Cho tôm ăn · AI Vision",
+      "description": "Mô phỏng bốn ao trên hai IO Pro. Điều chỉnh liều rải, đọc nhá và duyệt kết quả Vision.",
+      "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
+      },
+      "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
+      "default-fields": [],
+      "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata",
+      "image": "/sample_dashboards/shrimp-feeding-vision/sample.png",
+      "tags": [
+        "ao tôm",
+        "cho ăn",
+        "Vision",
+        "IO Pro",
+        "mô phỏng"
+      ],
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "Tiếng Việt",
+          "name": "Cho tôm ăn · AI Vision",
+          "description": "Mô phỏng bốn ao trên hai IO Pro. Điều chỉnh liều rải, đọc nhá và duyệt kết quả Vision.",
+          "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
+          },
+          "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
+          "default-fields": [],
+          "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata"
+        }
+      },
+      "macro-examples": [
+        {
+          "label": "Đọc phiên mô phỏng",
+          "payload": {
+            "macro": "shrimp-sim-read"
+          }
+        }
+      ]
+    },
+    {
       "id": "monitoring-aquaculture-ponds",
       "name": "Monitoring Aquaculture Ponds",
       "description": "Overview:\nContext-aware dashboard for aquaculture pond cabinets, with shared alarm/control history, 1-phase or 3-phase electrical telemetry, ambient temperature monitoring, contactor control, and on-device timer schedules.\n\nType:\ntelemetry + timeseries + database\n\nMain parameters used:\n- Contactors: O1, O2, O3 (render only when a state field exists)\n- Voltage lines: Voltage1_V, Voltage2_V, Voltage3_V or map only Voltage1_V for single-phase\n- Current lines: Current1_A, Current2_A, Current3_A or map only Current1_A for single-phase\n- Energy: Energy_Wh\n- Temperature: temperature\n- Threshold telemetry: #1010 for temperature, #1011 for total current\n- Shared IoData history macro: pond-event-history returning event_time_ms, event_time, pond_name, event_type, content, email\n- Schedule programs: N21..N32\n\nDevice API to install:\n#801=rosa.technology/api/<<sessionid>>/<<syncid>>\n\nExample device commands:\nD23,#801,,\"timeseries\",\"Voltage1_V\"=#1.1,\"Voltage2_V\"=#1.2,\"Voltage3_V\"=#1.3,\"Current1_A\"=#1.4,\"Current2_A\"=#1.5,\"Current3_A\"=#1.6,\"Energy_Wh\"=#1.7,\"temperature\"=#1.8,\"O1\"=\"O1,\"O2\"=\"O2,\"O3\"=\"O3,\"#1010\"=\"#1010,\"#1011\"=\"#1011\nD23,#801,,\"data\",\"IO-pond-event-log\",\"2026-04-06 18:30:00\",\"Ao 1\",\"overload\",\"Dòng tổng vượt ngưỡng cao 3.8A\",\"operator@example.com\"\n\nNotes:\n- Context-aware: <<sessionid>> and <<syncid>> are injected when loaded from the template picker.\n- Shared event history can point to a different sessionId in history.sessionId if one common IoData store is used for multiple ponds.\n- Two ponds have six schedules each, mapped to N21-N26 and N27-N32 and auto-save on change when time, contactor, and action are all present.",

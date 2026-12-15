@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cho tôm ăn · ROSA</title>
+  <link rel="stylesheet" href="/dashboard-themes.css?v=2026.04.18" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=1" />
+  <script>
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem("sample-dashboard-theme");
+        if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+      } catch (error) { }
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- AI-BRIDGE-EDITABLE HTML LAYOUT: START -->
+  <main class="shell">
+    <header class="mast">
+      <div class="brand"><div class="logo" id="logo"></div><div><h1>Cho tôm ăn</h1><span id="farm"></span></div></div>
+      <div class="clockbar">
+        <span class="lab">Mô phỏng</span><time id="clock">06:21:00</time>
+        <button id="run" class="primary" title="Chạy đồng hồ"></button>
+        <select aria-label="Tốc độ mô phỏng" id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option></select>
+        <button id="step">+5 phút</button>
+        <button id="lab" class="square" title="Kịch bản mô phỏng" aria-label="Kịch bản mô phỏng"></button>
+      </div>
+    </header>
+    <div id="notice" role="alert" hidden></div>
+    <section class="work" hidden id="work">
+      <div class="toolbar">
+        <nav id="filters" aria-label="Lọc ao"></nav>
+        <div id="devices" class="group"></div>
+      </div>
+      <div id="ponds"></div>
+      <section class="ledger">
+        <div class="header"><h2>Nhật ký vận hành</h2><div class="group"><select id="logpond" aria-label="Lọc nhật ký"></select><button id="history">Xem tất cả</button></div></div>
+        <div id="events"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="drawer"><div class="dialoghead"><div><h2 id="heading"></h2><small id="sub"></small></div><button aria-label="Đóng" id="close" class="square"></button></div>
+    <div id="tabs"></div><div id="panel"></div><div id="error" role="alert" hidden></div><div id="actions"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <!-- AI-BRIDGE-EDITABLE HTML LAYOUT: END -->
+  <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: START -->
+  <script id="shrimp-config" type="application/json">
+{
+  "title": "Trại Tân Phú",
+  "operator": "Người nuôi",
+  "names": [
+    "Ao 01",
+    "Ao 02",
+    "Ao 03",
+    "Ao 04"
+  ],
+  "sessionId": "<<sessionid>>",
+  "syncId": "<<syncid>>"
+}
+  </script>
+  <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
+  <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
+  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=1"></script>
+  <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
+  <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
+  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=1"></script>
+  <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
+</body>
+</html>

@@ -1,0 +1,92 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const L=require('./simulation.js');
+function setup(scenario='fast'){
+  const s=L.seed(),p=s.ponds[0];
+  p.cfg.mode='auto';p.scenario=scenario;
+  p.count=p.cfg.every;
+  return [s,p];
+}
+for(const [mode,atFirst,atSecond] of [
+  ['fast',16,16],['slow',17,16],['lost',17,17],['unclear',17,17],['offline',17,17]
+]){
+  test(mode+' preserves both schedule boundaries',()=>{
+    const [s,p]=setup(mode);
+    L.advance(s,220);assert.equal(L.phase(s,p),'Kéo nhá');
+    L.advance(s,10);assert.equal(p.last.status,'waiting');
+    L.advance(s,7);assert.equal(p.hoist,null);
+    L.advance(s,3);assert.equal(p.run.seconds,atFirst);
+    L.advance(s,300);assert.equal(p.run.seconds,atSecond);
+    assert.equal(s.ponds[1].cfg.seconds,17);
+    assert.equal(s.ponds[3].completed,0);
+    assert.equal(p.checks,mode==='offline'?1:2);
+  });
+}
+test('manual override before callback protects zero and does not drive a motor',()=>{
+  const [s,p]=setup('slow');L.advance(s,231);
+  L.override(s,p,{leftover_level:0},'Đã kiểm','A');
+  L.advance(s,60);
+  assert.equal(p.last.raw.leftover_level,2);
+  assert.equal(L.effective(p.last).leftover_level,0);
+  assert.equal(p.pending,null);assert.equal(p.cfg.seconds,17);
+  L.override(s,p,{},'Khôi phục','B');
+  assert.equal(L.effective(p.last).leftover_level,2);
+  assert.equal(p.last.edits.length,2);
+});
+test('an edited observation cancels its pending decision, never reverses a committed slot',()=>{
+  for(const applied of [false,true]){
+    const [s,p]=setup();L.advance(s,applied?241:236);
+    L.override(s,p,{leftover_level:1},'Đã xem','A');
+    L.advance(s,10);
+    assert.equal(p.run.seconds,applied?16:17);
+    assert.equal(L.propose(s,p),null);
+  }
+});
+test('clamp at upper and lower limits including zero',()=>{
+  for(const [t,lo,hi,level,expected] of [[21,0,22,0,22],[11,10,22,3,10],[1,0,22,2,0],[17,0,22,1,17]]){
+    const [s,p]=setup();Object.assign(p.cfg,{seconds:t,min:lo,max:hi,step:2});p.example.leftover_level=level;
+    L.advance(s,270);assert.equal(p.cfg.seconds,expected);
+    if(!expected){L.advance(s,600);assert.equal(p.count,0);assert.equal(p.run,null);assert.equal(p.checks,2);}
+  }
+});
+test('N counts completed feeds, links do not block scheduling, stop never credits a partial run',()=>{
+  const s=L.seed(),[a,b,c,d]=s.ponds;
+  s.links.A=false;
+  assert.throws(()=>L.queue(s,a,{...a.cfg,seconds:18}));
+  L.advance(s,242);assert.equal(a.count,1);assert.equal(L.telemetry(s,'A')['O121.1'],'ON');
+  L.stop(s,c);assert.equal(c.run,null);assert.equal(c.count,1);
+  L.advance(s,900);assert.equal(a.checks,1);assert.equal(a.cfg.seconds,17);
+  assert.equal(b.completed,8);assert.equal(d.completed,0);
+});
+test('new configuration waits until next slot and preserves original duration',()=>{
+  const [s,p]=setup('slow');L.advance(s,245);
+  L.queue(s,p,{...p.cfg,seconds:21,feed:50,scatter:63});
+  assert.equal(p.run.seconds,17);L.advance(s,50);
+  assert.equal(p.pending.cfg.seconds,21);assert.equal(p.cfg.feed,60);
+  L.advance(s,245);assert.equal(p.cfg.seconds,21);assert.equal(p.cfg.scatter,63);
+});
+test('disease or missing reference blocks automatic changes',()=>{
+  for(const v of [L.metrics(2,75,2),L.metrics(0,null,0)]){
+    const [s,p]=setup();p.example=v;L.advance(s,245);
+    assert.equal(p.cfg.seconds,17);assert.ok(L.needsReview(p));
+  }
+});
+test('one simulated day includes 144 slots and 35 reads for N=4',()=>{
+  const s=L.seed(),p=s.ponds[0];p.cfg.mode='manual';
+  L.advance(s,86400-s.now);L.advance(s,64800);
+  assert.equal(p.completed,144);assert.equal(p.checks,35);
+});
+test('rejected schedule, impossible bounds and fractional seconds',()=>{
+  const p=L.seed().ponds[0];L.validate(p.cfg);
+  for(const x of [{seconds:23},{period:60},{every:0},{seconds:1.5},{min:-1},{start:65000}]){
+    assert.throws(()=>L.validate({...p.cfg,...x}));
+  }
+});
+test('shortcuts stop at spin up, lift and capture with no skipped events',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  L.seek(s,'run');assert.equal(L.phase(s,p),'Lấy đà');assert.equal(L.time(s.now),'06:25');
+  L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:40');
+  L.advance(s,10);assert.equal(p.last.status,'waiting');
+  L.advance(s,5);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
+  L.advance(s,5);assert.equal(p.run.seconds,17);assert.equal(p.count,0);
+});

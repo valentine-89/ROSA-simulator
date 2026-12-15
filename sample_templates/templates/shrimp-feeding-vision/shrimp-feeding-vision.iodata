@@ -1,0 +1,83 @@
+{
+  "io_id": "<<ioid>>",
+  "io_source": "<<io_source>>",
+  "io_objects": [],
+  "io_programs": [
+    {
+      "io_group_id": 60,
+      "io_group": "Cho tôm ăn · Mô phỏng",
+      "io_n_list": [
+        {
+          "n_id": "60",
+          "n_name": "Xét lịch rải và thời điểm đọc nhá",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#7<>\"VALID\"](D9\"LOCK\")\n[#1<0](D9\"LOCK\")\n[#2<1](D9\"LOCK\")\n[#4<0](D9\"LOCK\")\n[#5<0](D9\"LOCK\")\n[#6<0](D9\"LOCK\")\n[#6=0](D9\"OFF\")\n[#3=\"PRE\"](\n  [#1<#2](D9\"WAIT\")\n  [#4<#5](D9\"REST\")\n  D9\"CHECK\"\n)\n[#3=\"SLOT\"](D9\"RUN\")\nD9\"LOCK\"",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "64",
+          "n_name": "Kiểm tra đề xuất tự động",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1<>\"VALID\"](D9\"IGNORE\")\n[#2<>\"NEW\"](D9\"IGNORE\")\n[#3<>\"AUTO\"](D9\"IGNORE\")\n[#4<>\"FRESH\"](D9\"IGNORE\")\n[#5<>#6](D9\"IGNORE\")\n[#7<>\"MATCH\"](D9\"IGNORE\")\nD9\"ACCEPT\"",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "65",
+          "n_name": "Chuyển bước hai động cơ",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#3<>\"SAFE\"](D9\"TRIP\")\n[#1=\"ARMED\"]([#2=\"START\"]([#4=\"OFF\"](D9\"SPIN_ON\")))\n[#1=\"RAMP\"]([#2=\"READY\"]([#4=\"SPIN\"](D9\"FEED_ON\")))\n[#1=\"DOSING\"]([#2=\"CUT\"]([#4=\"SPIN\"](D9\"FEED_OFF\")))\n[#1=\"CLOSING\"]([#2=\"ZERO\"]([#4=\"SPIN\"](D9\"PURGE\")))\n[#1=\"PURGE\"]([#2=\"EMPTY\"]([#4=\"SPIN\"](D9\"SPIN_OFF\")))\n[#1=\"STOPPING\"]([#2=\"ZERO\"]([#4=\"OFF\"](D9\"DONE\")))\nD9\"TRIP\"",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "68",
+          "n_name": "Giới hạn bước tự động",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#6<>\"ACCEPT\"](D9\"IGNORE\")\n[#4<0](D9\"IGNORE\")\n[#5<#4](D9\"IGNORE\")\n[#2<=0](D9\"IGNORE\")\n[#2<#4](D9\"IGNORE\")\n[#2>#5](D9\"IGNORE\")\n[#1<#4](D9\"IGNORE\")\n[#1>#5](D9\"IGNORE\")\n[#3<=0](D9\"IGNORE\")\nD4#7,#2+#3\nD4#8,#2-#3\n[#1>#7](D9\"IGNORE\")\n[#1<#8](D9\"IGNORE\")\nD9#1",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "69",
+          "n_name": "Đếm lượt rải thành công",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#5<>\"VALID\"](D9\"LOCK\")\n[#1<0](D9\"LOCK\")\n[#4=\"DUP\"](D9#1)\n[#4<>\"NEW\"](D9\"LOCK\")\n[#2=\"SKIP\"](D9#1)\n[#2<>\"DONE\"](D9\"REVIEW\")\n[#3<>\"FED\"](D9\"REVIEW\")\nD4#6,#1+1\nD9#6",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "70",
+          "n_name": "Kiểm tra thời lượng đặt tay",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1<>\"AUTHORIZED\"](D9\"IGNORE\")\n[#2<>\"NEW\"](D9\"IGNORE\")\n[#3<>\"FRESH\"](D9\"IGNORE\")\n[#4<>#5](D9\"IGNORE\")\n[#6<>\"MATCH\"](D9\"IGNORE\")\n[#7<>\"CONFIRMED\"](D9\"IGNORE\")\n[#8<0](D9\"IGNORE\")\n[#9<#8](D9\"IGNORE\")\n[#10<#8](D9\"IGNORE\")\n[#10>#9](D9\"IGNORE\")\nD9#10",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "71",
+          "n_name": "Thử chuỗi quyết định trên dữ liệu mẫu",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1<>\"DEMO\"](D9\"IGNORE\")\nD6,#11,N69,3,\"DONE\",\"FED\",\"NEW\",\"VALID\"\n[#11<>4](D9\"COUNT_ERR\")\nD6,#12,N60,#11,4,\"PRE\",260,200,17,\"VALID\"\n[#12<>\"CHECK\"](D9\"PRE_ERR\")\nD6,#13,N60,0,4,\"SLOT\",280,200,17,\"VALID\"\n[#13<>\"RUN\"](D9\"SLOT_ERR\")\nD6,#14,N65,\"RAMP\",\"READY\",\"SAFE\",\"SPIN\"\n[#14<>\"FEED_ON\"](D9\"SEQ_ERR\")\nD6,#15,N64,\"VALID\",\"NEW\",\"AUTO\",\"FRESH\",3,3,\"MATCH\"\n[#15<>\"ACCEPT\"](D9\"AUTO_ERR\")\nD6,#16,N68,16,17,1,0,22,#15\n[#16<>16](D9\"STEP_ERR\")\nD6,#17,N70,\"AUTHORIZED\",\"NEW\",\"FRESH\",4,4,\"MATCH\",\"CONFIRMED\",0,22,18\n[#17<>18](D9\"EDIT_ERR\")\nD9\"PASS\"",
+          "n_natural": "",
+          "n_local_def": []
+        }
+      ]
+    }
+  ]
+}
