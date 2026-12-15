@@ -33,7 +33,7 @@ button,select,summary{cursor:pointer;font-weight:600;font-size:13px}
 :where(.shell,dialog,#notice) :where(button,select,input:not([type=range])),.field{
   border:1px solid var(--line);background:transparent;border-radius:var(--small);min-height:37px;padding:7px 12px;
 }
-button,.group,.brand,.clockbar,.mast,.toolbar,nav,.ops,.card-top,.dose-line,.progress,.reading,.stepper,.line,.dialoghead,#actions,.summary{
+button,.group,.brand,.mast,.toolbar,nav,.ops,.card-top,.dose-line,.progress,.reading,.stepper,.line,.dialoghead,#actions,.summary{
   display:flex;align-items:center;gap:8px;
 }
 button{justify-content:center;white-space:nowrap;transition:background .12s,box-shadow .12s}
@@ -51,13 +51,10 @@ select option{background:var(--panel);color:var(--ink)}
 .logo{width:44px;height:44px;display:grid;place-items:center;flex:none;background:var(--pale);color:var(--accent);border-radius:min(15px,var(--theme-radius))}
 .logo .ic{width:33px;height:33px;stroke-width:1.35}
 #farm{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#clock{font-size:17px;font-weight:650;margin-right:6px}
-.lab{color:var(--muted);font-size:12px;font-weight:600}
-#run .ic,.pause .ic{stroke-width:2.8;fill:currentColor;width:14px}
+.pause .ic{stroke-width:2.8;fill:currentColor;width:14px}
 .square{width:38px;padding-inline:0}
-#lab{width:auto;padding-inline:12px}
-.primary,#run,nav button.selected{background:var(--accent);color:var(--onkey);border-color:transparent}
-.primary:not(:disabled):hover,#run:hover,nav button.selected:hover{background:color-mix(in srgb,var(--accent) 90%,var(--onkey));color:var(--onkey)}
+.primary,nav button.selected{background:var(--accent);color:var(--onkey);border-color:transparent}
+.primary:not(:disabled):hover,nav button.selected:hover{background:color-mix(in srgb,var(--accent) 90%,var(--onkey));color:var(--onkey)}
 .tint{background:var(--pale);color:var(--accent)}
 nav{gap:4px}
 nav button{border-color:transparent;gap:8px}
@@ -97,7 +94,7 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 .reading>.ic{margin-left:auto;color:var(--accent);width:16px}
 .reading b{font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;font-weight:630}
 .photo{width:32%;max-width:105px;height:56px;overflow:hidden;border-radius:min(7px,var(--theme-radius));flex:none;display:grid;place-items:center}
-.tray{display:block;width:100%;height:100%}.photo .tray{width:100%;height:auto;border-radius:inherit}
+.tray{display:block;width:100%;height:100%}.photo .tray{object-fit:cover;width:100%;height:auto;border-radius:inherit}
 .noimage{display:grid;width:100%;height:100%;place-content:center;background:var(--dim);color:var(--muted);min-height:54px}
 .noimage .ic{width:22px;height:22px}
 .pill{font-size:12px;font-weight:550;display:inline-flex;border-radius:min(6px,var(--theme-radius));white-space:nowrap;color:var(--ok)}
@@ -153,6 +150,10 @@ summary{padding-block:14px;font-size:14px;list-style-position:inside}
 /* Reading details and photos */
 .thumb,.zoom{position:relative;overflow:hidden;padding:0;min-height:0;border:0}
 .thumb .tray,.zoom .tray{height:auto}
+.thumb .tray{aspect-ratio:16/9;object-fit:cover}
+.zoom .tray{max-height:36dvh;object-fit:contain}
+.phase{white-space:normal;overflow-wrap:anywhere}
+.schedule{max-width:48%}
 .thumb .ic,.zoom .ic{position:absolute;right:4px;bottom:4px;width:20px;height:20px;padding:3px;background:#0c242ccc;color:white;border-radius:5px}
 .detail-photo{position:relative;margin:12px auto}
 .zoom{width:100%}
@@ -164,7 +165,7 @@ dialog.reading-history,#photo-viewer{
 #photo-viewer{width:min(1060px,calc(100% - 20px),155dvh)}
 #photo-viewer::backdrop{background:#040c18bf}
 #photo-frame{min-height:0;background:#234948}
-#photo-frame .tray{height:auto;max-height:calc(92dvh - 100px)}
+#photo-frame .tray{height:auto;object-fit:contain;max-height:calc(92dvh - 100px)}
 .dialoghead .square{flex:none}
 .reading-history #panel{padding:0 18px 12px;flex:0 1 auto}
 .readings{width:100%;border-spacing:0;table-layout:fixed;text-align:center;font-size:15px}
@@ -190,18 +191,16 @@ dialog.reading-history,#photo-viewer{
 .desc{grid-row:2;grid-column:1/-1}.node{display:none}
 #toast,#notice,#error{padding:12px 17px;background:var(--orange);color:var(--warn);font-weight:600;overflow-wrap:anywhere}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;background:#173d44;border-radius:var(--small);box-shadow:0 3px 12px #14334822}
-.wrap{flex-wrap:wrap}.shortcuts{margin-top:10px}.shortcuts button{flex:1}
 @media(min-width:650px) and (max-width:1244px){#ponds{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:1020px){.shell{padding-top:18px}.lab{display:none}.mast{padding:14px}.ops button{font-size:13px}}
+@media(max-width:1020px){.shell{padding-top:18px}.mast{padding:14px}.ops button{font-size:13px}}
 @media(max-width:860px){
- .toolbar{flex-wrap:wrap}#history span,#lab span{display:none}#history,#lab{padding-inline:8px}
- .brand{gap:8px}h1{font-size:20px}#clock{margin:0;font-size:16px}
- .clockbar,.group{gap:5px}.clockbar button,.clockbar select,.toolbar button{padding:6px 9px}
+ .toolbar{flex-wrap:wrap}#history{padding-inline:8px}
+ .brand{gap:8px}h1{font-size:20px}
+ .group{gap:5px}.toolbar button{padding:6px 9px}
 }
 @media(max-width:725px){
- .mast{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:15px}
- .clockbar{justify-content:space-between}.brand:after{content:"Mô phỏng";margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
- #lab span,#history span{display:inline}
+ .mast{gap:10px;margin-bottom:15px}
+ #history span{display:inline}
  .toolbar{margin-bottom:14px;gap:7px}
  .toolbar>.group{width:100%;justify-content:space-between}
  nav{width:100%;justify-content:space-between}
@@ -212,17 +211,14 @@ dialog.reading-history,#photo-viewer{
 @media(max-width:490px){
  .shell{padding:13px 13px 70px}
  .mast{padding:12px}.logo{width:36px;height:36px}.logo .ic{width:27px;height:27px}
- #lab span{display:none}
- .clockbar button,.clockbar select,.toolbar button{font-size:12px;min-height:35px;padding:5px 7px;gap:5px}
- #clock{font-size:14px}#run .ic{width:11px}
+ .toolbar button{font-size:12px;min-height:35px;padding:5px 7px;gap:5px}
  .dialoghead,#panel,#actions{padding:14px}
  .field input,input{padding-inline:7px}#toast{width:85%;text-align:center}.matrix{font-size:12px}
  .schedule b{font-size:17px}.pond{gap:11px}.reading{min-height:66px;padding:7px}
  .photo{height:51px}
 }
 @media(max-width:365px){
- #run .ic,#history span{display:none}.toolbar button{padding-inline:4px;font-size:11px}
- .clockbar button,.clockbar select{padding-inline:5px}.clockbar{gap:3px}
+ #history span{display:none}.toolbar button{padding-inline:4px;font-size:11px}
  nav button span{min-width:16px}.ops .ic{display:none}.matrix input,.matrix select{padding-inline:3px}
 }
 @media(max-width:650px){

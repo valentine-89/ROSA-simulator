@@ -684,42 +684,128 @@
     {
       "id": "shrimp-feeding-vision",
       "name": "Cho tôm ăn · AI Vision",
-      "description": "Mô phỏng bốn ao trên hai IO Pro. Điều chỉnh liều rải, đọc nhá và duyệt kết quả Vision.",
+      "description": "Theo dõi bốn ao trên hai IO Pro, chỉnh mức rải và xem lịch sử đọc nhá. Tệp V-logic chỉ dùng thử.",
       "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
       "setup": {
         "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
       },
       "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
-      "default-fields": [],
+      "default-fields": [
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P1_T",
+          "kind": "number",
+          "min": 17,
+          "max": 17
+        },
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P1_count",
+          "kind": "number",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P1_N",
+          "kind": "number",
+          "min": 4,
+          "max": 4
+        },
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P2_T",
+          "kind": "number",
+          "min": 17,
+          "max": 17
+        },
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P2_count",
+          "kind": "number",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "sessionId": "IOPROA@simulate",
+          "field": "P2_N",
+          "kind": "number",
+          "min": 4,
+          "max": 4
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P3_T",
+          "kind": "number",
+          "min": 19,
+          "max": 19
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P3_count",
+          "kind": "number",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P3_N",
+          "kind": "number",
+          "min": 8,
+          "max": 8
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P4_T",
+          "kind": "number",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P4_count",
+          "kind": "number",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "sessionId": "IOPROB@simulate",
+          "field": "P4_N",
+          "kind": "number",
+          "min": 1,
+          "max": 1
+        }
+      ],
       "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata",
       "image": "/sample_dashboards/shrimp-feeding-vision/sample.png",
       "tags": [
         "ao tôm",
         "cho ăn",
         "Vision",
-        "IO Pro",
-        "mô phỏng"
+        "IO Pro"
       ],
       "defaultLocale": "vi",
       "locales": {
         "vi": {
           "label": "Tiếng Việt",
           "name": "Cho tôm ăn · AI Vision",
-          "description": "Mô phỏng bốn ao trên hai IO Pro. Điều chỉnh liều rải, đọc nhá và duyệt kết quả Vision.",
+          "description": "Theo dõi bốn ao trên hai IO Pro, chỉnh mức rải và xem lịch sử đọc nhá. Tệp V-logic chỉ dùng thử.",
           "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
           "setup": {
             "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
           },
           "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
-          "default-fields": [],
           "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata"
         }
       },
       "macro-examples": [
         {
-          "label": "Đọc phiên mô phỏng",
+          "label": "Lịch sử nhá · Ao 01",
           "payload": {
-            "macro": "shrimp-sim-read"
+            "macro": "shrimp-history",
+            "device": "IOPROA",
+            "pond": 1,
+            "camera": "CAM01"
           }
         }
       ]

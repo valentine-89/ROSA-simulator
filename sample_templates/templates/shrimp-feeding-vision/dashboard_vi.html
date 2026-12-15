@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cho tôm ăn · ROSA</title>
   <link rel="stylesheet" href="/dashboard-themes.css?v=3026.04.18" />
-  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=3" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=4" />
   <script>
     (function () {
       try {
@@ -23,20 +23,13 @@
   <main class="shell">
     <header class="mast">
       <div class="brand"><div class="logo" id="logo"></div><div><h1>Cho tôm ăn</h1><span id="farm"></span></div></div>
-      <div class="clockbar">
-        <span class="lab">Mô phỏng</span><time id="clock">06:21:00</time>
-        <button id="run" class="primary" title="Chạy đồng hồ"></button>
-        <select aria-label="Tốc độ mô phỏng" id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option></select>
-        <button id="lab" class="square" title="Kịch bản mô phỏng" aria-label="Kịch bản mô phỏng"></button>
-      </div>
+      <button type="button" id="history" aria-label="Nhật ký" title="Nhật ký"></button>
     </header>
     <div id="notice" role="alert" hidden></div>
     <section class="work" hidden id="work">
       <div class="toolbar">
         <nav id="filters" aria-label="Lọc ao"></nav>
-        <div class="group"><div id="devices" class="group"></div>
-          <button type="button" id="history" aria-label="Nhật ký" title="Nhật ký"></button>
-        </div>
+        <div id="devices" class="group"></div>
       </div>
       <div id="ponds"></div>
     </section>
@@ -76,7 +69,7 @@
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: START -->
   <script id="shrimp-config" type="application/json">
 {
-  "title": "Trại Tân Phú",
+  "title": "Trại tôm",
   "operator": "Người nuôi",
   "names": [
     "Ao 01",
@@ -84,16 +77,39 @@
     "Ao 03",
     "Ao 04"
   ],
+  "cameras": [
+    "CAM01",
+    "CAM02",
+    "CAM03",
+    "CAM04"
+  ],
+  "enabled": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "devices": {
+    "A": "",
+    "B": ""
+  },
   "sessionId": "<<sessionid>>",
   "syncId": "<<syncid>>"
 }
   </script>
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/simulation.js?v=3"></script>
+  <script>
+    // Device keys are configured by Setup. These two sources only exist in Simulator Preview.
+    if (window.ROSA_SIMULATOR_CONTEXT && window.__rosaSimulatorShimInstalled) {
+      window.shrimpPreviewSources = { A: "IOPROA@simulate", B: "IOPROB@simulate" };
+    }
+  </script>
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
-  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=3"></script>
+  <script src="/dashboard-command-template.js?v=2026.04.18.1"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/feeding.js?v=4"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=4"></script>
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
 </body>
 </html>

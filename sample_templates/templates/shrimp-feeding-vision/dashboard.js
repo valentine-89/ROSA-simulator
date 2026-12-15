@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const $=id=>document.getElementById(id), L=window.ShrimpLab;
+const $=id=>document.getElementById(id), L=window.ShrimpFeeding;
 const cfg=JSON.parse($('shrimp-config').textContent);
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const pondName=id=>esc(cfg.names[id-1]);
@@ -21,69 +21,164 @@ const btn=(a,label,cls='',more='')=>'<button type="button" class="'+cls+'" data-
 const option=(k,v,current)=>'<option value="'+esc(k)+'"'+(String(current)===String(k)?' selected':'')+'>'+esc(v)+'</option>';
 const pill=(v,tone='')=>'<span class="pill '+tone+'">'+v+'</span>';
 const value=(k,n)=>n==null?'—':k===L.keys[1]?'≈ '+n+' mm':n+'<small> / 3</small>';
-const outcomes={fast:'Kết quả sau 5 s',slow:'Kết quả sau 60 s',lost:'Mất kết quả',unclear:'Thước bị che',offline:'Camera mất kết nối'};
 const names=['Cám dư','Cỡ tôm (mm)','Mức bệnh'];
-const dt=t=>(Math.floor(t/86400)?'Ngày '+(1+Math.floor(t/86400))+' · ':'')+L.time(t,true);
-let state,context,local=false,api='',version,filter='all',device='',playing=false,busy=false,focusId=1,draft;
-let toastTimer;
+const dateAt=t=>new Date(t*1000);
+const dayLabel=r=>dateAt(r.at).toLocaleDateString('vi-VN');
+const hour=t=>dateAt(t).toLocaleTimeString('vi-VN',{hour12:false});
+const dt=t=>dayLabel({at:t})+' · '+hour(t);
+const sessions={A:cfg.devices.A||window.shrimpPreviewSources?.A||cfg.sessionId,
+  B:cfg.devices.B||window.shrimpPreviewSources?.B||''};
+const apiFor=s=>'/api/'+encodeURIComponent(s)+'/'+encodeURIComponent(cfg.syncId);
+const state={ponds:cfg.names.map((name,i)=>({
+  id:i+1,io:i<2?'A':'B',camera:cfg.cameras[i],enabled:cfg.enabled[i],
+  cfg:{},live:false,ready:false,records:[],last:null,request:null,historyError:false
+})),log:[],links:{}};
+const ponds=state.ponds.filter(p=>p.enabled);
+const sources=[...new Set(ponds.map(p=>p.io))];
+let filter='all',device='',focusId=1,busy=false,draft,base,selected,toastTimer;
 const current=()=>state.ponds[focusId-1];
-function message(text) {
+const scope=p=>({pond:p.id,device:sessions[p.io].split('@')[0],camera:p.camera});
+function message(text){
   $('toast').textContent=text;$('toast').hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3300);
 }
 function fail(e){
   const el=$('drawer').open?$('error'):$('notice');
-  el.textContent=e.message;el.hidden=false;playing=false;playLabel();
+  el.textContent=e.message;el.hidden=false;
 }
-async function post(url,body){
-  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
-  if(!res.ok)throw Error('ROSA chưa nhận yêu cầu ('+res.status+').');
-  return res;
+function note(p,text){
+  state.log.unshift({id:p.id,text,at:Math.floor(Date.now()/1000),source:'IO Pro'});
+  state.log.length=Math.min(state.log.length,80);
 }
-async function macro(payload) {
-  const data=await (await post(api+'/data',payload)).json();
-  const row=(Array.isArray(data)?data:data?.rows||data?.c2)?.[0];
-  if(!row)throw Error('Chưa có cơ sở dữ liệu mô phỏng.');
-  return row;
+async function macro(payload){
+  const response=await fetch(apiFor(cfg.sessionId)+'/data',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error('Chưa đọc được dữ liệu nhá.');
+  const data=await response.json();
+  const rows=Array.isArray(data)?data:data?.rows||data?.c2;
+  if(!Array.isArray(rows))throw Error('Kiểm tra cơ sở dữ liệu nhá.');
+  return rows;
 }
-async function read() {
-  const row=await macro({macro:'shrimp-sim-read'});
-  const run=typeof row.exercise==='string'?JSON.parse(row.exercise):row.exercise;
-  if(run?.ponds?.length!==4)throw Error('Chưa nạp dữ liệu bốn ao.');
-  state=run; version=Number(row.version);
-}
-async function publish(s,command){
-  // Only a verified loopback ROSA Simulator receives messages. Never call an IO gateway.
-  if(!local)return;
-  const tasks=['A','B'].map(io=>post('/api/IOPRO'+io+'%40simulate/'+encodeURIComponent(context.syncId)+'/iotelemetry',
-    {payload:L.telemetry(s,io)}));
-  if(command)tasks.push(post('/sim/api/cmd/IOPRO'+command.io,{cmd:'SIM_P'+command.id+'='+command.text}));
-  await Promise.all(tasks);
-}
-async function change(action,info,command,keepOpen=false) {
-  if(busy)return;
-  busy=true;$('error').hidden=true;$('notice').hidden=true;
+function imageUrl(value){
+  if(!value)return '';
+  if(window.shrimpPreviewSources&&/^data:image\/svg\+xml;base64,[a-zA-Z0-9+/=]+$/.test(value))return value;
+  if(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value))return value;
   try{
-    const next=structuredClone(state);
-    action(next,next.ponds[focusId-1]);
-    const row=await macro({macro:'shrimp-sim-save',expected:version,exercise:JSON.stringify(next)});
-    if(Number(row.saved)!==1){
-      await read();close();render();
-      throw Error('Có phiên khác vừa thay đổi. Đã tải lại dữ liệu, hãy kiểm tra trước khi lưu.');
+    const u=new URL(value,window.origin);
+    if(u.username||u.password)return '';
+    if(u.protocol==='https:'||u.origin===window.origin&&u.protocol==='http:')return u.href;
+  }catch{}
+  return '';
+}
+function record(row){
+  const parse=(v)=>typeof v==='string'?JSON.parse(v):v;
+  const image=imageUrl(row.image),raw=parse(row.raw),patch=parse(row.patch);
+  return {id:Number(row.id),revision:Number(row.revision),at:Number(row.at),status:row.status,
+    feedSeconds:row.feedSeconds==null||row.feedSeconds===''?null:Number(row.feedSeconds),
+    image,offline:row.status==='offline',raw,patch,edits:parse(row.edits),edited:!!Object.keys(patch).length};
+}
+async function fetchHistory(p){
+  if(!sessions[p.io])return;
+  const n=p.loadId=(p.loadId||0)+1;
+  try{
+    const rows=await macro({macro:'shrimp-history',...scope(p)});
+    if(n!==p.loadId)return;
+    p.records=rows.filter(row=>row.id!=null).map(record);
+    p.last=p.records[0]||null;
+    p.historyError=false;
+  }catch{if(n===p.loadId)p.historyError=true;}
+}
+let latestRequest=0;
+async function refreshHistory(){
+  const bound=ponds.filter(p=>sessions[p.io]);
+  if(!bound.length)return;
+  const token=++latestRequest;
+  const versions=bound.map(p=>p.loadId);
+  try{
+    const rows=await macro({macro:'shrimp-latest',bindings:JSON.stringify(bound.map(scope))});
+    if(token!==latestRequest)return;
+    bound.forEach((p,i)=>{
+      if(p.loadId!==versions[i])return;
+      const row=rows.find(r=>Number(r.pond)===p.id);
+      p.last=row?record(row):null;
+      p.historyError=false;
+      if(p.last)p.records=[p.last,...p.records.filter(r=>r.id!==p.last.id)].slice(0,13);
+      else p.records=[];
+    });
+  }catch{if(token===latestRequest)bound.forEach(p=>p.historyError=true);}
+  render();
+}
+const cache={};
+function applyTelemetry(io,payload,stamp){
+  const src=cache[io];
+  if(!src||!payload||typeof payload!=='object')return;
+  const at=Number(stamp)||Date.now();
+  if(at<src.at)return;
+  src.at=at;
+  Object.assign(src.fields,payload);
+  for(const p of ponds.filter(p=>p.io===io)){
+    L.observe(p,src.fields,Date.now()-at<120000);
+    if(p.result){
+      note(p,p.result+' · '+p.cfg.seconds+' s');message(cfg.names[p.id-1]+' · '+p.result);
+      delete p.result;
     }
-    version=Number(row.version);state=next;
-    if(!keepOpen)close();
-    render();
-    if(info)message(info);
-    try {await publish(state,command);} catch {fail(Error('Đã lưu phiên. Chưa đồng bộ được telemetry với simulator.'));}
-  }catch(e){fail(e);}
-  finally{busy=false;}
+  }
+  state.links[io]=ponds.some(p=>p.io===io&&p.live);
+  render();
 }
-function playLabel(){
-  $('run').innerHTML=icon(playing?'pause':'play')+(playing?'Dừng giờ':'Chạy');
-  $('run').title=playing?'Tạm dừng đồng hồ':'Chạy đồng hồ';
+async function snapshot(io){
+  const src=cache[io];
+  try{
+    const r=await fetch(apiFor(src.session)+'/iotelemetry',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if(!r.ok)return;
+    const {c2}=await r.json();
+    if(c2?.payload)applyTelemetry(io,c2.payload,c2.serverTime);
+  }catch{ /* The stream retries independently of the history connection. */ }
 }
-function jump(n){return change(s=>L.advance(s,n),'',null,true);}
+let historyTimer;
+function subscribe(session,io){
+  const stream=new EventSource('/api/'+encodeURIComponent(session)+'/stream?historyMs=0');
+  stream.onmessage=e=>{
+    let event;
+    try{event=JSON.parse(e.data);}catch{return;}
+    if(io&&event.type==='telemetry')applyTelemetry(io,event.payload,event.serverTime);
+    if(session===cfg.sessionId&&event.type==='iodata_changed'&&(!event.macro||event.macro.startsWith('shrimp-'))){
+      clearTimeout(historyTimer);historyTimer=setTimeout(refreshHistory,220);
+    }
+  };
+  let connected=false;
+  stream.onopen=()=>{
+    if(connected){if(io)snapshot(io);if(session===cfg.sessionId)refreshHistory();}
+    connected=true;
+  };
+  window.addEventListener('pagehide',()=>stream.close(),{once:true});
+}
+async function issue(action){
+  const p=current(),session=sessions[p.io];
+  const cmd=L.command(p,action,base,draft?.cfg);
+  const sep=session.indexOf('@');
+  if(sep<1||sep>=session.length-1||session.includes('<<'))throw Error('Kiểm tra Device key trong cài đặt.');
+  if((session.endsWith('@simulate')||window.ROSA_SIMULATOR_CONTEXT)&&!window.__rosaSimulatorShimInstalled)
+    throw Error('Chỉ dùng thiết bị thử trong khung xem của Simulator.');
+  const target='https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
+  const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
+  p.request={rev:p.rev,action,cfg:draft?.cfg,at:Date.now()};
+  render();
+  try{
+    const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cmd:resolved}),signal:AbortSignal.timeout(7000)});
+    const text=await r.text();
+    if(!r.ok||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE)\b/i.test(text)){
+      p.request=null;render();throw Error('IO từ chối lệnh.');
+    }
+    note(p,'Gửi '+({STOP:'tạm dừng',RESUME:'tiếp tục',SET:'cấu hình'})[action]);
+    close();if(p.request)message('Đã gửi · Chờ IO xác nhận');
+  }catch(e){
+    if(!p.request)throw e;
+    close();message('Chưa rõ kết quả · Kiểm tra lại IO');
+  }
+  await snapshot(p.io);
+}
 function status(p,r=p.last){
   if(!r)return pill('Chưa có ảnh','gray');
   if(Object.keys(r.patch).length)return pill('Đã sửa tay','blue');
@@ -95,46 +190,35 @@ function status(p,r=p.last){
   if(r.raw?.leftover_level===3)return pill('Dư nhiều','warn');
   return pill('Đã đọc');
 }
-function tray(p,r=p.last) {
-  const label='Nhá '+pondName(p.id);
-  if(!r||r.offline)return '<span class="noimage">'+icon('camera')+'</span>';
-  const count=[0,7,25,51][r.photo?.residue??r.raw?.leftover_level??1];
-  let pellets='',scale='',shrimp='';
-  const f=(n,m)=>Math.abs(Math.floor(Math.sin(n*37+p.id+r.id*53)*1e5))%m;
-  for(let k=0;k<count;k++)pellets+='<ellipse cx="'+(f(k,254)+22)+'" cy="'+(f(k+101,102)+22)+'" rx="3.2" ry="1.9" fill="#d99141" stroke="#79461e" stroke-width=".7"/>';
-  for(let k=0;k<=20;k++)scale+='<path d="M'+(72+k*8)+' 143v'+(k%2?5:9)+'" stroke="#274649" stroke-width="1.6"/>';
-  for(const [x,y,angle] of [[32,48,8],[263,92,168],[132,83,160]]){
-    const offset=f(x+1,13)-6;
-    shrimp+='<g transform="translate('+(x+offset)+' '+(y+offset)+') rotate('+(angle+offset)+') scale(.92)" stroke="#233d3f" stroke-width="1.4" fill="#b7c5ab"><path d="M0 0Q56 -24 97 10Q110 22 112 29L123 26L120 41L104 35Q81 5 32 13Z"/><path d="M15 2 Q-15 -22 -38 1 M15 5 Q-23 -5 -43 12 M35 -7l-4 19m20-19l-3 19m19-16l-4 18m19-13l-8 15m20-8l-8 12m18-2l-10 8M32 12l-14 12m25-12L31 27m22-14L42 27" fill="none"/><circle cx="13" cy="1" r="2.8" fill="#173331"/></g>';
-  }
-  return '<svg class="tray" viewBox="0 0 304 170" role="img" aria-label="'+label+'"><rect width="304" height="170" rx="9" fill="#3a6765"/><rect x="7" y="7" width="290" height="156" rx="9" fill="#234948" stroke="#88a7a0" stroke-width="4"/>'+pellets+shrimp+
-    '<rect x="65" y="141" width="175" height="16" rx="2" fill="#e9e7d8"/>'+scale+
-    ((r.photo?r.photo.obscured:r.status==='unclear')?'<path fill="#5e887e" d="M170 132l100-17 9 44H154z"/>':'')+'</svg>';
+function tray(p,r=p.last){
+  if(!r?.image)return '<span class="noimage">'+icon('camera')+'</span>';
+  return '<img class="tray" referrerpolicy="no-referrer" loading="lazy" src="'+esc(r.image)+'" alt="Nhá '+pondName(p.id)+'">';
 }
 function card(p) {
-  const {cfg:c,last:r,pending:q}=p, v=L.effective(r), live=state.links[p.io];
-  const phase=L.phase(state,p),scheduled=L.active(p)&&!p.run&&!p.hoist;
+  const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
+  const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
+    p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
+  const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&(!p.phase||p.phase==='Theo lịch');
   const stopLabel=(p.stopped?'Tiếp tục ':'Tạm dừng ')+pondName(p.id);
-  const progress=Math.min(100,p.count*100/c.every);
+  const progress=c.every?Math.min(100,p.count*100/c.every):0;
   const result=v.leftover_level==null?'':['Hết cám','Dư ít','Còn cám','Dư nhiều'][v.leftover_level];
   const warning=v.disease_level>0?'Nghi bệnh · mức '+v.disease_level:'';
-  const note=warning || (r?.status==='waiting'&&!r.edited?'Đang đọc nhá':
+  const note=(!r&&p.historyError?'Chưa có dữ liệu nhá':'') || warning || (r?.status==='waiting'&&!r.edited?'Đang đọc nhá':
     r?.offline&&!r.edited?'Camera mất kết nối':result || (r?'Chưa rõ lượng dư':'Chưa đọc nhá'));
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
-  const awaiting=q&&q.cfg.seconds!==c.seconds?' → '+q.cfg.seconds+' s':'';
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
-      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+(live?'IO '+p.io:'Mất kết nối')+'</span>'+
-      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!live||!c.seconds&&!p.stopped?'disabled':''))+'</div>'+
-    '<div class="dose-line"><div class="dose"><b>'+c.seconds+'</b> s'+(awaiting?'<strong>'+awaiting+'</strong>':' / lượt')+'</div>'+
-    '<div class="schedule">'+(q?'<small>Chờ áp dụng</small><b>'+L.time(q.at)+'</b>':scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
-        '<span class="phase '+(L.active(p)?'moving':'')+'">'+phase+'</span>')+'</div></div>'+
-    '<div class="progress"><span>Lượt rải</span><div class="track" style="--n:'+Math.min(c.every,14)+'"><div style="width:'+progress+'%"></div></div><b>'+p.count+'/'+c.every+'</b></div>'+
+      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+'IO '+p.io+'</span>'+
+      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!p.ready||p.request||!c.seconds&&!p.stopped?'disabled':''))+'</div>'+
+    '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
+    '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
+        '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div></div>'+
+    '<div class="progress"><span>Lượt rải</span><div class="track" style="--n:'+Math.min(c.every||1,14)+'"><div style="width:'+progress+'%"></div></div><b>'+(p.count??'—')+'/'+(c.every??'—')+'</b></div>'+
     '<button class="reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+'</span><span class="reading-info"><b class="'+(warning?'hot':'')+'">'+note+'</b>'+
         (r && !(r.status==='waiting'&&!r.edited) && !(r.offline&&!r.edited)?status(p):'')+'</span>'+(r?icon('edit'):'')+'</button>'+
     '<div class="ops">'+btn('readings',icon('clock')+'Lịch sử đọc nhá','open-readings','aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
-    btn('config',icon('settings')+'Chỉnh cho ăn','primary')+'</div></article>';
+    btn('config',icon('settings')+'Chỉnh cho ăn','primary',p.ready&&!p.request?'':'disabled')+'</div></article>';
 }
 function events(rows,details=false) {
   return rows.map(e=>'<div class="event" data-id="'+e.id+'"><time>'+dt(e.at)+'</time><span class="node"></span>'+
@@ -151,15 +235,15 @@ function showHistory(){
   $('all-events').innerHTML=events(state.log.filter(e=>(!id||id===e.id)&&(!device||state.ponds[e.id-1].io===device)),true);
 }
 function render(){
-  $('work').hidden=false;$('clock').textContent=dt(state.now);
-  const list=state.ponds.filter(p=>!device||p.io===device);
-  const filters={all:()=>true,review:p=>L.needsReview(p)&&p.last?.status!=='waiting',off:p=>!L.active(p)};
+  $('work').hidden=false;
+  const list=ponds.filter(p=>!device||p.io===device);
+  const filters={all:()=>true,review:p=>L.needsReview(p)&&p.last?.status!=='waiting',off:p=>p.live&&!L.active(p)};
   $('filters').innerHTML=Object.entries({all:'Tất cả',review:'Cần duyệt',off:'Đang nghỉ'}).map(([k,v])=>
     btn('filter',v+' <span>'+list.filter(filters[k]).length+'</span>',filter===k?'selected':'','data-value="'+k+'" aria-pressed="'+(filter===k)+'"')).join('');
-  $('devices').innerHTML=['A','B'].map(io=>btn('io','<i class="dot '+(state.links[io]?'':'off')+'"></i>IO Pro '+io+(state.links[io]?'':' · Mất kết nối'),
+  $('devices').innerHTML=sources.map(io=>btn('io','<i class="dot '+(state.links[io]?'':'off')+'"></i>IO Pro '+io,
     device===io?'tint':'plain','data-value="'+io+'" title="Lọc theo IO Pro '+io+'" aria-pressed="'+(device===io)+'"')).join('');
   $('ponds').innerHTML=list.filter(filters[filter]).map(card).join('')||'<div class="empty">Không có ao phù hợp.</div>';
-  playLabel();
+
 }
 const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
   '<label>'+label+'<span class="field"><input type="number" inputmode="decimal" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(v)+'" required>'+unit+'</span></label>';
@@ -169,22 +253,20 @@ const h=t=>'<h3>'+t+'</h3>';
 function close(){ $('drawer').close();draft=null; }
 function footer(html){$('actions').innerHTML=html;}
 function modal(view,id=focusId,recordId=null){
-  playing=false;playLabel();focusId=id;$('error').hidden=true;
+  focusId=id;$('error').hidden=true;
   const p=current(),c=p.cfg,dlg=$('drawer'),panel=$('panel');
-  const titles={lab:'Kịch bản',all:'Nhật ký',reset:'Đặt lại mô phỏng',readings:'Lịch sử đọc nhá',
-    config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký',scenarioSetup:'Kịch bản'};
-  const global=['all','lab','reset'].includes(view);
-  $('heading').textContent=global?titles[view]:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
+  const titles={all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
+  $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
   footer('');
-  if(view==='readings'){
-    panel.innerHTML=trayLog(p);
+  if(view==='readings')panel.innerHTML=trayLog(p);
+  if(view==='config'||view==='quick'){
+    if(!p.ready||p.request)throw Error('Chưa nhận đủ dữ liệu IO.');
+    if(!draft)base={rev:p.rev,cfg:{...c},stopped:p.stopped};
   }
   if(view==='config'){
-    const q=p.pending,d=draft?.id===id?draft.cfg:q?.cfg||c;draft=null;
-    panel.innerHTML=(!state.links[p.io]?'<div class="box pending">IO mất kết nối</div>':'')+
-      (q?'<div class="box pending">Đang rải '+c.seconds+' s · Chờ '+L.time(q.at)+' '+btn('cancel','Hủy lệnh','link')+'</div>':'')+
-      '<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
+    const d=draft?.id===id?draft.cfg:c;draft=null;
+    panel.innerHTML='<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
       '<div class="stepper">'+btn('less','−','square','aria-label="Giảm một giây"')+
       '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+d.seconds+'" required><span>giây</span>'+
       btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
@@ -203,33 +285,15 @@ function modal(view,id=focusId,recordId=null){
   if(view==='vision')vision(recordId);
   if(view==='log')panel.innerHTML=events(state.log.filter(e=>e.id===p.id),true);
   if(view==='all'){
-    panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...state.ponds.filter(a=>!device||a.io===device).map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
+    panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...ponds.filter(a=>!device||a.io===device).map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
     const picker=panel.querySelector('select');
     picker.id='logpond';picker.onchange=showHistory;showHistory();
   }
-  if(view==='scenarioSetup'){
-    const v=p.example;
-    panel.innerHTML='<form id="edit">'+select('Lần đọc kế tiếp','scenario',outcomes,p.scenario)+
-      '<div class="fields">'+L.keys.map((k,i)=>field(names[i],k,v[k],i===1?1:0,i===1?999:3)).join('')+'</div></form>';
-    footer(btn('lab','Quay lại')+btn('scenario','Lưu kịch bản','primary'));
-  }
-  if(view==='lab'){
-    panel.innerHTML='<div class="summary"><span>Đồng hồ trại</span><b>'+dt(state.now)+'</b></div>'+h('Tua thời gian')+
-      '<div class="group wrap">'+[[1,'+1 s'],[5,'+5 s'],[60,'+1 phút'],[300,'+5 phút'],[1200,'+20 phút']].map(([n,t])=>btn('skip',t,'','data-value="'+n+'"')).join('')+
-      '<div class="group wrap shortcuts">'+btn('seek','Đến lượt rải kế','tint','data-value="run"')+btn('seek','Đến lúc kéo nhá','tint','data-value="tray"')+'</div>'+
-      h('Kịch bản theo ao')+state.ponds.map(a=>'<div class="line">'+pondName(a.id)+' '+btn('scenarioSetup',outcomes[a.scenario]+' '+icon('arrow'),'link','data-target="'+a.id+'"')+'</div>').join('')+
-      h('Kết nối hai IO Pro')+['A','B'].map(io=>'<div class="line">IO Pro '+io+btn('connection',state.links[io]?'Ngắt kết nối':'Kết nối lại',state.links[io]?'':'tint','data-value="'+io+'"')+'</div>').join('');
-    footer(btn('reset','Đặt lại mô phỏng','danger')+btn('close','Xong','primary'));
-  }
-  if(view==='quick'||view==='reset'||view==='confirm'){
-    const reset=view==='reset',save=view==='confirm';
-    panel.innerHTML=h(reset?'Khôi phục bốn ao mẫu?':save?'Xác nhận thay đổi':p.stopped?'Tiếp tục theo lịch?':'Dừng hai động cơ ngay?')+
-      '<div class="box">'+(reset?'Xóa thay đổi và nhật ký của phiên mô phỏng này.':save?
-        diff(p.pending?.cfg||p.cfg,draft.cfg)+'<hr>Áp dụng từ '+dt(L.slot(draft.cfg,state.now))+
-          (p.run?' · Giữ nguyên lượt đang chạy':'')+(p.pending?' · Thay bản đang chờ':'')+
-          (p.stopped?' · Ao vẫn tạm dừng':''):
-        pondName(p.id)+' · '+c.seconds+' s/lượt'+(!p.stopped&&p.pending?' · Hủy cả bản đang chờ':''))+'</div>';
-    footer(btn(save?'back':'close','Quay lại')+btn(reset?'reset-ok':save?'save':'toggle',reset?'Đặt lại':save?'Xác nhận thay đổi':p.stopped?'Tiếp tục':'Dừng ngay',reset||!save&&!p.stopped?'danger solid':'primary'));
+  if(view==='quick'||view==='confirm'){
+    const save=view==='confirm';
+    panel.innerHTML=h(save?'Xác nhận thay đổi':p.stopped?'Tiếp tục theo lịch?':'Dừng hai động cơ ngay?')+
+      '<div class="box">'+(save?diff(base.cfg,draft.cfg):pondName(p.id)+' · '+c.seconds+' s/lượt')+'</div>';
+    footer(btn(save?'back':'close','Quay lại')+btn(save?'save':'toggle',save?'Xác nhận thay đổi':p.stopped?'Tiếp tục':'Dừng ngay',!save&&!p.stopped?'danger solid':'primary'));
   }
   panel.scrollTop=0;
   $('actions').hidden=!$('actions').childElementCount;
@@ -266,42 +330,43 @@ function estimate(){
 }
 function preview(){
   const data=formData();if(!data)return;
-  const p=current(),c={...(p.pending?.cfg||p.cfg)};
+  const c={...base.cfg};
   for(const k of ['seconds','start','end','period','every','feed','scatter']){
     const v=data[k];
     c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='period'?Number(v)*60:Number(v);
   }
   L.validate(c);
-  if(!diff(current().pending?.cfg||current().cfg,c))throw Error('Chưa thay đổi tham số.');
+  if(!diff(base.cfg,c))throw Error('Chưa thay đổi tham số.');
   draft={id:focusId,cfg:c};modal('confirm');
 }
 function feedText(p,r) {
   const seconds=L.feedAt(p,r);
   return Number.isFinite(seconds)?seconds+' s':'—';
 }
-function dayLabel(r){return 'Ngày '+(1+Math.floor(r.at/86400));}
 function photoButton(p,r,large=false){
-  if(r.offline)return '<span class="noimage" aria-label="Không có ảnh">'+icon('camera')+'</span>';
+  if(!r.image)return '<span class="noimage" aria-label="Không có ảnh">'+icon('camera')+'</span>';
   return btn('enlarge',tray(p,r)+icon('expand'),large?'zoom':'thumb',
-    'data-value="'+r.id+'" aria-label="Phóng to ảnh '+pondName(p.id)+' '+dayLabel(r)+' '+L.time(r.at,true)+'"');
+    'data-value="'+r.id+'" aria-label="Phóng to ảnh '+pondName(p.id)+' '+dayLabel(r)+' '+hour(r.at)+'"');
 }
 function enlargePhoto(p,id){
   const r=L.readings(p).find(item=>item.id===Number(id));
-  if(!r||r.offline)return;
-  $('photo-heading').textContent=cfg.names[p.id-1]+' · '+dayLabel(r)+' · '+L.time(r.at,true);
-  $('photo-time').textContent='Ảnh mô phỏng · Thước 10 cm · '+feedText(p,r)+'/lượt';
+  if(!r?.image)return;
+  $('photo-heading').textContent=cfg.names[p.id-1]+' · '+dayLabel(r)+' · '+hour(r.at);
+  $('photo-time').textContent='Thước 10 cm · '+feedText(p,r)+'/lượt';
   $('photo-frame').innerHTML=tray(p,r);
   $('photo-viewer').showModal();
 }
 function trayLog(p){
   const records=L.readings(p);
+  if(!sessions[p.io])return '<p class="empty">Chưa gán IO cho ao.</p>';
+  if(p.historyError&&!records.length)return '<p class="empty">Chưa kết nối được dữ liệu nhá.</p>';
   if(!records.length)return '<p class="empty">Chưa có lần đọc nhá.</p>';
   const rows=records.map(r=>{
     const v=L.effective(r);
     const source=Object.keys(r.patch).length?'Sửa tay':r.offline?'Mất camera':
       r.status==='lost'?'Lỗi AI':r.status==='waiting'?'Chờ AI':r.status==='unclear'?'Khuất thước':'';
-    const t=dayLabel(r)+' · '+L.time(r.at,true);
-    const timeCell=btn('reading-detail','<small>'+dayLabel(r)+'</small><time>'+L.time(r.at,true)+'</time>'+
+    const t=dayLabel(r)+' · '+hour(r.at);
+    const timeCell=btn('reading-detail','<small>'+dayLabel(r)+'</small><time>'+hour(r.at)+'</time>'+
       (source?'<small class="origin">'+source+'</small>':''),'record-time',
       'data-value="'+r.id+'" aria-label="Chi tiết '+t+'"');
     const size=v.shrimp_length_mm==null?'—':'≈'+v.shrimp_length_mm;
@@ -318,7 +383,8 @@ function vision(recordId){
   const p=current(),panel=$('panel');
   const r=recordId==null?p.last:L.readings(p).find(x=>x.id===recordId);
   if(!r){panel.innerHTML='<p class="empty">Chưa có lần đọc nhá.</p>';footer(btn('close','Đóng'));return;}
-  const v=L.effective(r),editable=r===p.last;
+  selected=r;
+  const v=L.effective(r),editable=r===p.last&&!p.historyError;
   const revised=Object.keys(r.patch).length>0;
   const controls=L.keys.map((k,i)=>{
     const val=r.patch[k]??'';
@@ -328,8 +394,8 @@ function vision(recordId){
     return '<span>'+names[i]+'</span><span>'+value(k,r.raw?.[k])+'</span>'+
       (editable?editor:'<b>'+value(k,v[k])+'</b>');
   }).join('');
-  panel.innerHTML='<div class="line"><b>'+dayLabel(r)+' · '+L.time(r.at,true)+'</b>'+status(p,r)+'</div>'+
-    (r.offline?'':'<div class="detail-photo">'+photoButton(p,r,true)+'<span>Ảnh mô phỏng · Thước 10 cm</span></div>')+
+  panel.innerHTML='<div class="line"><b>'+dayLabel(r)+' · '+hour(r.at)+'</b>'+status(p,r)+'</div>'+
+    (!r.image?'':'<div class="detail-photo">'+photoButton(p,r,true)+'<span>Thước 10 cm</span></div>')+
     (recordId!==null?'<div class="line">Mức rải <b>'+feedText(p,r)+'/lượt</b></div>':'')+
     '<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
     (editable?'<label>Lý do sửa<input required name="reason" maxlength="150"></label>':'')+'</form>'+
@@ -337,57 +403,44 @@ function vision(recordId){
   const back=recordId!==null?btn('readings',icon('back')+'Lịch sử'):btn('close','Hủy');
   footer(editable?back+(revised?btn('undo','Bỏ ghi đè'):'')+btn('override','Lưu kết quả','primary'):back);
 }
-function command(text){return {id:focusId,io:current().io,text};}
-function setOverride(undo) {
-  if(undo&&!$('edit').elements.reason.value.trim())throw Error('Nhập lý do bỏ ghi đè.');
+async function setOverride(undo){
+  const p=current(),r=selected;
   if(undo)for(const k of L.keys)$('edit').elements[k].value='';
   const d=formData();if(!d||!d.reason.trim())throw Error('Nhập lý do sửa.');
   const patch={};
   for(const k of L.keys)if(d[k]!=='')patch[k]=Number(d[k]);
-  const p=current(),cancelled=p.pending?.survey===p.last.id&&state.links[p.io];
-  return change((s,a)=>L.override(s,a,patch,d.reason,cfg.operator),'Đã lưu kết quả · '+cfg.names[focusId-1],
-    cancelled?command('CANCEL'):null);
+  if(JSON.stringify(patch)===JSON.stringify(r.patch))throw Error('Chưa thay đổi chỉ số nào.');
+  const [saved]=await macro({macro:'shrimp-correct',...scope(p),tray:r.id,expected:r.revision,
+    patch:JSON.stringify(patch),operator:cfg.operator,reason:d.reason.trim()});
+  await fetchHistory(p);render();
+  if(Number(saved?.saved)!==1)throw Error('Lần đọc đã thay đổi. Mở lại để kiểm tra.');
+  close();message('Đã lưu kết quả · '+cfg.names[p.id-1]);
 }
-function handle(a,v,id) {
-  if(busy)return;
+async function handle(a,v,id){
   $('error').hidden=true;
-  const p=current();
-  switch(a) {
-    case 'filter': filter=v;return render();
+  switch(a){
+    case 'filter':filter=v;return render();
     case 'io':device=device===v?'':v;return render();
     case 'close':return close();
     case 'back':return modal('config');
     case 'details':return modal('log',id);
     case 'reading-detail':return modal('vision',focusId,Number(v));
-    case 'enlarge':return enlargePhoto(p,v);
-    case 'seek':return change(s=>L.seek(s,v),'Đã đến '+(v==='tray'?'lần kéo nhá':'lượt rải')+' kế tiếp');
-    case 'skip':return jump(Number(v)).then(()=>{if($('drawer').open && $('error').hidden)modal('lab');});
-    case 'scenario': {
-      const d=formData();if(!d)return;
-      return change((s,b)=>{b.scenario=d.scenario;b.example=L.metrics(...L.keys.map(k=>Number(d[k])));
-        L.log(s,b,'Kịch bản · '+outcomes[d.scenario],'Mô phỏng');},'Đã lưu kịch bản');
-    }
-    case 'connection':return change(s=>{
-      s.links[v]=!s.links[v];
-      for (const b of s.ponds.filter(b=>b.io===v)){
-        L.log(s,b,s.links[v]?'Đã kết nối lại':'Mất kết nối · Vẫn chạy lịch tại ao','Mô phỏng');
-        if(s.links[v]&&b.pending?.survey && b.last?.edited && b.pending.survey===b.last.id)L.cancel(s,b);
-      }
-    },'Đã cập nhật IO Pro '+v);
-    case 'reset-ok':return change(s=>Object.assign(s,L.seed()),'Đã đặt lại bốn ao mẫu').then(()=>{device='';filter='all';render();});
+    case 'enlarge':return enlargePhoto(current(),v);
     case 'override':case 'undo':return setOverride(a==='undo');
     case 'preview':return preview();
     case 'more':case 'less':{
       const number=$('seconds');if(a==='more')number.stepUp();else number.stepDown();
       return updateControls();
     }
-    case 'save':return change((s,b)=>L.queue(s,b,draft.cfg),'IO đã nhận · Chờ áp dụng',command('CONFIG '+JSON.stringify(draft.cfg)));
-    case 'toggle':return change((s,b)=>L.stop(s,b),p.stopped?'Đã tiếp tục lịch':'Đã dừng hai động cơ',command(p.stopped?'RESUME':'STOP'));
-    case 'cancel':return change((s,b)=>L.cancel(s,b),'Đã hủy thay đổi',command('CANCEL'));
-    default:return modal(a,id);
+    case 'save':return issue('SET');
+    case 'toggle':return issue(base.stopped?'RESUME':'STOP');
+    case 'readings':{
+      const target=state.ponds[id-1];
+      await fetchHistory(target);render();break;
+    }
   }
+  modal(a,id);
 }
-// Same picker, palette and storage key as monitoring-aquaculture-ponds.
 function initThemePicker(){
   const toggle=$('theme-picker-toggle'),menu=$('theme-picker-menu');
   const options=Array.from(menu.querySelectorAll('[data-theme-option]'));
@@ -425,36 +478,13 @@ function initThemePicker(){
   window.addEventListener('storage',e=>{if(e.key===key)selectTheme(e.newValue,false);});
   selectTheme(document.documentElement.getAttribute('data-theme'),false);
 }
-async function init(){
+function init(){
   initThemePicker();
   $('farm').textContent=cfg.title;
-  for(const [id,key] of Object.entries({logo:'shrimp',close:'close',lab:'settings'}))$(id).innerHTML=icon(key);
-  $('lab').innerHTML=icon('settings')+'<span>Kịch bản</span>';
-  playLabel();
-  if(['localhost','127.0.0.1','[::1]'].includes(location.hostname) || (window.ROSA_SIMULATOR_CONTEXT && location.href==='about:srcdoc')){
-    try {
-      context=await (await fetch('/sim/api/context',{signal:AbortSignal.timeout(3000)})).json();
-      local=!!context?.sessionId && !!context?.syncId;
-    } catch {local=false;}
-  }
-  if(!local)context=cfg;
-  api='/api/'+encodeURIComponent(context.sessionId)+'/'+encodeURIComponent(context.syncId);
-  try{await read();}
-  catch{
-    $('notice').hidden=false;
-    $('notice').innerHTML='Chưa nạp dữ liệu mẫu. '+(local?btn('load','Nạp bốn ao','primary'):'Chọn nạp cơ sở dữ liệu mẫu trong ROSA.');
-    if(local)$('notice').querySelector('button').onclick=async()=>{
-      try{
-        await post('/api/sample-dashboards/database',{templateId:'shrimp-feeding-vision',locale:'vi',mode:'merge'});
-        location.reload();
-      }catch(e){fail(e);}
-    };
-    return;
-  }
+  $('logo').innerHTML=icon('shrimp');
+  $('close').innerHTML=icon('close');
   $('history').innerHTML=icon('list')+'<span>Nhật ký</span>';
   $('history').onclick=()=>modal('all');
-  $('run').onclick=()=>{playing=!playing;playLabel();};
-  $('lab').onclick=()=>modal('lab');
   $('close').onclick=close;
   const viewer=$('photo-viewer');
   $('close-photo').innerHTML=icon('close');
@@ -466,13 +496,33 @@ async function init(){
     const b=e.target.closest('button[data-do]');
     if(!b)return;
     const id=Number(b.dataset.target||b.closest('[data-id]')?.dataset.id)||focusId;
-    try{await handle(b.dataset.do,b.dataset.value,id);}catch(error){fail(error);}
+    if(busy)return;
+    busy=true;
+    try{await handle(b.dataset.do,b.dataset.value,id);}catch(error){fail(error);}finally{busy=false;}
   });
-  setInterval(()=>{if(playing&&!busy&&!$('drawer').open)jump(Number($('speed').value));},1000);
-  document.addEventListener('visibilitychange',async()=>{
-    if(!document.hidden&&!busy&&!$('drawer').open&&!playing){try{await read();render();}catch(e){fail(e);}}
+  document.addEventListener('error',e=>{
+    if(e.target.matches?.('img.tray'))e.target.replaceWith(document.createTextNode('Ảnh lỗi'));
+  },true);
+  if(!cfg.sessionId||cfg.sessionId.includes('<<')||!cfg.syncId||cfg.syncId.includes('<<'))
+    throw Error('Mở mẫu bằng ROSA hoặc khung Xem thử của ROSA Simulator.');
+  if(sources.length>1&&sessions.A.split('@')[0]===sessions.B.split('@')[0])throw Error('Hai bộ IO cần hai Device key khác nhau.');
+  render();
+  for(const io of sources){
+    const session=sessions[io];
+    if(!session)continue;
+    cache[io]={session,fields:{},at:0};
+    snapshot(io);subscribe(session,io);
+  }
+  if(!sources.some(io=>sessions[io]===cfg.sessionId))subscribe(cfg.sessionId);
+  refreshHistory();
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){Object.keys(cache).forEach(snapshot);refreshHistory();}
   });
-  render();await publish(state);
+  setInterval(()=>{
+    for(const [io,src] of Object.entries(cache)){
+      if(state.links[io]&&Date.now()-src.at>=120000)applyTelemetry(io,{},src.at);
+    }
+  },5000);
 }
-init().catch(fail);
+try{init();}catch(e){fail(e);}
 })();
