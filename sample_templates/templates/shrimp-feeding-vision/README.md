@@ -27,8 +27,7 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 
 ## Độ sâu và đèn flash
 
-- **Chỉnh cho ăn → Độ sâu thả nhá**. Trong phần thiết lập mẫu, **Hiệu chuẩn độ sâu nhá** nhận số xung từ HOME tới mặt nước và số xung/cm cho từng ao. Đích tuyệt đối = mốc mặt nước + độ sâu tính bằng cm × xung/cm, làm tròn tới xung. Khi chưa hiệu chuẩn, dùng vị trí theo xung. Nếu mực nước, tỉ số truyền hoặc đường kính cuộn dây thay đổi, kiểm tra lại quy đổi. Đây là độ sâu đặt, không có cảm biến đo độ sâu thực.
-- Mô phỏng dùng 1.000 xung đến mặt nước và 20 xung/cm. Ví dụ 72,8 cm tương ứng 2.456 xung. Các số liệu này chỉ dùng trong Simulator.
+- **Chỉnh cho ăn → Độ sâu thả nhá** chỉ có một ô nhập số nguyên. Nhân viên cân chỉnh theo từng ao. Nhập `2456` rồi xác nhận thì ROSA gửi nguyên giá trị `2456` ở cuối lệnh N63. IO dùng giá trị này làm vị trí hạ ở lần vận hành kế tiếp.
 - Phía SightCount Vision cần bản có xử lý flash khi nhận yêu cầu đọc nhá qua API compact. ROSA gửi flash=false theo hợp đồng lệnh trang. Vision đối chiếu callback ROSA được phép, nguồn backend, run_id và tên nha-01…nha-04 rồi gửi flash=true tới camera WebSocket. Nếu camera thiếu khả năng flash hoặc khung ảnh không về trong 5 giây kể từ khi Vision nhận xử lý, bỏ kết quả. Phân tích AI có hạn riêng. Trường flash_requested=true trên kết quả xác nhận lệnh bật đèn đã gửi, không xác nhận đèn thực sự sáng. Cờ này chỉ dùng ở ROSA và Vision.
 - Ví dụ IO kéo nhá 06:19:20, báo sẵn sàng 06:19:30, camera chụp có flash 06:19:34, hạ 06:19:50 và rải 06:20:00. IO dùng thời gian giữ cố định, không có đường xác nhận chụp xong riêng. Nếu ảnh muộn, không chỉnh liều.
 
@@ -38,7 +37,7 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 2. Trong **Thiết lập** đặt tên trại, người ghi đè và tên ao. CAM01–CAM04 là các mã cố định của mẫu. Bật/tắt thẻ chỉ đổi hiển thị. Đặt khóa camera thật tương ứng trong system_ai_cameras, tăng revision khi đổi cấu hình. Khóa để trống trong mẫu. Vision cần cung cấp đúng ba mã ở phần dưới, ảnh đã lưu và thời điểm chụp. Chưa xác nhận mô hình đo tôm theo thước 10 cm trên camera thực tế.
 3. Cấu hình và phát hành năm backend cùng IO và SyncID. Chỉ cho phép gọi ngoài nha-01…nha-04, dùng HTTPS, Basic và khóa riêng. gui-nha chỉ nhận công việc nội bộ của dịch vụ ai-count. Dùng khóa riêng từng đường /bw/ trong tủ. Không ghi khóa thật vào gói mẫu.
 4. Gói shrimp-feeding-vision.iodata có 36 chương trình nhóm 60. Chỉ dùng chế độ gộp sau khi rà vùng tài nguyên của tủ. Dùng riêng #803 cho telemetry và cấu hình tại tủ #804…807 theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Chưa cấu hình #804…807 thì IO không gọi chụp. Không nạp lên thiết bị vận hành khi chưa kiểm chứng chiều quay, ngõ dừng, hành trình, bảo vệ và phản hồi.
-5. Cấu hình mẫu cho ao 1 trên bàn thử đã hiệu chuẩn, chỉ cho phép khởi động sau khi kiểm tra cơ khí. Ao 2, 3, 4 cộng lần lượt 20, 40, 60 vào địa chỉ hai ô. Dùng đúng xung đã đo cho từng ao.
+5. Cấu hình mẫu cho ao 1 trên bàn thử đã hiệu chuẩn, chỉ cho phép khởi động sau khi kiểm tra cơ khí. Ao 2, 3, 4 cộng lần lượt 20, 40, 60 vào địa chỉ hai ô. Dùng độ sâu đã cân chỉnh cho từng ao.
 
 ```text
 #1101 = 1,17,60,70,300,4,21600,64800,2000,OFF
@@ -46,7 +45,7 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 N63,1,"ARM","CHECKED"
 ```
 
-Dòng 1 gồm phiên bản, giây rải, mức đẩy, mức đĩa, chu kỳ giây, N, giây mở và đóng từ đầu ngày, xung hạ tuyệt đối và cờ dừng. Dòng 2 gồm tối thiểu, tối đa, bước giây, thời gian tôm ăn tối thiểu và trần số xung. Mức chạy U267 mẫu từ 45 đến 100. Giá trị 0 được dùng khi tắt động cơ. Sau khi khởi động lại phải kiểm tra và ARM lại từng ao. Trạng thái bước phải STOPPED, vị trí hiện tại và đích bằng vị trí hạ. Vùng RAM dùng #201…280. N60, N64–65, N68–71 là các hàm kiểm thử riêng. N63 và N72–99 xử lý vận hành.
+Dòng 1 gồm phiên bản, giây rải, mức đẩy, mức đĩa, chu kỳ giây, N, giây mở và đóng từ đầu ngày, độ sâu thả nhá và cờ dừng. Dòng 2 gồm tối thiểu, tối đa, bước giây, thời gian tôm ăn tối thiểu và giới hạn hành trình. Mức chạy U267 mẫu từ 45 đến 100. Giá trị 0 được dùng khi tắt động cơ. Sau khi khởi động lại phải kiểm tra và ARM lại từng ao. Trạng thái bước phải STOPPED, vị trí hiện tại và đích bằng vị trí hạ. Vùng RAM dùng #201…280. N60, N64–65, N68–71 là các hàm kiểm thử riêng. N63 và N72–99 xử lý vận hành.
 
 ## Luồng hoạt động
 

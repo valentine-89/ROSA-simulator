@@ -13,7 +13,7 @@
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
-    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Vị trí hạ nhá vượt hành trình đã đặt.');
+    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
     if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
@@ -78,16 +78,7 @@
     }
     return parts.join(',');
   }
-  function depthCm(pulses,cal){
-    if(!Number.isInteger(pulses)||!cal||!Number.isInteger(cal.water)||cal.water<0||!Number.isFinite(cal.scale)||cal.scale<=0||pulses<cal.water)return null;
-    return Number(((pulses-cal.water)/cal.scale).toFixed(3));
-  }
-  function downPulses(cm,cal,limit){
-    if(!Number.isFinite(cm)||cm<0||depthCm(cal?.water,cal)!==0)return null;
-    const n=Math.round(cal.water+cm*cal.scale);
-    return Number.isSafeInteger(n)&&n>=1&&n<=limit?n:null;
-  }
-  const api={depthCm,downPulses,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,command,matches};
+  const api={keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

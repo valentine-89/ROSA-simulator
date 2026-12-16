@@ -225,13 +225,9 @@ function events(rows,details=false) {
     '<b>'+pondName(e.id)+'</b><span class="desc">'+esc(e.text)+'</span><small>'+esc(e.source)+'</small></div>'+
     (details&&e.details?.before?'<div class="diff">'+diff(e.details.before,e.details.after)+'</div>':'')).join('')||'<p class="empty">Chưa có hoạt động.</p>';
 }
-function diff(a,b,pondId) {
-  const depthValue=value=>{
-    const cm=pondId&&L.depthCm(value,calibration(pondId));
-    return cm==null?value+' xung':cm.toLocaleString('vi-VN')+' cm';
-  };
+function diff(a,b) {
   const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá'};
-  const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='down'?depthValue(v):k==='every'?v+' lượt':v??'—';
+  const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
   return Object.keys(b).filter(k=>k!=='mode' && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
 function showHistory(){
@@ -255,26 +251,6 @@ const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" v
 const h=t=>'<h3>'+t+'</h3>';
 function close(){ $('drawer').close();draft=null; }
 function footer(html){$('actions').innerHTML=html;}
-function calibration(id){
-  // This scale exists only on the virtual hoist. Hardware needs a measured waterline.
-  return cfg.depthCalibration[id-1]||(window.ROSA_SIMULATOR_CONTEXT&&window.__rosaSimulatorShimInstalled?{water:1000,scale:20}:null);
-}
-function depthEditor(id,d){
-  const cal=calibration(id), cm=L.depthCm(d.down,cal);
-  const pulses=field('Độ sâu thả nhá','down',d.down,1,d.downMax,'xung');
-  if(!cal)return pulses;
-  const max=L.depthCm(d.downMax,cal);
-  if(max===null)return pulses;
-  return '<div class="fields depth">'+field('Độ sâu thả nhá','depth',cm??'',0,max,'cm','any').replace(' required','')+
-    field('Vị trí từ HOME','down',d.down,1,d.downMax,'xung')+'</div>';
-}
-function syncDepth(event){
-  const {down,depth}=$('edit').elements;
-  if(!depth)return;
-  const cal=calibration(focusId);
-  if(event.target===depth)down.value=L.downPulses(depth.valueAsNumber,cal,Number(down.max))??'';
-  if(event.target===down)depth.value=L.depthCm(down.valueAsNumber,cal)??'';
-}
 function modal(view,id=focusId,recordId=null){
   focusId=id;$('error').hidden=true;
   const p=current(),c=p.cfg,dlg=$('drawer'),panel=$('panel');
@@ -294,13 +270,13 @@ function modal(view,id=focusId,recordId=null){
       '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+d.seconds+'" required><span>giây</span>'+
       btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
       slider('Đẩy cám','feed',d.feed)+slider('Đĩa rải','scatter',d.scatter)+
-      depthEditor(id,d)+
+      '<label>Độ sâu thả nhá<input type="text" inputmode="numeric" pattern="[0-9]+" name="down" value="'+esc(d.down)+'" required></label>'+
       '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
         when('Bắt đầu','start',d.start)+when('Kết thúc','end',d.end)+
         field('Rải mỗi','period',d.period/60,1,1440,'phút')+field('Đọc nhá sau','every',d.every,1,1440,'lượt')+
       '</div><small id="estimate"></small></details></form>';
     footer(btn('close','Hủy')+btn('preview','Xem thay đổi '+icon('arrow'),'primary',state.links[p.io]?'':'disabled'));
-    $('edit').oninput=e=>{syncDepth(e);updateControls();};
+    $('edit').oninput=updateControls;
     $('edit').addEventListener('invalid',e=>{
       if(e.target.closest('details'))e.target.closest('details').open=true;
     },true);
@@ -316,7 +292,7 @@ function modal(view,id=focusId,recordId=null){
   if(view==='quick'||view==='confirm'){
     const save=view==='confirm';
     panel.innerHTML=h(save?'Xác nhận thay đổi':p.stopped?'Tiếp tục theo lịch?':'Dừng hai động cơ ngay?')+
-      '<div class="box">'+(save?diff(base.cfg,draft.cfg,p.id):pondName(p.id)+' · '+c.seconds+' s/lượt')+'</div>';
+      '<div class="box">'+(save?diff(base.cfg,draft.cfg):pondName(p.id)+' · '+c.seconds+' s/lượt')+'</div>';
     footer(btn(save?'back':'close','Quay lại')+btn(save?'save':'toggle',save?'Xác nhận thay đổi':p.stopped?'Tiếp tục':'Dừng ngay',!save&&!p.stopped?'danger solid':'primary'));
   }
   panel.scrollTop=0;
@@ -360,7 +336,7 @@ function preview(){
     c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='period'?Number(v)*60:Number(v);
   }
   L.validate(c);
-  if(!diff(base.cfg,c,focusId))throw Error('Chưa thay đổi tham số.');
+  if(!diff(base.cfg,c))throw Error('Chưa thay đổi tham số.');
   draft={id:focusId,cfg:c};modal('confirm');
 }
 function feedText(p,r) {

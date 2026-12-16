@@ -18,7 +18,7 @@
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
-    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Vị trí hạ nhá vượt hành trình đã đặt.');
+    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
     if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
@@ -183,7 +183,7 @@
         log(s,p,'Chụp có flash · '+(n-record.ready)+' s sau yêu cầu');
         p.exposure=null;
       }
-      if(elapsed===30)log(s,p,'Hạ nhá · '+p.hoistTarget+' xung');
+      if(elapsed===30)log(s,p,'Hạ nhá · '+p.hoistTarget);
       if(elapsed===35){p.hoist=null;p.count=0;log(s,p,'Đã hạ nhá');}
     }
     if(n===p.next-40 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
