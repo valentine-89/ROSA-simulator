@@ -39,7 +39,7 @@ function create(t){
     assert.deepEqual(macro('shrimp-open',args),[]);
     macro('shrimp-bind',{tray,capture:request_id});
     const raw={leftover_level:pond-1,shrimp_length_mm:85,disease_level:0};
-    const result=JSON.stringify({status:'succeeded',image_saved:true,image_url:'https://example.test/'+request_id,
+    const result=JSON.stringify({status:'succeeded',flash_requested:true,image_saved:true,image_url:'https://example.test/'+request_id,
       captured_at:new Date(1000*(ready+1)).toISOString(),items:Object.entries(raw).map(([code,quantity])=>({code,quantity}))});
     return {tray,callback:{request_id,camera_id:camera,actor:'backend:nha-0'+pond,camera_revision:1,result}};
   }
@@ -81,4 +81,19 @@ test('manual review, new camera revision and expiry invalidate a pending copy wi
     assert.deepEqual(macro('shrimp-claim',{capture:callback.request_id}),[]);
   }
   assert.equal(db.prepare("SELECT count(*) n FROM shrimp_trays WHERE status='ok'").get().n,3);
+});
+
+test('accept delayed exposures only before descent and with a flash command',t=>{
+  const {db,macro,open}=create(t);
+  for(const [pond,delay,flash] of [[1,7,true],[2,19,true],[3,6,false],[4,8,undefined]]){
+    const {callback,tray}=open(pond);
+    const data=JSON.parse(callback.result);
+    const {ready}=db.prepare('SELECT ready FROM shrimp_sessions WHERE tray=?').get(tray);
+    data.captured_at=new Date(1000*(ready+delay)).toISOString();
+    data.flash_requested=flash;
+    macro('shrimp-ai-result',{...callback,result:JSON.stringify(data)});
+    const row=db.prepare('SELECT status FROM shrimp_trays WHERE id=?').get(tray);
+    assert.equal(row.status,pond===1?'ok':'unclear');
+    assert.equal(macro('shrimp-claim',{capture:callback.request_id}).length,pond===1?1:0);
+  }
 });

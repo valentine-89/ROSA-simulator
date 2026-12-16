@@ -21,6 +21,10 @@
     <label>Người thao tác<input id="operator" maxlength="50" required></label></div>
   <div class="row"><b>Bật</b><b>Tên ao</b><b>Mã camera</b></div>
   <div id="rows" style="display:grid;gap:10px"></div>
+  <details><summary>Hiệu chuẩn độ sâu nhá</summary>
+    <div class="row"><b>Ao</b><b>Xung tới mặt nước</b><b>Xung/cm</b></div>
+    <div id="calibration" style="display:grid;gap:8px"></div>
+  </details>
 </form>
 <script src="/sample_dashboards/setup_bridge.js"></script>
 <script>
@@ -32,7 +36,7 @@ DashboardSetupBridge.start({
     if(!config.sessionId||config.sessionId.includes('<<'))config.sessionId=context.sessionId;
     if(!config.syncId||config.syncId.includes('<<'))config.syncId=context.syncId;
     el('title').value=config.title;el('operator').value=config.operator;
-    el('rows').replaceChildren();
+    el('rows').replaceChildren();el('calibration').replaceChildren();
     config.names.forEach((name,i)=>{
       const row=document.createElement('div'),slot='0'+(i+1);
       row.className='row';
@@ -40,15 +44,27 @@ DashboardSetupBridge.start({
         '<input aria-label="Tên ao '+slot+'" id="name'+i+'" maxlength="35">'+
         '<input aria-label="Camera '+slot+'" id="camera'+i+'" maxlength="48" readonly>';
       el('rows').append(row);
+      const cal=document.createElement('div');
+      cal.className='row';
+      cal.innerHTML='<span>'+slot+'</span>'+
+        '<input id="water'+i+'" aria-label="Mốc mặt nước ao '+slot+'" type="number" min="0" max="999998" step="1">'+
+        '<input id="scale'+i+'" aria-label="Xung mỗi cm ao '+slot+'" type="number" min="0.01" max="999999" step="any">';
+      el('calibration').append(cal);
+      const value=config.depthCalibration[i];
+      if(value){el('water'+i).value=value.water;el('scale'+i).value=value.scale;}
       el('on'+i).checked=config.enabled[i];
       el('name'+i).value=name;el('camera'+i).value=config.cameras[i];
     });
   },
   onCollect(){
     const title=get('title'),operator=get('operator');
-    const names=[],cameras=[],enabled=[];
+    const names=[],cameras=[],enabled=[],depthCalibration=[];
     if(!title||!operator)throw Error('Nhập tên trại và người thao tác.');
     for(let i=0;i<4;i++){
+      const water=get('water'+i),scale=get('scale'+i);
+      if((water||scale)&&(!water||!scale||!el('water'+i).checkValidity()||!el('scale'+i).checkValidity()))
+        throw Error('Kiểm tra mốc mặt nước và xung/cm của ao '+(i+1)+'.');
+      depthCalibration.push(water&&scale?{water:Number(water),scale:Number(scale)}:null);
       names.push(get('name'+i));cameras.push(get('camera'+i));enabled.push(el('on'+i).checked);
       if(enabled[i]&&(!names[i]||!cameras[i]))throw Error('Nhập tên và mã camera cho ao đang bật.');
     }
@@ -57,7 +73,7 @@ DashboardSetupBridge.start({
     for(const items of [names,cameras])if(new Set(visible(items)).size!==visible(items).length)
       throw Error('Tên ao và mã camera không được trùng.');
     if([title,operator,...names,...cameras].some(s=>/[<>]/.test(s)))throw Error('Tên chứa ký tự không hợp lệ.');
-    return {...config,title,operator,names,cameras,enabled};
+    return {...config,title,operator,names,cameras,enabled,depthCalibration};
   }
 });
 </script>

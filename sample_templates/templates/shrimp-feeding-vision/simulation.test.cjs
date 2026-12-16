@@ -12,10 +12,10 @@ for(const [mode,atFirst,atSecond] of [
 ]){
   test(mode+' preserves both schedule boundaries',()=>{
     const [s,p]=setup(mode);
-    L.advance(s,220);assert.equal(L.phase(s,p),'Kéo nhá');
+    L.advance(s,200);assert.equal(L.phase(s,p),'Kéo nhá');
     L.advance(s,10);assert.equal(p.last.status,'waiting');
-    L.advance(s,7);assert.equal(p.hoist,null);
-    L.advance(s,3);assert.equal(p.run.seconds,atFirst);
+    L.advance(s,25);assert.equal(p.hoist,null);
+    L.advance(s,5);assert.equal(p.run.seconds,atFirst);
     L.advance(s,300);assert.equal(p.run.seconds,atSecond);
     assert.equal(s.ponds[1].cfg.seconds,17);
     assert.equal(s.ponds[3].completed,0);
@@ -85,10 +85,10 @@ test('rejected schedule, impossible bounds and fractional seconds',()=>{
 test('shortcuts stop at spin up, lift and capture with no skipped events',()=>{
   const s=L.seed(),p=s.ponds[0];
   L.seek(s,'run');assert.equal(L.phase(s,p),'Lấy đà');assert.equal(L.time(s.now),'06:25');
-  L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:40');
+  L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:20');
   L.advance(s,10);assert.equal(p.last.status,'waiting');
-  L.advance(s,5);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
-  L.advance(s,5);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
+  L.advance(s,9);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
+  L.advance(s,21);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
 });
 test('time limits stay fixed while an operator changes the motor settings',()=>{
   const s=L.seed(),p=s.ponds[0];
@@ -104,9 +104,9 @@ test('a manual change takes priority, then the next valid survey adjusts automat
   const s=L.seed(),p=s.ponds[0];
   L.queue(s,p,{...p.cfg,seconds:20});
   L.seek(s,'run');assert.equal(p.cfg.seconds,20);
-  L.seek(s,'tray');L.advance(s,15);
+  L.seek(s,'tray');L.advance(s,19);
   assert.equal(p.pending.cfg.seconds,19);assert.equal(p.cfg.seconds,20);
-  L.advance(s,5);assert.equal(p.cfg.seconds,19);
+  L.advance(s,21);assert.equal(p.cfg.seconds,19);
 });
 test('tray history preserves the feed dose and scene at capture, newest first',()=>{
   const s=L.seed(),p=s.ponds[0];
@@ -114,8 +114,10 @@ test('tray history preserves the feed dose and scene at capture, newest first',(
   L.seek(s,'tray');L.advance(s,10);
   const reading=p.last;
   assert.equal(reading.status,'waiting');
-  assert.deepEqual(reading.photo,{residue:2,obscured:false});
-  L.advance(s,10);
+  assert.equal(reading.photo,undefined);
+  L.advance(s,4);
+  assert.deepEqual(reading.photo,{residue:2,obscured:false,flash:true});
+  L.advance(s,26);
   assert.equal(p.cfg.seconds,16);
   p.example.leftover_level=1;
   L.seek(s,'tray');L.advance(s,10);
@@ -141,5 +143,26 @@ test('manual zero, missing camera and missing AI remain distinct in tray history
     assert.equal(L.effective(r).leftover_level,0);
     assert.equal(JSON.stringify(r.photo),photo);
     assert.equal(L.feedAt(p,r),17);
+  }
+});
+
+test('the tray stays still through a late exposure and lowers before the next feed',()=>{
+  const [s,p]=setup('slow');p.cameraDelay=15;
+  L.advance(s,224);
+  assert.equal(L.phase(s,p),'Giữ nhá');
+  assert.equal(p.last.photo,undefined);
+  L.advance(s,1);
+  assert.equal(p.last.photo.flash,true);
+  assert.equal(p.last.at-p.last.ready,15);
+  L.advance(s,5);assert.equal(L.phase(s,p),'Hạ nhá');
+  L.advance(s,10);assert.equal(p.run.seconds,17);
+  L.advance(s,300);assert.equal(p.run.seconds,16);
+});
+test('missing flash or a missed capture window skips the reading but never blocks the motors',()=>{
+  for(const options of [{hasFlash:false},{cameraDelay:20}]){
+    const [s,p]=setup();Object.assign(p,options);
+    L.advance(s,240);
+    assert.equal(p.last.photo,undefined);assert.equal(p.last.status,'lost');
+    assert.equal(p.hoist,null);assert.equal(p.run.seconds,17);assert.equal(p.pending,null);
   }
 });

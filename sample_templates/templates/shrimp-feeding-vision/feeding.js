@@ -18,7 +18,7 @@
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
     if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
       throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
-    if (c.max+2+c.rest+20>c.period || c.max+2+3+20>c.period)
+    if (c.max+2+c.rest+40>c.period || c.max+2+3+40>c.period)
       throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
   }
 
@@ -78,7 +78,16 @@
     }
     return parts.join(',');
   }
-  const api={keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,command,matches};
+  function depthCm(pulses,cal){
+    if(!Number.isInteger(pulses)||!cal||!Number.isInteger(cal.water)||cal.water<0||!Number.isFinite(cal.scale)||cal.scale<=0||pulses<cal.water)return null;
+    return Number(((pulses-cal.water)/cal.scale).toFixed(3));
+  }
+  function downPulses(cm,cal,limit){
+    if(!Number.isFinite(cm)||cm<0||depthCm(cal?.water,cal)!==0)return null;
+    const n=Math.round(cal.water+cm*cal.scale);
+    return Number.isSafeInteger(n)&&n>=1&&n<=limit?n:null;
+  }
+  const api={depthCm,downPulses,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

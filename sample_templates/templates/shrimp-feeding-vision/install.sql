@@ -44,8 +44,9 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
         SELECT CASE WHEN json_extract(:result,''$.status'') IN (''busy'',''failed'',''unknown'') THEN ''lost''
           WHEN json_extract(:result,''$.status'')=''succeeded'' AND json_extract(:result,''$.image_saved'')=1
             AND (length(json_extract(:result,''$.image_url''))>0 OR s.simulated=1)
+            AND (s.simulated=1 OR json_type(:result,''$.flash_requested'')=''true'')
             AND n=3 AND du IS NOT NULL AND mm IS NOT NULL AND benh IS NOT NULL
-            AND shot>=s.ready AND shot<s.ready+3 THEN ''ok'' ELSE ''unclear'' END,
+            AND shot>=s.ready AND shot<s.ready+19 THEN ''ok'' ELSE ''unclear'' END,
           json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh),
           coalesce(json_extract(:result,''$.image_url''),''''),coalesce(shot,s.ready),:request_id
         FROM m JOIN shrimp_sessions s ON s.tray=shrimp_trays.id

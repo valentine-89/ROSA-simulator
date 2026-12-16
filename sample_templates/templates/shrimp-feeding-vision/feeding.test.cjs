@@ -80,3 +80,15 @@ test('camera observations, correction, late AI, scoped history and non-destructi
   assert.equal(run('shrimp-latest',{bindings:JSON.stringify([scope])})[0].at,1215);
   db.close();
 });
+
+test('waterline and winding scale convert depth to the absolute STEP1 position once',()=>{
+  const cal={water:1000,scale:20};
+  assert.equal(f.depthCm(2456,cal),72.8);
+  assert.equal(f.downPulses(72.8,cal,6000),2456);
+  assert.equal(f.downPulses(0,cal,6000),1000);
+  assert.equal(f.downPulses(251,cal,6000),null);
+  assert.equal(f.downPulses(-1,cal,6000),null);
+  assert.equal(f.depthCm(2000,null),null);
+  const {p,base}=sample(3);
+  assert.match(f.command(p,'SET',base,{...p.cfg,down:f.downPulses(65,cal,6000)}),/,2300$/);
+});

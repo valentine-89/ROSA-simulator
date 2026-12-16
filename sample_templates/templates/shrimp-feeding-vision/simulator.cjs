@@ -20,7 +20,7 @@ function tray(p,r=p.last) {
 }
 
 function samplePicture(p,r){
-  return r.offline?'':'data:image/svg+xml;base64,'+Buffer.from(tray(p,r)).toString('base64');
+  return r.offline||(r.ready&&!r.photo)?'':'data:image/svg+xml;base64,'+Buffer.from(tray(p,r)).toString('base64');
 }
 function payload(state,io){
   const result=lab.telemetry(state,io);
@@ -40,7 +40,7 @@ function accept(state,entry){
   const survey=/^N(7[2-5]),([0-3]),([1-9]\d{0,2}),([0-3])$/.exec(entry.command);
   if(survey){
     const p=state.ponds[Number(survey[1])-72], r=p.last;
-    if(!r||r.status!=='ok'||r.edited||r.used||!r.awaiting||state.now-r.at>=90||r.base!==p.rev)return false;
+    if(!r||r.status!=='ok'||r.edited||r.used||!r.awaiting||state.now-(r.ready??r.at)>=90||r.base!==p.rev)return false;
     r.awaiting=false;
     const readings=lab.metrics(...survey.slice(2).map(Number));
     const seconds=lab.propose(state,p,readings);

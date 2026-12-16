@@ -34,7 +34,7 @@ for(const i of ponds){
       [${lim}.1=""|${lim}.1<0|${lim}.2<${lim}.1|${lim}.2>600|${lim}.3<1|${lim}.4<0|${lim}.5<1|${lim}.5>999999](D9"INVALID")
       [${c}.1<1|${c}.2=""|${c}.2<${lim}.1|${c}.2>${lim}.2|${c}.3<45|${c}.3>100|${c}.4<45|${c}.4>100](D9"INVALID")
       [${c}.5<60|${c}.5>86400|${c}.5%60<>0|${c}.6<1|${c}.6>1440|${c}.7<0|${c}.8<=${c}.7|${c}.8>86400](D9"INVALID")
-      [${c}.9<1|${c}.9>${lim}.5|${c}.10<>"ON"&${c}.10<>"OFF"|${c}.5<${lim}.2+${lim}.4+22|${c}.5<${lim}.2+25](D9"INVALID")
+      [${c}.9<1|${c}.9>${lim}.5|${c}.10<>"ON"&${c}.10<>"OFF"|${c}.5<${lim}.2+${lim}.4+42|${c}.5<${lim}.2+45](D9"INVALID")
       D4#15,${O}
       [${I}<>"STOPPED"|#15<>${c}.9"/"${c}.9](D9"LOCK")
       D4${armed},1 D4${count},0 D4${fail},0 D4${lock},0 D4${used},1 D4${state},"SAN SANG"
@@ -52,7 +52,7 @@ for(const i of ponds){
     )
     [#1<>"SET"|#3=""|#3<${lim}.1|#3>${lim}.2|#4<45|#4>100|#5<45|#5>100](D9"INVALID")
     [#6<60|#6>86400|#6%60<>0|#7<1|#7>1440|#8<0|#9<=#8|#9>86400|#10<1|#10>${lim}.5](D9"INVALID")
-    [#6<${lim}.2+${lim}.4+22|#6<${lim}.2+25|#8%60<>0|#9%60<>0](D9"INVALID")
+    [#6<${lim}.2+${lim}.4+42|#6<${lim}.2+45|#8%60<>0|#9%60<>0](D9"INVALID")
     [#3%1<>0|#4%1<>0|#5%1<>0|#7%1<>0|#10%1<>0](D9"INVALID")
     D4${used},1 D4#15,${c}.1+1
     D4${c},#15","#3","#4","#5","#6","#7","#8","#9","#10","${c}.10
@@ -89,7 +89,7 @@ for(const i of ponds){
           D4${slot},#904
           [${lock}=0](D4${lock},1 D5${n(88)},${c}.2,${c}.3,${c}.4)
         )
-        [#2-#1=20&${pre}<>#904&${count}>=${c}.6](
+        [#2-#1=40&${pre}<>#904&${count}>=${c}.6](
           D4${pre},#904 D4${count},0 D4${dirty},1
           [${lock}=0&${last}>0&#904-${last}>=${lim}.4](
             D4${lock},1 D5${n(84)},${c}.9,${c}.1
@@ -101,6 +101,8 @@ for(const i of ponds){
       )
     )
   `);
+  // Start 40 s before the next slot. The hoist holds for 20 s from the API trigger.
+  // Network and AI stay on separate workers. The descent has a separate timeout.
   const trayFault="D1"+O+"'STOP' "+fault;
   add(84+j,'Kéo nhá và hạ theo vị trí'+label,`
     [${armed}<>1|${lock}<>1|${fail}=1](D8)
@@ -119,7 +121,7 @@ for(const i of ponds){
     [${c}.10="OFF"&#2=${c}.1&#904-${pre}<=11](
       D4${state},"CHUP" D4${dirty},1 D4${ready},#904 D4${base},#2 D4${used},0
       D5${n(96)},${ready},${lastT}
-      W3
+      W20
     )
     D4${state},"HA NHA" D4${dirty},1
     D4${O},#1
@@ -127,7 +129,7 @@ for(const i of ponds){
     L(W0.25 D4#3,#3+1
       D4#4,${I} D4#5,${O}
       [#4="STOPPED"&#5=#1"/"#1](D7,2)
-      [#3>=24|#904-${pre}>=19](${trayFault})
+      [#3>=24|#904-${pre}>=39](${trayFault})
     )
     D4${state},"SAN SANG" D4${lock},0 D4${dirty},1
   `);

@@ -49,7 +49,7 @@ io_host_interface_status_t __wrap_io_host_interface_request_i(
         io_host_interface_entry_t *r=&host->entries[i];
         if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
         r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
-        strcpy(r->data,(getenv("STUCK")&&index==30&&now>=1780279300)?"RUNNING":"STOPPED");
+        strcpy(r->data,(getenv("STUCK")&&index==30&&now>=1780279340)?"RUNNING":"STOPPED");
         return status;
     }
     fprintf(stderr,"full %d at %u %u %u %u\n",index,*id,host->entries[0].state,host->entries[1].state,host->entries[2].state);abort();
@@ -103,10 +103,10 @@ def instructions():
     seq.append(f'#803=http://127.0.0.1:{port}/api')
     for j in range(4):
         seq.append(f'#{804+j}=http://io:mock@127.0.0.1:{port}/bw/test/nha-0{j+1}')
-        seq.extend([f'#{1101+j*20}=1,17,60,70,60,1,32460,36000,{2000+j*100},OFF',
+        seq.extend([f'#{1101+j*20}=1,17,60,70,120,1,32460,36000,{2000+j*100},OFF',
             f'#{1102+j*20}=0,22,1,8,6000',f'N63,{j+1},"ARM","CHECKED"','+200',f'#{201+20*j}'])
     read=['#201','#202','#203','#204','#207','#208','#209','#210','#211','#212','#213','#214','#1101']
-    seq+=['N72,0,85,0','+200','#1101','!61',*read,'!38',*read,'!6',*read,'!8',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,60,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
+    seq+=['N72,0,85,0','+200','#1101','!61',*read,'!78',*read,'!6',*read,'!28',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
     return '\n'.join(seq)+'\n'
 
 calls=[]
@@ -133,23 +133,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         if os.getenv('SHOW'):print(bus[-3200:],triggers,[row for row in calls if row[0]=='/api'][:1])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert '61 #1101 -> 1,17,' in bus
-        assert '122 #1121 -> 2,18,' in bus and '122 #1141 -> 1,17,' in bus
-        assert '122 #1161 -> 2,20,62,71,60,1,32460,36000,2600,OFF' in bus
+        assert '182 #1121 -> 2,18,' in bus and '182 #1141 -> 1,17,' in bus
+        assert '182 #1161 -> 2,20,62,71,120,1,32460,36000,2600,OFF' in bus
         if case=='normal':
-            assert '122 #1101 -> 2,16,' in bus
+            assert '182 #1101 -> 2,16,' in bus
             for j in range(4):
                 motor=str(121+j)
                 steps=[f'BUS 60 {motor}.2=70', f'BUS 62 {motor}.1=60', f'BUS 79 {motor}.1=0', f'BUS 82 {motor}.2=0',
-                       f'BUS 100 {131+j}.0=GOHOME',f'BUS 104 {131+j}.0={2000+j*100}',f'BUS 120 {motor}.2={71 if j==3 else 70}']
+                       f'BUS 140 {131+j}.0=GOHOME',f'BUS 161 {131+j}.0={2000+j*100}',f'BUS 180 {motor}.2={71 if j==3 else 70}']
                 assert all(x in bus for x in steps),steps
         else:
-            assert '122 #214 -> 1' in bus and 'BUS 120 121.2=70' not in bus
+            assert '182 #214 -> 1' in bus and 'BUS 180 121.2=70' not in bus
             if case=='STALL':assert '121.1=60' not in bus
             if case=='STUCK':assert '131.0=STOP' in bus
         assert {u for u,b,h in triggers}=={f'/bw/test/nha-0{i}' for i in range(1 if case=='normal' else 2,5)},triggers
         assert len(triggers)==(4 if case=='normal' else 3),triggers
         for url,body,auth in triggers:
-            assert body=={'c1':1780279301,'c2':17} and auth=='Basic '+base64.b64encode(b'io:mock').decode(),(url,body,auth)
+            assert body=={'c1':1780279341,'c2':17} and auth=='Basic '+base64.b64encode(b'io:mock').decode(),(url,body,auth)
         for i in range(1,5):
             assert any(b.get('c1')=='telemetry' and f'P{i}_rev' in b for u,b,h in calls if u=='/api')
         print(case, 'OK',len(triggers),'POST',len(calls),'HTTP total',flush=True)
