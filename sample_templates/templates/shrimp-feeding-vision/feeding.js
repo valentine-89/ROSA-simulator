@@ -9,14 +9,15 @@
   const active = p => p.live && !p.stopped && p.cfg.seconds > 0;
 
   function validate(c) {
-    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest'];
+    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest','down','downMax'];
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
+    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Vị trí hạ nhá vượt hành trình đã đặt.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
-    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<1 || c.feed>100 || c.scatter<1 || c.scatter>100)
-      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (1–100).');
+    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
+      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
     if (c.max+2+c.rest+20>c.period || c.max+2+3+20>c.period)
       throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
   }
@@ -32,7 +33,7 @@
   const readings=p=>p.records;
   const feedAt=(_p,r)=>r.feedSeconds;
   const fields={seconds:'T',every:'N',period:'period',start:'start',end:'end',feed:'feed',scatter:'scatter',
-    min:'min',max:'max',rest:'rest',step:'step'};
+    min:'min',max:'max',rest:'rest',step:'step',down:'down',downMax:'downMax'};
   const actions=['SET','STOP','RESUME'];
   const number=value=>{
     if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+(?:\.0+)?$/.test(value.trim())))return null;
@@ -48,7 +49,9 @@
     p.next=number(read('next'));
     if(p.next>=86400)p.next=null;
     p.stopped=read('stop')==='ON';
-    p.phase=String(read('state')||'').slice(0,35);
+    const phase=String(read('state')||'').slice(0,35);
+    p.phase=({'SAN SANG':'Theo lịch','LAY DA':'Lấy đà','CAP CAM':'Cấp cám','RAI VET':'Rải vét',
+      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HA NHA':'Hạ nhá',DUNG:'Tạm dừng',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
     p.ready=false;
@@ -67,11 +70,11 @@
     if(!p.ready||p.request||base.rev!==p.rev||!matches(base.cfg,p.cfg)||p.stopped!==base.stopped)
       throw Error('Trạng thái IO đã đổi. Mở lại ao để kiểm tra.');
     if(!actions.includes(action)||!Number.isInteger(p.id)||p.id<1||p.id>4)throw Error('Lệnh không hợp lệ.');
-    const parts=['N63',(p.id-1)%2+1,'"'+action+'"',p.rev];
+    const parts=['N63',p.id,'"'+action+'"',p.rev];
     if(action==='SET'){
       validate(c);
-      for(const k of ['min','max','step','rest'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
-      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,c.start,c.end);
+      for(const k of ['min','max','step','rest','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,c.start,c.end,c.down);
     }
     return parts.join(',');
   }

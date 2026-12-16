@@ -35,20 +35,44 @@ function payload(state,io){
   return result;
 }
 function accept(state,entry){
-  const match=/^IOPRO([AB])$/.exec(entry.ioid);
+  const match=entry.ioid===(state.ioid||'IOPROA');
   if(!match)return false;
+  const survey=/^N(7[2-5]),([0-3]),([1-9]\d{0,2}),([0-3])$/.exec(entry.command);
+  if(survey){
+    const p=state.ponds[Number(survey[1])-72], r=p.last;
+    if(!r||r.status!=='ok'||r.edited||r.used||!r.awaiting||state.now-r.at>=90||r.base!==p.rev)return false;
+    r.awaiting=false;
+    const readings=lab.metrics(...survey.slice(2).map(Number));
+    const seconds=lab.propose(state,p,readings);
+    if(seconds!==null){
+      lab.queue(state,p,{...p.cfg,seconds},'auto');
+      if(state.live)commit(p);
+    }else r.used=true;
+    return true;
+  }
   const [fn,slot,verb,rev,...args]=String(entry.command).split(',');
-  if(fn!=='N63'||!['1','2'].includes(slot))return false;
-  const p=state.ponds[(match[1]==='A'?0:2)+Number(slot)-1];
+  if(fn!=='N63'||!['1','2','3','4'].includes(slot))return false;
+  const p=state.ponds[Number(slot)-1];
+  if(verb==='"STOP"'&&!args.length&&!p.stopped){lab.stop(state,p);return true;}
   if(Number(rev)!==p.rev||p.pending)return false;
-  if(verb==='"SET"'&&args.length===7){
-    const [seconds,feed,scatter,period,every,start,end]=args.map(Number);
-    lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end});
+  if(verb==='"SET"'&&args.length===8){
+    const [seconds,feed,scatter,period,every,start,end,down]=args.map(Number);
+    lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});
+    if(state.live)commit(p);
   }else if(verb===(p.stopped?'"RESUME"':'"STOP"')&&!args.length)lab.stop(state,p);
   else return false;
   return true;
 }
-async function fixture(port=4177){
+function commit(p){
+  // Running motors keep the captured run.seconds. Only future starts use this setting.
+  const change=p.pending;
+  if(!change)return;
+  p.cfg=change.cfg;
+  if(!p.cfg.seconds)p.count=0;
+  if(p.last)p.last.used=true;
+  p.pending=null;
+}
+async function fixture(port=4177,live=false){
   const base='http://127.0.0.1:'+Number(port);
   async function call(path,body){
     const resp=await fetch(base+path,{redirect:'error',signal:AbortSignal.timeout(6000),
@@ -60,26 +84,50 @@ async function fixture(port=4177){
   if(!context.sessionId.endsWith('@simulate'))throw Error('Chỉ chạy với ROSA Simulator.');
   const path=id=>'/api/'+encodeURIComponent(id)+'/'+encodeURIComponent(context.syncId);
   const db=body=>call(path(context.sessionId)+'/data',body);
-  const send=(io,values)=>call(path('IOPRO'+io+'@simulate')+'/iotelemetry',{payload:values});
-  const state=lab.seed();
+  const send=(io,values)=>call(path(context.sessionId)+'/iotelemetry',{payload:values});
+  const state=lab.seed();state.ioid=context.sessionId.split('@')[0];
   const boot=Math.floor(Date.now()/1000)-state.now;
+  const bridge=live?await require('./sim-backend.cjs').connect(port):null;
+  const received=[];
+  if(live){
+    state.live=true;
+    // Fixed examples for each channel. Start all four so slow/missing/unclear outcomes recur.
+    const fourth=state.ponds[3];
+    fourth.cfg.seconds=17; fourth.count=1; fourth.completed=1; fourth.lastEnd=22819;
+    fourth.example=lab.metrics(0,88,0);
+    state.ponds[0].last.patch={};state.ponds[0].last.edited=false;
+    state.onResult=(p,r)=>received.push({p,r});
+    for(const p of state.ponds){
+      // A complete morning with distinct histories on the same controller.
+      const at=Math.floor(Date.now()/1000)-300;
+      for(let k=4;k>0;k--){
+        const record={id:1000+k,at:at-1200*k,raw:lab.metrics((p.id+k)%4,85-k*2,k===3?1:0),status:'ok',feedSeconds:17};
+        await db({macro:'shrimp-observe',device:state.ioid,camera:'CAM0'+p.id,pond:p.id,capture:'history-'+p.id+'-'+k,
+          taken:record.at,status:'ok',observation:JSON.stringify({seconds:record.feedSeconds,image:samplePicture(p,record),raw:record.raw})});
+      }
+    }
+  }
   let cursor=(await call('/sim/api/commands'))[0]?.id||0;
   const known=new Map(),last=new Map();
+  let beat=0;
   async function sync(){
-    for(const io of ['A','B']){
+    for(const io of ['A']){
       const values=payload(state,io),prev=last.get(io)||{};
       const delta=Object.fromEntries(Object.entries(values).filter(([k,v])=>prev[k]!==v));
-      if(Object.keys(delta).length)await send(io,delta);
+      if(Date.now()-beat>30000){await send(io,values);beat=Date.now();}
+      else if(Object.keys(delta).length)await send(io,delta);
       last.set(io,values);
     }
     for(const p of state.ponds){
       const r=p.last;
       if(!r)continue;
+      if(live&&r.id>1&&r.status!=='lost')continue;
+      if(live&&p.id===4&&r.status!=='lost')continue;
       const key=p.id+':'+r.id;
       if(known.get(key)===r.status)continue;
-      const target={device:'IOPRO'+p.io,camera:'CAM0'+p.id,pond:p.id};
-      await db({macro:'shrimp-observe',...target,capture:'sample-'+p.id+'-'+r.id,
-        taken:boot+r.at,status:r.offline?'offline':r.status,
+      const target={device:state.ioid,camera:'CAM0'+p.id,pond:p.id};
+      await db({macro:'shrimp-observe',...target,capture:'sample-'+boot+'-'+p.id+'-'+r.id,
+        taken:r.stamp??=(live?Math.min(boot+r.at,Math.floor(Date.now()/1000)):boot+r.at),status:r.offline?'offline':r.status,
         observation:JSON.stringify({seconds:r.feedSeconds,image:samplePicture(p,r),raw:r.raw||{}})});
       known.set(key,r.status);
     }
@@ -88,24 +136,43 @@ async function fixture(port=4177){
     for(const entry of (await call('/sim/api/commands')).reverse()){
       if(entry.id<=cursor)continue;
       cursor=entry.id;
-      accept(state,entry);
+      try{accept(state,entry);}catch(e){console.warn('Lệnh mô phỏng bị từ chối',e.message);}
     }
     for(const p of state.ponds){
       if(!p.last)continue;
-      const [latest]=await db({macro:'shrimp-history',device:'IOPRO'+p.io,pond:p.id,camera:'CAM0'+p.id});
-      if(latest?.revision&&latest.patch){
+      const [latest]=await db({macro:'shrimp-history',device:state.ioid,pond:p.id,camera:'CAM0'+p.id});
+      if(latest?.revision&&latest.patch&&p.last.status!=='waiting'){
         const patch=JSON.parse(latest.patch);
         if(JSON.stringify(patch)!==JSON.stringify(p.last.patch))lab.override(state,p,patch,'Đã sửa trên ROSA','ROSA');
       }
     }
     lab.advance(state,seconds);
+    for(const {p,r} of received.splice(0)){
+      if(r.status==='lost'||r.edited||p.last!==r)continue;
+      bridge.scene(p.id,r.raw);
+      r.awaiting=true;
+      // The simulator returns one synchronous callback. The lab supplies the delay before this call.
+      bridge.trigger(p.id,r.feedSeconds).then(async ()=>{
+        const scope={device:state.ioid,pond:p.id,camera:'CAM0'+p.id};
+        const [row]=await db({macro:'shrimp-history',...scope});
+        if(row?.id&&p.last===r)await db({macro:'shrimp-sim-photo',...scope,tray:row.id,image:samplePicture(p,r)});
+      }).catch(e=>{r.awaiting=false;console.error(e.message);});
+    }
     await sync();
   }
   await sync();
   return {state,step,db,send};
 }
-module.exports={fixture,payload,accept};
-if(require.main===module)fixture(process.argv[2]||4177).then(async f=>{
+async function run(port,live){
+  const f=await fixture(port,live);
+  if(live){
+    console.log('4 ao · 1 IO Pro · ROSA Simulator');
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    for(;;){
+      await wait(500);
+      try{await f.step(4);}catch(error){console.warn(error.message);await wait(2500);}
+    }
+  }
   console.log('Đã phát dữ liệu 4 ao. Nhập số giây cần chạy rồi Enter. Enter trống để kết thúc.');
   const input=require('node:readline').createInterface({input:process.stdin,output:process.stdout});
   for await(const line of input){
@@ -115,4 +182,6 @@ if(require.main===module)fixture(process.argv[2]||4177).then(async f=>{
     for(let i=0;i<seconds;i+=300)await f.step(Math.min(300,seconds-i));
     console.log(lab.time(f.state.now,true));
   }
-}).catch(e=>{console.error(e.message);process.exitCode=1;});
+}
+module.exports={fixture,payload,accept,run};
+if(require.main===module)run(process.argv[2]||4177,process.argv.includes('--live')).catch(e=>{console.error(e.message);process.exitCode=1;});

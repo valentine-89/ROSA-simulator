@@ -19,10 +19,6 @@
 <form id="editor" autocomplete="off" onsubmit="return false">
   <div class="pair"><label>Tên trại<input id="title" maxlength="50" required></label>
     <label>Người thao tác<input id="operator" maxlength="50" required></label></div>
-  <div class="pair">
-    <label>IO Pro A · Device key<input id="keyA" type="password" autocomplete="new-password" placeholder="Thiết bị hiện tại"></label>
-    <label>IO Pro B · Device key<input id="keyB" type="password" autocomplete="new-password" placeholder="IOID@APIkey"></label>
-  </div>
   <div class="row"><b>Bật</b><b>Tên ao</b><b>Mã camera</b></div>
   <div id="rows" style="display:grid;gap:10px"></div>
 </form>
@@ -36,25 +32,22 @@ DashboardSetupBridge.start({
     if(!config.sessionId||config.sessionId.includes('<<'))config.sessionId=context.sessionId;
     if(!config.syncId||config.syncId.includes('<<'))config.syncId=context.syncId;
     el('title').value=config.title;el('operator').value=config.operator;
-    el('keyA').value=config.devices.A;el('keyB').value=config.devices.B;
     el('rows').replaceChildren();
     config.names.forEach((name,i)=>{
-      const row=document.createElement('div'),slot=(i<2?'A':'B')+(1+i%2);
+      const row=document.createElement('div'),slot='0'+(i+1);
       row.className='row';
       row.innerHTML='<label><input type="checkbox" id="on'+i+'"> '+slot+'</label>'+
         '<input aria-label="Tên ao '+slot+'" id="name'+i+'" maxlength="35">'+
-        '<input aria-label="Camera '+slot+'" id="camera'+i+'" maxlength="48">';
+        '<input aria-label="Camera '+slot+'" id="camera'+i+'" maxlength="48" readonly>';
       el('rows').append(row);
       el('on'+i).checked=config.enabled[i];
       el('name'+i).value=name;el('camera'+i).value=config.cameras[i];
     });
   },
   onCollect(){
-    const title=get('title'),operator=get('operator'),devices={A:get('keyA'),B:get('keyB')};
+    const title=get('title'),operator=get('operator');
     const names=[],cameras=[],enabled=[];
     if(!title||!operator)throw Error('Nhập tên trại và người thao tác.');
-    for(const key of Object.values(devices))if(key&&!/^[a-zA-Z0-9_-]+@[^\s<>]+$/.test(key))throw Error('Device key phải có dạng IOID@APIkey.');
-    if(devices.B&&(devices.A||config.sessionId).split('@')[0]===devices.B.split('@')[0])throw Error('Hai IO Pro phải khác nhau.');
     for(let i=0;i<4;i++){
       names.push(get('name'+i));cameras.push(get('camera'+i));enabled.push(el('on'+i).checked);
       if(enabled[i]&&(!names[i]||!cameras[i]))throw Error('Nhập tên và mã camera cho ao đang bật.');
@@ -64,7 +57,7 @@ DashboardSetupBridge.start({
     for(const items of [names,cameras])if(new Set(visible(items)).size!==visible(items).length)
       throw Error('Tên ao và mã camera không được trùng.');
     if([title,operator,...names,...cameras].some(s=>/[<>]/.test(s)))throw Error('Tên chứa ký tự không hợp lệ.');
-    return {...config,title,operator,names,cameras,enabled,devices};
+    return {...config,title,operator,names,cameras,enabled};
   }
 });
 </script>

@@ -5,16 +5,17 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs'),path=require('node:path');
 const f=require('./feeding.js'),lab=require('./simulation.js'),sim=require('./simulator.cjs');
 function sample(id=1){
-  const s=lab.seed(),p={id},data=sim.payload(s,id<=2?'A':'B');
+  const s=lab.seed(),p={id},data=sim.payload(s,'A');
   f.observe(p,data,true);
   return {s,p,data,base:{cfg:p.cfg,rev:p.rev,stopped:p.stopped}};
 }
-test('telemetry is authoritative and independent per IO, including zero',()=>{
+test('a single IO reports four independent channels, including zero',()=>{
   const {p,data}=sample();
   assert.ok(p.ready);assert.equal(p.cfg.seconds,17);
   f.observe(p,{...data,P1_T:'21.0'},true);
   assert.equal(p.cfg.seconds,21);
-  f.observe(p,sim.payload(lab.seed(),'B'),true);
+  assert.equal(data.P3_T,19);assert.equal(data.P4_T,0);
+  f.observe(p,{...data,P1_T:undefined},true);
   assert.equal(p.cfg.seconds,null);assert.ok(!p.ready);
   const zero=sample(4).p;
   assert.equal(zero.cfg.seconds,0);assert.ok(zero.ready);
@@ -33,12 +34,12 @@ test('stale, incomplete, uncommissioned or changed device cannot accept a draft'
 test('a SET requires newer matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N63,1,"SET",1,18,60,70,300,8,20400,64800');
-  assert.equal(sim.accept(s,{ioid:'IOPROB',command}),true);
-  assert.equal(sim.accept(s,{ioid:'IOPROB',command}),false);
+  assert.equal(command,'N63,3,"SET",1,18,60,70,300,8,20400,64800,2200');
+  assert.equal(sim.accept(s,{ioid:'IOPROA',command}),true);
+  assert.equal(sim.accept(s,{ioid:'IOPROA',command}),false);
   p.request={rev:1,action:'SET',cfg};
   f.observe(p,data,true);assert.ok(p.request);assert.equal(p.cfg.seconds,19);
-  lab.advance(s,300);f.observe(p,sim.payload(s,'B'),true);
+  lab.advance(s,300);f.observe(p,sim.payload(s,'A'),true);
   assert.equal(p.cfg.seconds,18);assert.equal(p.request,null);
   assert.equal(s.ponds[0].cfg.seconds,17);
 });

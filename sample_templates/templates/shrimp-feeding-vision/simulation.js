@@ -14,14 +14,15 @@
     return next < base+c.end ? next : start + DAY;
   }
   function validate(c) {
-    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest'];
+    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest','down','downMax'];
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
+    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Vị trí hạ nhá vượt hành trình đã đặt.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
-    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<1 || c.feed>100 || c.scatter<1 || c.scatter>100)
-      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (1–100).');
+    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
+      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
     if (c.max+2+c.rest+20>c.period || c.max+2+3+20>c.period)
       throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
   }
@@ -44,12 +45,12 @@
     return [p.last,...p.history].filter(Boolean).sort((a,b)=>b.at-a.at || b.id-a.id);
   }
   function seed() {
-    const s={now:22860,log:[],links:{A:true,B:true},ponds:[]};
+    const s={now:22860,log:[],links:{A:true},ponds:[]};
     const values=[metrics(2,84,0),null,metrics(2,null,0),null];
     for(let i=0;i<4;i++){
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
-        every:[4,4,8,1][i],feed:60,scatter:70,rest:180};
-      const p={id:i+1,io:i<2?'A':'B',cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
+        every:[4,4,8,1][i],feed:60,scatter:70,rest:180,down:2000+i*100,downMax:6000};
+      const p={id:i+1,io:'A',cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22802+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
@@ -80,10 +81,10 @@
     const v=effective(p.last);
     return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
   }
-  function propose(s,p) {
-    const r=p.last, c=p.cfg, v=effective(r);
+  function propose(s,p,copy) {
+    const r=p.last, c=p.cfg, v=copy||effective(r);
     if(!r||!active(p)||p.run?.at===s.now||r.used||r.base!==p.rev||
-      s.now-r.at>120||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
+      s.now-r.at>=90||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
       p.pending) return null;
     // In the lab, successful feed and a reliable tray are the evidence for increasing.
     if(v.leftover_level===0 && (!p.completed || !p.lastEnd)) return null;
@@ -145,7 +146,7 @@
     if(!p.last.offline)p.last.photo={residue:p.example.leftover_level,obscured:mode==='unclear'};
     if(mode!=='offline')p.checks++;
     log(s,p,'Nhá ổn định · '+(mode==='offline'?'Mất kết nối':'Chụp ảnh #'+p.last.id));
-    const delay={fast:5,slow:60,lost:121,unclear:5,offline:1}[mode];
+    const delay={fast:5,slow:60,lost:90,unclear:5,offline:1}[mode];
     p.jobs.push({due:s.now+delay,id:p.last.id,mode,raw:{...p.example}});
     p.jobs.sort((a,b)=>a.due-b.due);
   }
@@ -157,6 +158,7 @@
     log(s,p,(r.status==='lost'?'Không nhận được kết quả':r.status==='unclear'?'Thước bị che':'Cám dư mức '+r.raw.leftover_level)+
       (r.edited?' · Giữ bản sửa tay':''),'Vision');
     if(r!==p.last)return;
+    if(s.onResult){s.onResult(p,r);return;}
     const t=propose(s,p);
     if(t!==null && !r.edited)queue(s,p,{...p.cfg,seconds:t},'auto');
   }
@@ -172,12 +174,12 @@
     if(p.hoist){
       const elapsed=n-p.hoist;
       if(elapsed===10)readTray(s,p);
-      if(elapsed===12)log(s,p,'Hạ nhá');
+      if(elapsed===12)log(s,p,'Hạ nhá · '+p.hoistTarget+' xung');
       if(elapsed===17){p.hoist=null;p.count=0;log(s,p,'Đã hạ nhá');}
     }
     if(n===p.next-20 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
       if(!p.run && p.lastEnd!==null && n-p.lastEnd>=(p.pending?.cfg.rest??p.cfg.rest)){
-        p.hoist=n;log(s,p,'Kéo nhá sau '+p.count+' lượt');
+        p.hoistTarget=p.cfg.down;p.hoist=n;log(s,p,'GOHOME · Kéo nhá sau '+p.count+' lượt');
       }else{p.count=0;log(s,p,'Bỏ khảo sát · Chưa đủ thời gian ăn');}
     }
     if(n===p.next) {
@@ -223,7 +225,8 @@
   function telemetry(s,io) {
     const payload={Link:s.links[io]?'ON':'OFF'};
     for(const p of s.ponds.filter(p=>p.io===io)){
-      const addr='O'+(p.id%2?121:122);
+      payload['O'+(130+p.id)]=p.hoist?(s.now-p.hoist<12?'GOHOME':p.hoistTarget):p.cfg.down;
+      const addr='O'+(120+p.id);
       payload[addr+'.1']=p.run&&phase(s,p)==='Cấp cám'?'ON':'OFF';
       payload[addr+'.2']=p.run?'ON':'OFF';
       payload['P'+p.id+'_T']=p.cfg.seconds;

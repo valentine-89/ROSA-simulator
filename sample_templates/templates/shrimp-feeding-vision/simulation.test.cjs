@@ -54,7 +54,7 @@ test('N counts completed feeds, links do not block scheduling, stop never credit
   s.links.A=false;
   assert.throws(()=>L.queue(s,a,{...a.cfg,seconds:18}));
   L.advance(s,242);assert.equal(a.count,1);assert.equal(L.telemetry(s,'A')['O121.1'],'ON');
-  L.stop(s,c);assert.equal(c.run,null);assert.equal(c.count,1);
+  assert.throws(()=>L.stop(s,c));s.links.A=true; L.stop(s,c);s.links.A=false;assert.equal(c.run,null);assert.equal(c.count,1);
   L.advance(s,900);assert.equal(a.checks,1);assert.equal(a.cfg.seconds,17);
   assert.equal(b.completed,8);assert.equal(d.completed,0);
 });
@@ -93,10 +93,10 @@ test('shortcuts stop at spin up, lift and capture with no skipped events',()=>{
 test('time limits stay fixed while an operator changes the motor settings',()=>{
   const s=L.seed(),p=s.ponds[0];
   for(const change of [{min:2},{max:30}])assert.throws(()=>L.queue(s,p,{...p.cfg,...change}));
-  L.queue(s,p,{...p.cfg,feed:1,scatter:100});
+  L.queue(s,p,{...p.cfg,feed:45,scatter:100});
   assert.equal(p.cfg.feed,60);
   L.seek(s,'run');
-  assert.equal(p.cfg.feed,1);assert.equal(p.cfg.scatter,100);
+  assert.equal(p.cfg.feed,45);assert.equal(p.cfg.scatter,100);
   assert.equal(p.cfg.min,0);assert.equal(p.cfg.max,22);
   assert.equal(p.cfg.seconds,17);
 });

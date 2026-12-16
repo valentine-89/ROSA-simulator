@@ -1,52 +1,54 @@
 # Cho tôm ăn · AI Vision
 
-Mẫu dashboard riêng tư cho tối đa bốn ao trên hai IO Pro. Gói gồm trang, cài đặt, mẫu SQLite, tệp kiểm thử và bộ hàm V-logic thử nghiệm. Không cần cài dịch vụ mới trong ROSA.
-
-## Nạp vào ứng dụng
-
-1. Trong ROSA, vào **Mẫu trang → Import template ZIP**, chọn nguyên tệp ZIP xuất từ ROSA Simulator. Khi mẫu đã có trong thư viện ROSA, có thể chọn trực tiếp **Cho tôm ăn · AI Vision**.
-2. Mở cài đặt, điền tên trại, tên người thao tác, các ao và mã camera. A1, A2 thuộc IO A. B1, B2 thuộc IO B. Bỏ chọn ao chưa dùng. Device key A để trống sẽ lấy thiết bị hiện tại. Nếu dùng B, nhập Device key thứ hai trong ứng dụng riêng. Không đưa khóa thật vào ZIP hay trang công khai.
-3. Lưu trang. Các thẻ đọc Telemetry ngay cả khi chưa cài dữ liệu nhá. Nếu nạp từ thư viện, chọn **Database mẫu → Gộp**. Khi dùng ZIP, trình nhập chỉ đưa trang và giao diện cài đặt vào ứng dụng. Để cài lịch sử, giải nén riêng `sample_templates/templates/shrimp-feeding-vision/install.sql`, chạy trong trình biên tập SQLite của thiết bị đang mở trang. Tệp tạo bảng, chỉ mục và bốn macro còn thiếu. Không xóa dữ liệu, không thay macro trùng tên. `sample.sqlite` là cơ sở dữ liệu rỗng tương ứng.
-4. Giữ **Bỏ qua** ở bước nạp chương trình khi làm việc trên IO vận hành. `shrimp-feeding-vision.iodata` chỉ chứa hàm kiểm thử N60, N64, N65, N68–71. Không tự chạy động cơ, chưa có trình nhận N63 tại tủ. Cần đối chiếu vùng chương trình với tủ trước mọi lần nạp.
-
-## Vận hành
-
-- **Lịch sử đọc nhá** mở 13 lần gần nhất của đúng ao và camera. Bấm ảnh để phóng to, bấm thời gian để xem chi tiết. Mức rải là số giây lúc chụp. Cám dư và cảnh báo bệnh dùng thang 0–3, chiều dài tôm dùng mm. Dấu gạch biểu thị thiếu số liệu.
-- Bấm ô kết quả có hình bút chì để sửa lần mới nhất. Sửa hoặc bỏ ghi đè đều phải nhập lý do. Kết quả gốc, lần sửa và dữ liệu đến muộn được phân biệt. Tên người thao tác trong cấu hình là nhãn ghi chú, quyền truy cập thuộc phiên ROSA.
-- **Chỉnh cho ăn** cho đặt thời lượng trong giới hạn IO, cường độ đẩy cám và đĩa rải, giờ bắt đầu và kết thúc, chu kỳ, số lượt giữa hai lần đọc. Khi đang chờ IO, số giây hiện tại vẫn theo dữ liệu IO. Nhật ký lệnh trên trang thuộc phiên xem hiện tại. Lịch sử nhá và ghi đè nằm trong SQLite.
-
-## Kết nối
-
-Dùng dashboard riêng tư với `<<sessionid>>`, `<<syncid>>`, API `iotelemetry` GET và `stream`. Cấu hình trong `setup_vi.html` dùng `DashboardSetupBridge`. Trang không tự phát Telemetry. Mỗi thiết bị gửi các trường dưới đây. Thay i bằng số ao từ 1 đến 4. Tên đầy đủ có dạng `P1_T`, `P3_count`.
-
-| Trường | Ý nghĩa |
-|---|---|
-| Pi_T, Pi_count, Pi_N | Số giây rải, lượt hoàn tất, số lượt giữa hai lần đọc |
-| Pi_start, Pi_end, Pi_period, Pi_next | Giờ bắt đầu, giờ kết thúc, chu kỳ, lượt kế. Giờ tính bằng giây từ đầu ngày tại ao, chu kỳ tính bằng giây |
-| Pi_feed, Pi_scatter | Vị trí đặt hai động cơ, 1–100 |
-| Pi_min, Pi_max, Pi_rest, Pi_step | Sàn và trần thời lượng, thời gian chờ ăn, bước tự động. Đơn vị giây |
-| Pi_state, Pi_stop, Link | Tên trạng thái, ON khi tạm dừng, Link OFF khi mất kết nối |
-| Pi_rev, Pi_ready | Phiên bản đã áp và dấu hiệu hỗ trợ giao thức FEED1 |
-
-FEED1 là quy ước của mẫu này. Chỉ thiết bị đã triển khai bộ nhận và phản hồi tương ứng mới được báo sẵn sàng. Lệnh đi qua kênh lệnh riêng của ROSA như mẫu ao ba pha. Cú pháp đề xuất `N63,kênh,"SET",rev,T,feed,scatter,period,N,start,end` hoặc `N63,kênh,"STOP",rev` và `N63,kênh,"RESUME",rev`. Kênh 1 hoặc 2 tính trong mỗi IO. Chỉ xác nhận khi có phiên bản mới và dữ liệu khớp. IO giữ lịch và liên động độc lập. Trang khóa ghi khi không đủ dữ liệu, chưa có FEED1 hoặc dữ liệu quá 120 giây.
-
-Vision hoặc tác vụ có quyền ghi kết quả vào macro `shrimp-observe` qua API `data` của thiết bị lưu hồ sơ. Kết quả không đi qua IO điều khiển. Dùng thời điểm chụp Unix giây, khóa capture duy nhất mỗi lần và cùng mã khi gửi kết quả đến muộn. Ví dụ cấu trúc cho bên tích hợp
-
-```json
-{
-  "macro":"shrimp-observe","device":"IOPROA","pond":1,"camera":"CAM01",
-  "capture":"CAM01-001","taken":1797331200,"status":"ok",
-  "observation":"{\"seconds\":17,\"image\":\"\",\"raw\":{\"leftover_level\":2,\"shrimp_length_mm\":84,\"disease_level\":0}}"
-}
-```
-
-Giá trị status gồm `waiting`, `lost`, `offline`, `unclear`, `ok`. Khi chưa có số liệu, dùng đối tượng raw rỗng hoặc null cho trường chưa rõ. Ảnh dùng liên kết HTTPS, đường dẫn cùng nguồn hoặc data URI PNG, JPEG, WebP. Chỉ dùng nguồn tin cậy. `shrimp-latest` đọc lần mới nhất cho các ao bằng một truy vấn. `shrimp-history` đọc lịch sử. `shrimp-correct` kiểm tra đúng phiên bản trước khi ghi. Không đưa mật khẩu camera hoặc khóa dịch vụ Vision vào trang.
+Bốn ao dùng chung **một IO Pro**. IO tự chạy lịch ban ngày, nâng hạ nhá và điều khiển hai động cơ từng ao. ROSA lưu ảnh, kết quả và lịch sử sửa. Mỗi bản sao trả về chỉ chứa cám dư, chiều dài tôm tính bằng mm và mức dấu hiệu bệnh.
 
 ## Thử trong ROSA Simulator
 
-1. Mở [ROSA Simulator](http://localhost:4177), chọn mẫu, chọn nạp database theo chế độ gộp, bấm biểu tượng mắt **Xem thử**. Mở mẫu bằng khung xem để Simulator nhận lệnh qua shim của hệ thống.
-2. Dùng **Field mặc định** để thử số giây, bộ đếm và N của IOPROA@simulate và IOPROB@simulate. Đặt min và max bằng nhau khi thử số nguyên cố định. Dừng bộ phát của trường nếu muốn dùng dữ liệu từ bộ thử ở bước 3.
-3. Để thử đủ cấu hình, lịch sử và lệnh, mở thư mục mẫu, chạy `node simulator.cjs 4177` bằng Node 24 trên máy có Simulator. Chương trình chỉ kết nối loopback, phát dữ liệu thử vào hai IO ảo và ảnh minh họa vào database thử. Mỗi lần nhập số giây, bộ thử xử lý lệnh mới trong **Nhật ký lệnh** rồi tiến đồng hồ. Nhập 300 để qua một lượt mặc định. Enter trống để kết thúc. ROSA Simulator ghi nhận lệnh, không chạy firmware V-logic.
-4. Kiểm thử `node --test feeding.test.cjs simulation.test.cjs`. Dùng `node build-sample.cjs` khi cần tạo lại hai tệp cài đặt từ mã nguồn.
+Tại thư mục gốc mã nguồn ROSA Simulator, dùng Node 24 có các phụ thuộc native của Simulator và chạy
 
-Chức năng tự điều chỉnh theo từng bước đã được thử trong bộ mô phỏng. Để chạy ao thật cần kết nối tác vụ Vision, điều phối tự động và chương trình IO tại tủ. Không dùng trình duyệt làm bộ lập lịch cho ăn.
+```sh
+node --no-node-snapshot sample_templates/templates/shrimp-feeding-vision/preview.cjs
+```
+
+Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình mắt. Lệnh tạo phiên thử riêng khi chưa có dữ liệu, dùng IO123abcd@simulate và SIM_SYNC. Có thể truyền một cổng trống khác sau preview.cjs để tạo phiên thử riêng. Ctrl+C dừng máy chủ và bộ phát cùng lúc. Khi khởi động lại, lịch mô phỏng bắt đầu lại buổi sáng, lịch sử SQLite được giữ.
+
+| Ao | U267 đẩy / đĩa | U567 STEP1 | Camera | Nhận số đo | Kịch bản mặc định khi chạy preview |
+|---|---|---|---|---|---|
+| 01 | O121.1 / .2 | I131 / O131 | CAM01 | N72 | Sau 4 lượt, dư cám, kết quả sau 5 giây |
+| 02 | O122.1 / .2 | I132 / O132 | CAM02 | N73 | Sau 4 lượt, mất kết quả |
+| 03 | O123.1 / .2 | I133 / O133 | CAM03 | N74 | Sau 8 lượt, không đo được cỡ tôm |
+| 04 | O124.1 / .2 | I134 / O134 | CAM04 | N75 | Mỗi lượt, hết cám, kết quả sau 60 giây |
+
+Đồng hồ thiết bị chạy nhanh khoảng 8 lần. Dữ liệu bắt đầu lúc 06:21. Khi hết giờ ban ngày, lịch nghỉ tới sáng. Ảnh là hình minh họa, lịch sử và lệnh đi qua chính ROSA Simulator. Trình mô phỏng dùng JavaScript thay IO và ngoại vi. Bộ thực thi V-logic được kiểm riêng bằng test-io.py.
+
+- **Chỉnh cho ăn** đổi số giây, hai thanh trượt cường độ, giờ rải, chu kỳ, số lượt giữa hai lần đọc và vị trí hạ. Mức tối thiểu, tối đa, bước thay đổi và hành trình tối đa do IO cung cấp.
+- **Lịch sử đọc nhá** mở bảng từng ao. Bấm ảnh để phóng to. Bút chì ghi đè kết quả mới nhất, giữ bản gốc và lý do. Ghi đè không tự đảo một điều chỉnh IO đã thực hiện. Dùng **Chỉnh cho ăn** khi muốn đổi liều hiện tại.
+- **Tạm dừng** dừng hai động cơ của ao. Đặt 0 giây ngừng rải cho tới khi đặt lại thời lượng dương.
+
+## Nạp mẫu vào ứng dụng
+
+1. Dùng mẫu trong thư viện, chọn đúng IO và SyncID. Cài trang và database mẫu vào ứng dụng thử riêng. ZIP xuất từ Simulator cũng dùng được với **Import template ZIP**, trình nhập này chỉ nạp dashboard và giao diện thiết lập. Khi nhập ZIP, cần cài riêng sample.sqlite hoặc chạy install.sql sau khi thay `<<syncid>>` bằng SyncID đích. SQL dùng INSERT OR IGNORE, không nâng cấp các định nghĩa trùng tên. Kiểm tra xung đột trước khi gộp dữ liệu.
+2. Trong **Thiết lập** đặt tên trại, người ghi đè và tên ao. CAM01–CAM04 là các mã cố định của mẫu. Bật/tắt thẻ chỉ đổi hiển thị. Đặt khóa camera thật tương ứng trong system_ai_cameras, tăng revision khi đổi cấu hình. Khóa để trống trong mẫu. Vision cần cung cấp đúng ba mã ở phần dưới, ảnh đã lưu và thời điểm chụp. Chưa xác nhận mô hình đo tôm theo thước 10 cm trên camera thực tế.
+3. Cấu hình và phát hành năm backend cùng IO và SyncID. Chỉ cho phép gọi ngoài nha-01…nha-04, dùng HTTPS, Basic và khóa riêng. gui-nha chỉ nhận công việc nội bộ của dịch vụ ai-count. Dùng khóa riêng từng đường /bw/ trong tủ. Không ghi khóa thật vào gói mẫu.
+4. Gói shrimp-feeding-vision.iodata có 36 chương trình nhóm 60. Chỉ dùng chế độ gộp sau khi rà vùng tài nguyên của tủ. Dùng riêng #803 cho telemetry và cấu hình tại tủ #804…807 theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Chưa cấu hình #804…807 thì IO không gọi chụp. Không nạp lên thiết bị vận hành khi chưa kiểm chứng chiều quay, ngõ dừng, hành trình, bảo vệ và phản hồi.
+5. Cấu hình mẫu cho ao 1 trên bàn thử đã hiệu chuẩn, chỉ cho phép khởi động sau khi kiểm tra cơ khí. Ao 2, 3, 4 cộng lần lượt 20, 40, 60 vào địa chỉ hai ô. Dùng đúng xung đã đo cho từng ao.
+
+```text
+#1101 = 1,17,60,70,300,4,21600,64800,2000,OFF
+#1102 = 0,22,1,180,6000
+N63,1,"ARM","CHECKED"
+```
+
+Dòng 1 gồm phiên bản, giây rải, mức đẩy, mức đĩa, chu kỳ giây, N, giây mở và đóng từ đầu ngày, xung hạ tuyệt đối và cờ dừng. Dòng 2 gồm tối thiểu, tối đa, bước giây, thời gian tôm ăn tối thiểu và trần số xung. Mức chạy U267 mẫu từ 45 đến 100. Giá trị 0 được dùng khi tắt động cơ. Sau khi khởi động lại phải kiểm tra và ARM lại từng ao. Trạng thái bước phải STOPPED, vị trí hiện tại và đích bằng vị trí hạ. Vùng RAM dùng #201…280. N60, N64–65, N68–71 là các hàm kiểm thử riêng. N63 và N72–99 xử lý vận hành.
+
+## Luồng hoạt động
+
+- N80–83 giữ đồng hồ riêng từng ao. N88–91 chạy đĩa, đợi ổn định và lấy đà 2 giây, đẩy cám trong thời lượng đã chốt, tắt đẩy rồi chạy vét 3 giây. Chỉ cộng lượt khi hoàn tất. Phản hồi U267 xác nhận vị trí núm, chưa đo lượng cám thực.
+- Đủ N lượt và đủ thời gian ăn, N84–87 phát GOHOME trước lượt kế 20 giây. Xác nhận STOPPED và 0/0, đợi yên 1 giây. N96–99 gửi D23 song song. Giữ 3 giây rồi hạ về vị trí tuyệt đối đã chốt. Kẹt cơ cấu khóa riêng ao lỗi. Mất camera hoặc AI không khóa lịch.
+- ROSA dùng rosa.page.command với đích ai-count. Macro shrimp-ai-result ghi lịch sử và hàng đợi trong một giao dịch. Sau khi ghi thành công, gui-nha lấy quyền gửi một lần bằng shrimp-claim rồi gọi rosa.iot.command. Trên Simulator, callback chạy đồng bộ, nên backend nha-0x thực hiện bước gửi sau callback giả. Không có dịch vụ ngoài mô phỏng được gọi.
+- ROSA kiểm tra đúng camera, phiên bản, thời điểm ảnh trong 3 giây giữ nhá và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. IO chỉ nhận một lần trong 90 giây kể từ lúc sẵn sàng, với phiên bản cấu hình chưa đổi. Vì không gửi mã yêu cầu xuống IO, cần tránh phát lại lệnh cũ ở cửa sổ mới.
+- Dư 0 tăng một bước sau lượt rải thành công, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Dashboard xác nhận thay đổi qua telemetry N92–95.
+
+## Kiểm thử mã nguồn
+
+Trong thư mục mẫu chạy `node --test *.test.cjs`. Dùng `node build-sample.cjs` và `node build-io.cjs` để tái tạo dữ liệu mẫu sau khi sửa nguồn. Trong WSL với mã IO-luckfox và vsys-server-iot-control dưới HOME, chạy `SHRIMP_TEST=all python3 test-io.py` để thử cùng bộ thực thi IO Pro và bus giả. Các bài thử này không điều khiển phần cứng.

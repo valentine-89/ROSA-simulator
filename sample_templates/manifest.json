@@ -684,7 +684,7 @@
     {
       "id": "shrimp-feeding-vision",
       "name": "Cho tôm ăn · AI Vision",
-      "description": "Theo dõi bốn ao trên hai IO Pro, chỉnh mức rải và xem lịch sử đọc nhá. Tệp V-logic chỉ dùng thử.",
+      "description": "Bốn ao trên một IO Pro. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
       "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
       "setup": {
         "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
@@ -692,84 +692,72 @@
       "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
       "default-fields": [
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P1_T",
           "kind": "number",
           "min": 17,
           "max": 17
         },
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P1_count",
           "kind": "number",
           "min": 1,
           "max": 1
         },
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P1_N",
           "kind": "number",
           "min": 4,
           "max": 4
         },
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P2_T",
           "kind": "number",
           "min": 17,
           "max": 17
         },
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P2_count",
           "kind": "number",
           "min": 1,
           "max": 1
         },
         {
-          "sessionId": "IOPROA@simulate",
           "field": "P2_N",
           "kind": "number",
           "min": 4,
           "max": 4
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P3_T",
           "kind": "number",
           "min": 19,
           "max": 19
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P3_count",
           "kind": "number",
           "min": 1,
           "max": 1
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P3_N",
           "kind": "number",
           "min": 8,
           "max": 8
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P4_T",
           "kind": "number",
           "min": 0,
           "max": 0
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P4_count",
           "kind": "number",
           "min": 0,
           "max": 0
         },
         {
-          "sessionId": "IOPROB@simulate",
           "field": "P4_N",
           "kind": "number",
           "min": 1,
@@ -789,7 +777,7 @@
         "vi": {
           "label": "Tiếng Việt",
           "name": "Cho tôm ăn · AI Vision",
-          "description": "Theo dõi bốn ao trên hai IO Pro, chỉnh mức rải và xem lịch sử đọc nhá. Tệp V-logic chỉ dùng thử.",
+          "description": "Bốn ao trên một IO Pro. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
           "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
           "setup": {
             "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
@@ -803,7 +791,7 @@
           "label": "Lịch sử nhá · Ao 01",
           "payload": {
             "macro": "shrimp-history",
-            "device": "IOPROA",
+            "device": "IO123abcd",
             "pond": 1,
             "camera": "CAM01"
           }

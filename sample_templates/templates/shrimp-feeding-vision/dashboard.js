@@ -26,16 +26,15 @@ const dateAt=t=>new Date(t*1000);
 const dayLabel=r=>dateAt(r.at).toLocaleDateString('vi-VN');
 const hour=t=>dateAt(t).toLocaleTimeString('vi-VN',{hour12:false});
 const dt=t=>dayLabel({at:t})+' · '+hour(t);
-const sessions={A:cfg.devices.A||window.shrimpPreviewSources?.A||cfg.sessionId,
-  B:cfg.devices.B||window.shrimpPreviewSources?.B||''};
+const sessions={A:cfg.sessionId};
 const apiFor=s=>'/api/'+encodeURIComponent(s)+'/'+encodeURIComponent(cfg.syncId);
 const state={ponds:cfg.names.map((name,i)=>({
-  id:i+1,io:i<2?'A':'B',camera:cfg.cameras[i],enabled:cfg.enabled[i],
+  id:i+1,io:'A',camera:cfg.cameras[i],enabled:cfg.enabled[i],
   cfg:{},live:false,ready:false,records:[],last:null,request:null,historyError:false
 })),log:[],links:{}};
 const ponds=state.ponds.filter(p=>p.enabled);
 const sources=[...new Set(ponds.map(p=>p.io))];
-let filter='all',device='',focusId=1,busy=false,draft,base,selected,toastTimer;
+let filter='all',focusId=1,busy=false,draft,base,selected,toastTimer;
 const current=()=>state.ponds[focusId-1];
 const scope=p=>({pond:p.id,device:sessions[p.io].split('@')[0],camera:p.camera});
 function message(text){
@@ -61,7 +60,7 @@ async function macro(payload){
 }
 function imageUrl(value){
   if(!value)return '';
-  if(window.shrimpPreviewSources&&/^data:image\/svg\+xml;base64,[a-zA-Z0-9+/=]+$/.test(value))return value;
+  if(window.ROSA_SIMULATOR_CONTEXT&&window.__rosaSimulatorShimInstalled&&/^data:image\/svg\+xml;base64,[a-zA-Z0-9+/=]+$/.test(value))return value;
   if(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value))return value;
   try{
     const u=new URL(value,window.origin);
@@ -168,7 +167,8 @@ async function issue(action){
     const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({cmd:resolved}),signal:AbortSignal.timeout(7000)});
     const text=await r.text();
-    if(!r.ok||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE)\b/i.test(text)){
+    let ack;try{ack=JSON.parse(text);}catch{}
+    if(!r.ok||ack?.error||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(text)){
       p.request=null;render();throw Error('IO từ chối lệnh.');
     }
     note(p,'Gửi '+({STOP:'tạm dừng',RESUME:'tiếp tục',SET:'cấu hình'})[action]);
@@ -185,7 +185,7 @@ function status(p,r=p.last){
   if(r.status==='waiting')return pill('Đang đọc','blue');
   if(r.offline)return pill('Mất camera','warn');
   if(r.status==='lost')return pill('AI thất bại','warn');
-  if(r.status==='unclear')return pill('Khuất thước','warn');
+  if(r.status==='unclear')return pill('Chưa rõ','warn');
   if(r.raw?.disease_level>0)return pill('Cần kiểm tra','warn');
   if(r.raw?.leftover_level===3)return pill('Dư nhiều','warn');
   return pill('Đã đọc');
@@ -197,7 +197,7 @@ function tray(p,r=p.last){
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
   const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
-    p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
+    p.phase==='Lỗi cơ cấu'?p.phase:p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&(!p.phase||p.phase==='Theo lịch');
   const stopLabel=(p.stopped?'Tiếp tục ':'Tạm dừng ')+pondName(p.id);
   const progress=c.every?Math.min(100,p.count*100/c.every):0;
@@ -208,7 +208,7 @@ function card(p) {
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
-      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+'IO '+p.io+'</span>'+
+      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+'Kênh '+p.id+'</span>'+
       btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!p.ready||p.request||!c.seconds&&!p.stopped?'disabled':''))+'</div>'+
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
     '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
@@ -222,26 +222,25 @@ function card(p) {
 }
 function events(rows,details=false) {
   return rows.map(e=>'<div class="event" data-id="'+e.id+'"><time>'+dt(e.at)+'</time><span class="node"></span>'+
-    '<b>'+pondName(e.id)+'</b><span class="desc">'+esc(e.text)+'</span><small>'+esc(e.source==='IO Pro'?'IO Pro '+state.ponds[e.id-1].io:e.source)+'</small></div>'+
+    '<b>'+pondName(e.id)+'</b><span class="desc">'+esc(e.text)+'</span><small>'+esc(e.source)+'</small></div>'+
     (details&&e.details?.before?'<div class="diff">'+diff(e.details.before,e.details.after)+'</div>':'')).join('')||'<p class="empty">Chưa có hoạt động.</p>';
 }
 function diff(a,b) {
-  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy cám',scatter:'Đĩa rải'};
+  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Vị trí hạ nhá'};
   const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
   return Object.keys(b).filter(k=>k!=='mode' && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
 function showHistory(){
   const id=Number($('logpond').value);
-  $('all-events').innerHTML=events(state.log.filter(e=>(!id||id===e.id)&&(!device||state.ponds[e.id-1].io===device)),true);
+  $('all-events').innerHTML=events(state.log.filter(e=>!id||id===e.id),true);
 }
 function render(){
   $('work').hidden=false;
-  const list=ponds.filter(p=>!device||p.io===device);
+  const list=ponds;
   const filters={all:()=>true,review:p=>L.needsReview(p)&&p.last?.status!=='waiting',off:p=>p.live&&!L.active(p)};
   $('filters').innerHTML=Object.entries({all:'Tất cả',review:'Cần duyệt',off:'Đang nghỉ'}).map(([k,v])=>
     btn('filter',v+' <span>'+list.filter(filters[k]).length+'</span>',filter===k?'selected':'','data-value="'+k+'" aria-pressed="'+(filter===k)+'"')).join('');
-  $('devices').innerHTML=sources.map(io=>btn('io','<i class="dot '+(state.links[io]?'':'off')+'"></i>IO Pro '+io,
-    device===io?'tint':'plain','data-value="'+io+'" title="Lọc theo IO Pro '+io+'" aria-pressed="'+(device===io)+'"')).join('');
+  $('devices').innerHTML='<span class="io"><i class="dot '+(state.links.A?'':'off')+'"></i>IO Pro</span>';
   $('ponds').innerHTML=list.filter(filters[filter]).map(card).join('')||'<div class="empty">Không có ao phù hợp.</div>';
 
 }
@@ -274,6 +273,7 @@ function modal(view,id=focusId,recordId=null){
       '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
         when('Bắt đầu','start',d.start)+when('Kết thúc','end',d.end)+
         field('Rải mỗi','period',d.period/60,1,1440,'phút')+field('Đọc nhá sau','every',d.every,1,1440,'lượt')+
+        field('Vị trí hạ nhá','down',d.down,1,d.downMax,'xung')+
       '</div><small id="estimate"></small></details></form>';
     footer(btn('close','Hủy')+btn('preview','Xem thay đổi '+icon('arrow'),'primary',state.links[p.io]?'':'disabled'));
     $('edit').oninput=updateControls;
@@ -285,7 +285,7 @@ function modal(view,id=focusId,recordId=null){
   if(view==='vision')vision(recordId);
   if(view==='log')panel.innerHTML=events(state.log.filter(e=>e.id===p.id),true);
   if(view==='all'){
-    panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...ponds.filter(a=>!device||a.io===device).map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
+    panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...ponds.map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
     const picker=panel.querySelector('select');
     picker.id='logpond';picker.onchange=showHistory;showHistory();
   }
@@ -306,7 +306,7 @@ function formData(){
 function slider(label,key,n){
   return '<div class="motor"><label for="'+key+'">'+label+'</label>'+
     '<output for="'+key+'" id="'+key+'-out">'+n+'</output>'+
-    '<input name="'+key+'" id="'+key+'" type="range" min="1" max="100" value="'+n+'" step="1"></div>';
+    '<input name="'+key+'" id="'+key+'" type="range" min="45" max="100" value="'+n+'" step="1"></div>';
 }
 function updateControls(){
   const input=$('seconds');
@@ -316,7 +316,7 @@ function updateControls(){
   for(const name of ['feed','scatter']){
     const range=$(name);
     $(name+'-out').value=range.value;
-    range.style.setProperty('--level',100*(range.valueAsNumber-1)/99+'%');
+    range.style.setProperty('--level',100*(range.valueAsNumber-45)/55+'%');
   }
   estimate();
 }
@@ -331,7 +331,7 @@ function estimate(){
 function preview(){
   const data=formData();if(!data)return;
   const c={...base.cfg};
-  for(const k of ['seconds','start','end','period','every','feed','scatter']){
+  for(const k of ['seconds','start','end','period','every','feed','scatter','down']){
     const v=data[k];
     c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='period'?Number(v)*60:Number(v);
   }
@@ -420,7 +420,7 @@ async function handle(a,v,id){
   $('error').hidden=true;
   switch(a){
     case 'filter':filter=v;return render();
-    case 'io':device=device===v?'':v;return render();
+
     case 'close':return close();
     case 'back':return modal('config');
     case 'details':return modal('log',id);
@@ -505,7 +505,7 @@ function init(){
   },true);
   if(!cfg.sessionId||cfg.sessionId.includes('<<')||!cfg.syncId||cfg.syncId.includes('<<'))
     throw Error('Mở mẫu bằng ROSA hoặc khung Xem thử của ROSA Simulator.');
-  if(sources.length>1&&sessions.A.split('@')[0]===sessions.B.split('@')[0])throw Error('Hai bộ IO cần hai Device key khác nhau.');
+
   render();
   for(const io of sources){
     const session=sessions[io];

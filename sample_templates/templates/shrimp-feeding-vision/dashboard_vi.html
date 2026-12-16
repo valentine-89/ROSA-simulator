@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cho tôm ăn · ROSA</title>
   <link rel="stylesheet" href="/dashboard-themes.css?v=3026.04.18" />
-  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=4" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-vision/dashboard.css?v=5" />
   <script>
     (function () {
       try {
@@ -89,10 +89,6 @@
     true,
     true
   ],
-  "devices": {
-    "A": "",
-    "B": ""
-  },
   "sessionId": "<<sessionid>>",
   "syncId": "<<syncid>>"
 }
@@ -100,16 +96,13 @@
   <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
   <script>
-    // Device keys are configured by Setup. These two sources only exist in Simulator Preview.
-    if (window.ROSA_SIMULATOR_CONTEXT && window.__rosaSimulatorShimInstalled) {
-      window.shrimpPreviewSources = { A: "IOPROA@simulate", B: "IOPROB@simulate" };
-    }
+    // Use the active ROSA device for all four ponds.
   </script>
   <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
   <script src="/dashboard-command-template.js?v=2026.04.18.1"></script>
-  <script src="/sample_dashboards/shrimp-feeding-vision/feeding.js?v=4"></script>
-  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=4"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/feeding.js?v=5"></script>
+  <script src="/sample_dashboards/shrimp-feeding-vision/dashboard.js?v=5"></script>
   <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
 </body>
 </html>

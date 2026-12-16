@@ -45,7 +45,9 @@ macro('shrimp-observe',`
     status='lost' AND excluded.status IN ('ok','unclear'));
   SELECT changes() AS saved
 `);
-const columns=`id,pond,taken AS at,seconds AS feedSeconds,image,status,raw,patch,revision,
+const columns=`id,pond,taken AS at,seconds AS feedSeconds,image,
+    CASE WHEN status='waiting' AND EXISTS(SELECT 1 FROM shrimp_sessions ss WHERE ss.tray=t.id AND ss.expires<=unixepoch())
+      THEN 'lost' ELSE status END status,raw,patch,revision,
     (SELECT json_group_array(json_object('at',ts,'by',operator,'reason',reason,
       'before',json(before_json),'after',json(after_json)))
       FROM (SELECT * FROM shrimp_edits WHERE tray=t.id ORDER BY revision)) AS edits`;
@@ -72,12 +74,19 @@ macro('shrimp-correct',`
     WHERE changes()=1 AND ${scope} AND id=CAST(:tray AS INTEGER) AND revision=CAST(:expected AS INTEGER);
   SELECT changes() AS saved
 `);
+require('./vision.cjs').install(db,macro);
 db.exec('COMMIT; VACUUM;');
 // The ZIP importer embeds HTML and setup only. Also ship additive SQL for the SQLite editor.
 const ddl=db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type DESC").all()
-  .map(row=>row.sql.replace(/^CREATE (TABLE|INDEX) /,'CREATE $1 IF NOT EXISTS ')+';');
-const inserts=db.prepare("SELECT quote(name) AS name,quote(source) AS source FROM system_macros ORDER BY name").all()
-  .map(row=>"INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES("+row.name+",'',"+row.source+",1);");
+  .map(row=>row.sql.replace(/^CREATE (TABLE|INDEX|UNIQUE INDEX) /,'CREATE $1 IF NOT EXISTS ')+';');
+const inserts=[];
+for(const table of ['system_macros','system_service_macros','system_pages','system_ai_cameras','system_cmds','system_backends']){
+  const cols=db.prepare('PRAGMA table_info('+table+')').all().map(c=>c.name);
+  const expr=cols.map(name=>'quote('+name+') AS '+name).join(',');
+  for(const row of db.prepare('SELECT '+expr+' FROM '+table+' ORDER BY 1').all()){
+    inserts.push('INSERT OR IGNORE INTO '+table+'('+cols.join(',')+') VALUES('+cols.map(name=>row[name]).join(',')+');');
+  }
+}
 fs.writeFileSync(path.join(__dirname,'install.sql'),[...ddl,...inserts,''].join('\n'));
 db.close();
 fs.renameSync(temp,file);
