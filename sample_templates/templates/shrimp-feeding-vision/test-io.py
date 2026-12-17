@@ -80,7 +80,16 @@ int main(void){
    if(!buf[0])continue;
    if(buf[0]=='!'){int sec=atoi(buf+1);while(sec-->0){scan(1000);now++;}continue;}
    if(buf[0]=='+'){scan(atoi(buf+1));continue;}
+   if(!strcmp(buf,"@POWER")){
+     scan(1000);
+     io_service_bootstrap_close(&svc);
+     start();
+     io_service_runtime_context_update_power_source_sample(&svc.runtime_context,12000u,1u);
+     continue;
+   }
    command(buf,NULL);
+   for(int i=0;i<5000 && svc.core_runtime.delayed_response_flag;++i)scan(1);
+   assert(!svc.core_runtime.delayed_response_flag);
    if(!strchr(buf,'='))fprintf(stderr,"%u %s -> %s\n",(unsigned)(now-1780279200),buf,reply);
  }
  return 0;
@@ -112,28 +121,60 @@ def build(tmp):
     run(cc[:cc.index('-c')]+['-c',str(tmp/'test.c'),'-o',str(tmp/'test.o')],cwd=fw)
     replacements={'build/host/vlogic_avr':str(tmp/'test'),'build/host/tests/host/test_vlogic_avr.o':str(tmp/'test.o')}
     run([replacements.get(x,x) for x in ld]+['-Wl,--wrap=io_host_interface_request_i,--wrap=io_host_interface_set_o'],cwd=fw)
+# Use the IOeasy restore command builder, including mode and delayed response flags.
+def restore():
+    return subprocess.check_output(['node','-e',"""
+    const fs=require('fs'),vm=require('vm');
+    const compactVlogicRuntimeSource=require(process.argv[1]).compactVlogicRuntimeSource;
+    const src=fs.readFileSync(require('path').join(require('path').dirname(process.argv[1]),'restore-runner.js'),'utf8');
+    const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+    const build=vm.runInNewContext(src.slice(src.indexOf('const normalizeText ='),src.indexOf('const extractHardwareResponse ='))+';buildWriteCommands',{compactVlogicRuntimeSource});
+    const {commands,values}=build(data);
+    for(const spec of [...commands,...values])console.log(spec.command);
+    """,str(client),str(template)],text=True).splitlines()
+
 def instructions(case):
-    code=subprocess.check_output(['node','-e',"""const compact=require(process.argv[1]).compactVlogicRuntimeSource;
-    const data=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));
-    for(const n of data.io_programs.flatMap(g=>g.io_n_list))console.log('N'+n.n_id+'='+compact(n.n_content));""",str(client),str(template)],text=True)
-    seq=code.splitlines()+['#904','#911','#912','#913']
-    seq.append(f'#803=http://127.0.0.1:{port}/api')
+    seq=[f'#803=http://127.0.0.1:{port}/api' if c.startswith('#803=') else c for c in installed]
+    assert all('https:' not in cmd for cmd in seq)
+    if case=='FRESH_RUN':
+        seq+=['@POWER','!7','N63,1,"RESUME",1',f'#804=http://io:mock@127.0.0.1:{port}/bw/test/nha-01',
+            '!1452','#201.2','!11','N72,0,82,0','!55','#1101','N63,1,"STOP",3','!6','@POWER','!7','#1101']
+        return '\n'.join(seq)+'\n'
+    if case in ['COLD','HOT']:
+        seq+=['@POWER' if case=='COLD' else 'N61','!7','#1101','#1161','N61','!1','#1101','#1121','#1141','#1161',
+            'N63,1,"SET",1,18,53,64,300,4,21600,64800,2000','!1','N63,1,"RESUME",2','!1','#1101']
+        return '\n'.join(seq)+'\n'
     for j in range(4):
         seq.append(f'#{804+j}=http://io:mock@127.0.0.1:{port}/bw/test/nha-0{j+1}')
         seq.extend([f'#{1101+j*20}=1,17,60,70,120,1,32460,36000,{2000+j*100},OFF',
-            f'#{1102+j*20}=0,22,1,8,6000',f'N63,{j+1},"ARM","CHECKED"','+200',f'#{201+20*j}'])
-    read=['#201','#202','#203','#204','#207','#208','#209','#210','#211','#212','#213','#214','#1101']
+            f'#{1102+j*20}=0,22,1,8,6000'])
+    if case=='OFFLINE':
+        seq=[c for c in seq if not c.startswith('#804=')]
+    if case=='LIMITS':
+        seq=[c.replace('=1,17,','=1,1,') if c.startswith('#1101=') else c.replace('=1,17,','=1,22,') if c.startswith('#1121=') else c for c in seq]
+    seq+=['@POWER','!7']
+    if case=='LATE':
+        seq+=['!194','N72,2,85,0','N73,4,85,1','N74,1,86,0','!31','N75,0,87,0','#1101','#1121','#1141','#1161']
+        return '\n'.join(seq)+'\n'
+    if case=='OFFLINE':
+        return '\n'.join(seq+['!205','#1101','#201'])+'\n'
+    if case=='LIMITS':
+        return '\n'.join(seq+['!151','N72,3,85,0','N73,0,86,0','!53','#1101','#1121'])+'\n'
+    if case=='INVALID':
+        return '\n'.join(seq+['N63,5,"STOP",1','N63,1,"SET",2,17,60,70,120,1,32460,36000,2000',
+            'N63,1,"SET",1,17,44,70,120,1,32460,36000,2000','N63,1,"SET",1,17,60,70,120,1,32460,36000,6001','#1101'])+'\n'
+    read=['#201','#202','#203','#201.2','#201.7','#203.3','#1101']
     if case=='ARM_HIGH':
-        return '\n'.join(seq+['!61','#201'])+'\n'
+        return '\n'.join(seq+['!54','#201'])+'\n'
     if case in ['PAUSE','STOP_FAIL']:
-        return '\n'.join(seq+['!65','N63,1,"STOP",1','!8',*read,'N63,1,"RESUME",2','!1',*read])+'\n'
+        return '\n'.join(seq+['!58','N63,1,"STOP",1','!8',*read,'N63,1,"RESUME",2','!1',*read])+'\n'
     if case=='SET_RUNNING':
-        return '\n'.join(seq+['!66','N63,1,"SET",1,15,52,68,120,1,32460,36000,2000','!128',*read])+'\n'
+        return '\n'.join(seq+['!59','N63,1,"SET",1,15,52,68,120,1,32460,36000,2000','!128',*read])+'\n'
     if case=='DEPTH':
-        return '\n'.join(seq+['!130','N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!41','#220','!120','#220'])+'\n'
+        return '\n'.join(seq+['!123','N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!41','#201.9','!120','#201.9'])+'\n'
     if case not in ['normal','STUCK','STALL']:
-        return '\n'.join(seq+['!180',*read])+'\n'
-    seq+=['N72,0,85,0','+200','#1101','!61',*read,'!78',*read,'!6',*read,'!28',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
+        return '\n'.join(seq+['!173',*read])+'\n'
+    seq+=['N72,0,85,0','+200','#1101','!54',*read,'!78',*read,'!6',*read,'!28',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
     return '\n'.join(seq)+'\n'
 
 calls=[]
@@ -150,7 +191,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     threading.Thread(target=server.serve_forever,daemon=True).start()
     tmp=Path(d)
     build(tmp)
-    cases=['normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
+    installed=restore()
+    cases=['FRESH_RUN','COLD','HOT','OFFLINE','LATE','LIMITS','INVALID','normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
            'ADC_RUNNING','SET_RUNNING','PAUSE','STOP_FAIL','HOME_CLOSED','START_POS','ORIGIN','DOWN_FAIL','DEPTH']
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case
@@ -161,34 +203,64 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         triggers=[row for row in calls if row[0].startswith('/bw/')]
         if os.getenv('SHOW'):print(bus[-3200:],triggers,[row for row in calls if row[0]=='/api'][:1])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
-        if case=='ARM_HIGH':
+        if case=='FRESH_RUN':
+            for when in (300,600,900,1200,1500):
+                assert f'BUS {when} 121.2=70' in bus and f'BUS {when+2} 121.1=60' in bus
+            assert '1459 #201.2 -> 4' in bus and 'BUS 1460 131.0=GOHOME' in bus and bus.count('GOHOME')==1
+            assert 'BUS 1481 131.0=2000' in bus and 'BUS 1520 121.1=0' in bus
+            assert len(triggers)==1 and triggers[0][1]=={'c1':1780280661,'c2':17}
+            assert '1525 #1101 -> 3,18,60,70,300,4,21600,64800,2000,OFF' in bus
+            assert '1538 #1101 -> 4,18,60,70,300,4,21600,64800,2000,ON' in bus
+            assert not re.search(r'BUS \d+ (?:12|13)[234]\.',bus)
+        elif case in ['COLD','HOT']:
+            assert '7 #1101 -> 1,17,' in bus and '7 #1161 -> 1,17,' in bus
+            for j in range(4):
+                assert f'8 #{1101+j*20} -> 1,17,60,70,300,4,21600,64800,{2000+100*j},ON' in bus
+                assert any(b.get(f'P{j+1}_T')==17 and b.get(f'P{j+1}_stop')=='ON' and b.get(f'P{j+1}_ready')=='FEED1' for u,b,h in calls if u=='/api')
+            assert 'BUS 9 131.0=T' in bus and bus.count('BUS ')==1
+            assert '10 #1101 -> 3,18,53,64,300,4,21600,64800,2000,OFF' in bus
+            assert not triggers
+        elif case=='LATE':
+            assert '201 N72,2,85,0 -> OK' in bus and '201 N73,4,85,1 -> INVALID' in bus
+            assert '201 N74,1,86,0 -> HOLD' in bus and '232 N75,0,87,0 -> IGNORE' in bus
+            assert '232 #1101 -> 2,16,' in bus and all('232 #'+str(x)+' -> 1,17,' in bus for x in [1121,1141,1161])
+            assert 'BUS 180 121.2=70' in bus and 'BUS 199 121.1=0' in bus
+        elif case=='OFFLINE':
+            assert len(triggers)==3 and not any(url.endswith('01') for url,b,h in triggers)
+            assert 'BUS 161 131.0=2000' in bus and 'BUS 180 121.2=70' in bus and '212 #1101 -> 1,17,' in bus
+        elif case=='LIMITS':
+            assert '211 #1101 -> 2,0,' in bus and '211 #1121 -> 1,22,' in bus
+            assert 'BUS 180 121.2=70' not in bus and 'BUS 180 122.2=70' in bus
+        elif case=='INVALID':
+            assert bus.count(' -> INVALID')==3 and ' -> STALE' in bus and '7 #1101 -> 1,17,60,70,' in bus
+        elif case=='ARM_HIGH':
             assert '131.0=T' not in bus and '121.2=70' not in bus and '122.2=70' in bus
         elif case in ['PAUSE','STOP_FAIL']:
             assert 'BUS 65 121.1=0' in bus and 'BUS 65 121.2=0' in bus
-            assert '73 #202 -> 0' in bus and '73 #210 -> 0' in bus
+            assert '73 #201.2 -> 0' in bus and '73 #203.3 -> 0' in bus
             if case=='PAUSE':
-                assert '73 #214 -> 0' in bus and '74 #1101 -> 3,17,60,70,120,1,32460,36000,2000,OFF' in bus
+                assert '73 #201.7 -> 0' in bus and '74 #1101 -> 3,17,60,70,120,1,32460,36000,2000,OFF' in bus
             else:
-                assert '73 #214 -> 1' in bus and '74 #1101 -> 2,17,60,70,120,1,32460,36000,2000,ON' in bus
+                assert '73 #201.7 -> 1' in bus and '74 #1101 -> 2,17,60,70,120,1,32460,36000,2000,ON' in bus
         elif case=='SET_RUNNING':
-            assert '194 #214 -> 0' in bus and 'BUS 79 121.1=0' in bus
+            assert '194 #201.7 -> 0' in bus and 'BUS 79 121.1=0' in bus
             assert 'BUS 180 121.2=68' in bus and 'BUS 182 121.1=52' in bus
         elif case=='DEPTH':
             assert bus.count('131.0=GOHOME')==2 and bus.count('131.0=2777')==2
-            assert '171 #220 -> 2777' in bus and '291 #220 -> 2777' in bus
+            assert '171 #201.9 -> 2777' in bus and '291 #201.9 -> 2777' in bus
             assert 'BUS 180 121.2=69' in bus and 'BUS 182 121.1=51' in bus
             assert any(b.get('P1_down')==2777 and b.get('P1_feed')==51 and b.get('P1_scatter')==69 for u,b,h in calls if u=='/api')
         elif case in ['MOVING','TOLERANCE']:
-            assert '180 #214 -> 0' in bus and '131.0=2000' in bus
+            assert '180 #201.7 -> 0' in bus and '131.0=2000' in bus
             if case=='MOVING':assert 'BUS 63 121.1=60' in bus
         elif case not in ['normal','STUCK','STALL']:
-            assert '180 #214 -> 1' in bus and '132.0=2100' in bus
+            assert '180 #201.7 -> 1' in bus and '132.0=2100' in bus
             assert '121.1=0' in bus and '121.2=0' in bus
             if case=='HIGH':assert '121.2=70' not in bus
             if case=='MISSED':assert '121.1=60' not in bus
             if case=='ADC':assert 'BUS 62 121.1=0' in bus
             if case=='ADC_RUNNING':assert 'BUS 68 121.1=0' in bus and 'BUS 68 121.2=0' in bus
-            if case=='CHECK_END':assert '180 #202 -> 0' in bus
+            if case=='CHECK_END':assert '180 #201.2 -> 0' in bus
             if case in ['START_POS','HOME_CLOSED','ORIGIN','DOWN_FAIL']:
                 assert bus.count('131.0=STOP')==1
                 assert bus.count('131.0=GOHOME')==(0 if case=='START_POS' else 1)
@@ -204,11 +276,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '182 #1101 -> 2,16,' in bus
             for j in range(4):
                 motor=str(121+j)
-                steps=[f'BUS 0 {131+j}.0=T',f'BUS 60 {motor}.2=70', f'BUS 62 {motor}.1=60', f'BUS 79 {motor}.1=0', f'BUS 82 {motor}.2=0',
+                steps=[f'BUS 5 {131+j}.0=T',f'BUS 60 {motor}.2=70', f'BUS 62 {motor}.1=60', f'BUS 79 {motor}.1=0', f'BUS 82 {motor}.2=0',
                        f'BUS 140 {131+j}.0=GOHOME',f'BUS 161 {131+j}.0={2000+j*100}',f'BUS 180 {motor}.2={71 if j==3 else 70}']
                 assert all(x in bus for x in steps),steps
         else:
-            assert '182 #214 -> 1' in bus and 'BUS 180 121.2=70' not in bus
+            assert '182 #201.7 -> 1' in bus and 'BUS 180 121.2=70' not in bus
             if case=='STALL':assert '121.1=60' not in bus
             if case=='STUCK':assert '131.0=STOP' in bus
         assert {u for u,b,h in triggers}=={f'/bw/test/nha-0{i}' for i in range(1 if case=='normal' else 2,5)},triggers

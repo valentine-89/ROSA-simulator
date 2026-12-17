@@ -3,379 +3,2367 @@
   "io_source": "<<io_source>>",
   "io_objects": [
     {
-      "ob_id": 60,
-      "ob_name": "ROSA · trạng thái máy rải",
+      "ob_id": 803,
+      "ob_name": "ROSA · Trạng thái",
       "ob_type": "variable",
       "ob_content": "#803",
       "ob_value": "https://rosa.technology/api/<<sessionid>>/<<syncid>>",
-      "ob_desc": "",
+      "ob_desc": "Đường gửi telemetry",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1101,
+      "ob_name": "Ao 1 · Cài đặt",
+      "ob_type": "variable",
+      "ob_content": "#1101",
+      "ob_value": "",
+      "ob_desc": "Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1102,
+      "ob_name": "Ao 1 · Giới hạn",
+      "ob_type": "variable",
+      "ob_content": "#1102",
+      "ob_value": "",
+      "ob_desc": "Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 201,
+      "ob_name": "Ao 1 · Vận hành",
+      "ob_type": "variable",
+      "ob_content": "#201",
+      "ob_value": "",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 202,
+      "ob_name": "Ao 1 · Đọc nhá",
+      "ob_type": "variable",
+      "ob_content": "#202",
+      "ob_value": "",
+      "ob_desc": "Thời điểm chụp, phiên bản, đã nhận, lúc kéo",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 203,
+      "ob_name": "Ao 1 · Động cơ",
+      "ob_type": "variable",
+      "ob_content": "#203",
+      "ob_value": "",
+      "ob_desc": "Mức đẩy, mức đĩa, đang kiểm tra dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 804,
+      "ob_name": "Ao 1 · Gọi chụp",
+      "ob_type": "variable",
+      "ob_content": "#804",
+      "ob_value": "",
+      "ob_desc": "Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-01",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1121,
+      "ob_name": "Ao 2 · Cài đặt",
+      "ob_type": "variable",
+      "ob_content": "#1121",
+      "ob_value": "",
+      "ob_desc": "Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1122,
+      "ob_name": "Ao 2 · Giới hạn",
+      "ob_type": "variable",
+      "ob_content": "#1122",
+      "ob_value": "",
+      "ob_desc": "Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 221,
+      "ob_name": "Ao 2 · Vận hành",
+      "ob_type": "variable",
+      "ob_content": "#221",
+      "ob_value": "",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 222,
+      "ob_name": "Ao 2 · Đọc nhá",
+      "ob_type": "variable",
+      "ob_content": "#222",
+      "ob_value": "",
+      "ob_desc": "Thời điểm chụp, phiên bản, đã nhận, lúc kéo",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 223,
+      "ob_name": "Ao 2 · Động cơ",
+      "ob_type": "variable",
+      "ob_content": "#223",
+      "ob_value": "",
+      "ob_desc": "Mức đẩy, mức đĩa, đang kiểm tra dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 805,
+      "ob_name": "Ao 2 · Gọi chụp",
+      "ob_type": "variable",
+      "ob_content": "#805",
+      "ob_value": "",
+      "ob_desc": "Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-02",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1141,
+      "ob_name": "Ao 3 · Cài đặt",
+      "ob_type": "variable",
+      "ob_content": "#1141",
+      "ob_value": "",
+      "ob_desc": "Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1142,
+      "ob_name": "Ao 3 · Giới hạn",
+      "ob_type": "variable",
+      "ob_content": "#1142",
+      "ob_value": "",
+      "ob_desc": "Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 241,
+      "ob_name": "Ao 3 · Vận hành",
+      "ob_type": "variable",
+      "ob_content": "#241",
+      "ob_value": "",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 242,
+      "ob_name": "Ao 3 · Đọc nhá",
+      "ob_type": "variable",
+      "ob_content": "#242",
+      "ob_value": "",
+      "ob_desc": "Thời điểm chụp, phiên bản, đã nhận, lúc kéo",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 243,
+      "ob_name": "Ao 3 · Động cơ",
+      "ob_type": "variable",
+      "ob_content": "#243",
+      "ob_value": "",
+      "ob_desc": "Mức đẩy, mức đĩa, đang kiểm tra dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 806,
+      "ob_name": "Ao 3 · Gọi chụp",
+      "ob_type": "variable",
+      "ob_content": "#806",
+      "ob_value": "",
+      "ob_desc": "Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-03",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1161,
+      "ob_name": "Ao 4 · Cài đặt",
+      "ob_type": "variable",
+      "ob_content": "#1161",
+      "ob_value": "",
+      "ob_desc": "Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1162,
+      "ob_name": "Ao 4 · Giới hạn",
+      "ob_type": "variable",
+      "ob_content": "#1162",
+      "ob_value": "",
+      "ob_desc": "Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 261,
+      "ob_name": "Ao 4 · Vận hành",
+      "ob_type": "variable",
+      "ob_content": "#261",
+      "ob_value": "",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 262,
+      "ob_name": "Ao 4 · Đọc nhá",
+      "ob_type": "variable",
+      "ob_content": "#262",
+      "ob_value": "",
+      "ob_desc": "Thời điểm chụp, phiên bản, đã nhận, lúc kéo",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 263,
+      "ob_name": "Ao 4 · Động cơ",
+      "ob_type": "variable",
+      "ob_content": "#263",
+      "ob_value": "",
+      "ob_desc": "Mức đẩy, mức đĩa, đang kiểm tra dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 807,
+      "ob_name": "Ao 4 · Gọi chụp",
+      "ob_type": "variable",
+      "ob_content": "#807",
+      "ob_value": "",
+      "ob_desc": "Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-04",
       "ob_state": 1
     }
   ],
   "io_programs": [
     {
       "io_group_id": 60,
-      "io_group": "Cho tôm ăn · 4 ao",
+      "io_group": "Cho ăn · Khởi động",
+      "io_group_desc": "Cấp nguồn hoặc chạy N61 khi mới nạp",
       "io_n_list": [
         {
           "n_id": "60",
-          "n_name": "Xét lịch rải và thời điểm đọc nhá",
+          "n_name": "Khi IO có điện",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#7<>\"VALID\"](D9\"LOCK\")\n[#1<0](D9\"LOCK\")\n[#2<1](D9\"LOCK\")\n[#4<0](D9\"LOCK\")\n[#5<0](D9\"LOCK\")\n[#6<0](D9\"LOCK\")\n[#6=0](D9\"OFF\")\n[#3=\"PRE\"](\n  [#1<#2](D9\"WAIT\")\n  [#4<#5](D9\"REST\")\n  D9\"CHECK\"\n)\n[#3=\"SLOT\"](D9\"RUN\")\nD9\"LOCK\"",
+          "n_content": "I99-1\nW5\nD5N61",
           "n_natural": "",
           "n_local_def": []
         },
         {
-          "n_id": "63",
-          "n_name": "Lệnh theo ao",
+          "n_id": "61",
+          "n_name": "Khởi tạo bốn ao",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1=1](D6,#20,N76,#2,#3,#4,#5,#6,#7,#8,#9,#10,#11,#12 D9#20)\n[#1=2](D6,#20,N77,#2,#3,#4,#5,#6,#7,#8,#9,#10,#11,#12 D9#20)\n[#1=3](D6,#20,N78,#2,#3,#4,#5,#6,#7,#8,#9,#10,#11,#12 D9#20)\n[#1=4](D6,#20,N79,#2,#3,#4,#5,#6,#7,#8,#9,#10,#11,#12 D9#20)\nD9\"INVALID\"",
+          "n_content": "D4#2,68\nL4(\n  [N#2<>\"RUNNING\"](D5N#2)(D4#3,#2+24 D5N#3)\n  D4#2,#2+1\n  W0.15\n)",
           "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "64",
-          "n_name": "Kiểm tra đề xuất tự động",
-          "n_mode": "1",
-          "n_returncm": true,
-          "n_disabledcm": false,
-          "n_content": "[#1<>\"VALID\"](D9\"IGNORE\")\n[#2<>\"NEW\"](D9\"IGNORE\")\n[#3<>\"AUTO\"](D9\"IGNORE\")\n[#4<>\"FRESH\"](D9\"IGNORE\")\n[#5<>#6](D9\"IGNORE\")\n[#7<>\"MATCH\"](D9\"IGNORE\")\nD9\"ACCEPT\"",
-          "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "65",
-          "n_name": "Chuyển bước hai động cơ",
-          "n_mode": "1",
-          "n_returncm": true,
-          "n_disabledcm": false,
-          "n_content": "[#3<>\"SAFE\"](D9\"TRIP\")\n[#1=\"ARMED\"]([#2=\"START\"]([#4=\"OFF\"](D9\"SPIN_ON\")))\n[#1=\"RAMP\"]([#2=\"READY\"]([#4=\"SPIN\"](D9\"FEED_ON\")))\n[#1=\"DOSING\"]([#2=\"CUT\"]([#4=\"SPIN\"](D9\"FEED_OFF\")))\n[#1=\"CLOSING\"]([#2=\"ZERO\"]([#4=\"SPIN\"](D9\"PURGE\")))\n[#1=\"PURGE\"]([#2=\"EMPTY\"]([#4=\"SPIN\"](D9\"SPIN_OFF\")))\n[#1=\"STOPPING\"]([#2=\"ZERO\"]([#4=\"OFF\"](D9\"DONE\")))\nD9\"TRIP\"",
-          "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Chương trình ao"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Chương trình gửi"
+            }
+          ]
         },
         {
           "n_id": "68",
-          "n_name": "Giới hạn bước tự động",
+          "n_name": "Ao 1 · Chạy lịch",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#6<>\"ACCEPT\"](D9\"IGNORE\")\n[#4<0](D9\"IGNORE\")\n[#5<#4](D9\"IGNORE\")\n[#2<=0](D9\"IGNORE\")\n[#2<#4](D9\"IGNORE\")\n[#2>#5](D9\"IGNORE\")\n[#1<#4](D9\"IGNORE\")\n[#1>#5](D9\"IGNORE\")\n[#3<=0](D9\"IGNORE\")\nD4#7,#2+#3\nD4#8,#2-#3\n[#1>#7](D9\"IGNORE\")\n[#1<#8](D9\"IGNORE\")\nD9#1",
+          "n_content": "D6N62,1\nD6N80,1",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "69",
-          "n_name": "Đếm lượt rải thành công",
+          "n_name": "Ao 2 · Chạy lịch",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#5<>\"VALID\"](D9\"LOCK\")\n[#1<0](D9\"LOCK\")\n[#4=\"DUP\"](D9#1)\n[#4<>\"NEW\"](D9\"LOCK\")\n[#2=\"SKIP\"](D9#1)\n[#2<>\"DONE\"](D9\"REVIEW\")\n[#3<>\"FED\"](D9\"REVIEW\")\nD4#6,#1+1\nD9#6",
+          "n_content": "D6N62,2\nD6N80,2",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "70",
-          "n_name": "Kiểm tra thời lượng đặt tay",
+          "n_name": "Ao 3 · Chạy lịch",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1<>\"AUTHORIZED\"](D9\"IGNORE\")\n[#2<>\"NEW\"](D9\"IGNORE\")\n[#3<>\"FRESH\"](D9\"IGNORE\")\n[#4<>#5](D9\"IGNORE\")\n[#6<>\"MATCH\"](D9\"IGNORE\")\n[#7<>\"CONFIRMED\"](D9\"IGNORE\")\n[#8<0](D9\"IGNORE\")\n[#9<#8](D9\"IGNORE\")\n[#10<#8](D9\"IGNORE\")\n[#10>#9](D9\"IGNORE\")\nD9#10",
+          "n_content": "D6N62,3\nD6N80,3",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "71",
-          "n_name": "Thử chuỗi quyết định trên dữ liệu mẫu",
+          "n_name": "Ao 4 · Chạy lịch",
           "n_mode": "1",
-          "n_returncm": true,
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1<>\"DEMO\"](D9\"IGNORE\")\nD6,#11,N69,3,\"DONE\",\"FED\",\"NEW\",\"VALID\"\n[#11<>4](D9\"COUNT_ERR\")\nD6,#12,N60,#11,4,\"PRE\",260,200,17,\"VALID\"\n[#12<>\"CHECK\"](D9\"PRE_ERR\")\nD6,#13,N60,0,4,\"SLOT\",280,200,17,\"VALID\"\n[#13<>\"RUN\"](D9\"SLOT_ERR\")\nD6,#14,N65,\"RAMP\",\"READY\",\"SAFE\",\"SPIN\"\n[#14<>\"FEED_ON\"](D9\"SEQ_ERR\")\nD6,#15,N64,\"VALID\",\"NEW\",\"AUTO\",\"FRESH\",3,3,\"MATCH\"\n[#15<>\"ACCEPT\"](D9\"AUTO_ERR\")\nD6,#16,N68,16,17,1,0,22,#15\n[#16<>16](D9\"STEP_ERR\")\nD6,#17,N70,\"AUTHORIZED\",\"NEW\",\"FRESH\",4,4,\"MATCH\",\"CONFIRMED\",0,22,18\n[#17<>18](D9\"EDIT_ERR\")\nD9\"PASS\"",
+          "n_content": "D6N62,4\nD6N80,4",
           "n_natural": "",
           "n_local_def": []
         },
         {
-          "n_id": "72",
-          "n_name": "Nhận dư, mm, bệnh · Ao 01",
-          "n_mode": "1",
-          "n_returncm": true,
+          "n_id": "64",
+          "n_name": "Địa chỉ theo số ao",
+          "n_mode": "2",
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#201<>1|#214=1|#212<>0|#207<=0|#1101.10<>\"OFF\"|#208<>#1101.1](D9\"IGNORE\")\n[#904<#207|#904-#207>=90|#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9\"IGNORE\")\n[#1<0|#1>3|#2<1|#2>999|#3<0|#3>3|#1%1<>0|#2%1<>0|#3%1<>0](D9\"INVALID\")\nD4#212,1 D4#5,#1101.2\n[#3<>0|#1=1|#5=0](D9\"HOLD\")\n[#1=0]([ #203<=0 ](D9\"HOLD\") D4#5,#5+#1102.3)(D4#5,#5-#1102.3)\n[#5<#1102.1](D4#5,#1102.1)\n[#5>#1102.2](D4#5,#1102.2)\n[#5=#1101.2|#208<>#1101.1](D9\"HOLD\")\nD4#1101.2,#5 D4#1101.1,#1101.1+1\n[#5=0](D4#202,0)\nD4#209,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD4#2,(#1-1)*20\nD9,#2+1101,#2+1102,#2+201,#2+202,#2+203,#1+120,#1+130,#1+803",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Độ dời ô nhớ"
+            }
+          ]
         },
         {
-          "n_id": "73",
-          "n_name": "Nhận dư, mm, bệnh · Ao 02",
-          "n_mode": "1",
+          "n_id": "62",
+          "n_name": "Khởi tạo và kiểm tra",
+          "n_mode": "2",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##20=\"\"](\n  D4#2,1900+#1*100\n  D4##20,\"1,17,60,70,300,4,21600,64800,\"#2\",ON\"\n)\n[##21=\"\"](D4##21,\"0,22,1,180,6000\")\nD4##22,\"TAM DUNG,0,0,0,0,1,0,0,0\"\nD4##23,\"0,0,1,0\"\nD4##24,\"0,0,0\"\nD6,#3,N76,#1,##20.2,##20.3,##20.4,##20.5,##20.6,##20.7,##20.8,##20.9\n[#3<>1|##20.1<1|##20.10<>\"ON\"&##20.10<>\"OFF\"](D4##22.7,1 D4##22.1,\"LOI\" D8)\n[##20.10=\"OFF\"](\n  D6,#3,N77,#1\n  [#3<>1](D4##20.10,\"ON\" D4##22.1,\"KIEM TRA\")\n)",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Độ sâu mẫu"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Kết quả kiểm tra"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 63,
+      "io_group": "Cho ăn · Điều khiển",
+      "io_group_desc": "N63 nhận lệnh từ dashboard",
+      "io_n_list": [
+        {
+          "n_id": "63",
+          "n_name": "Lệnh từ ROSA",
+          "n_mode": "2",
           "n_returncm": true,
           "n_disabledcm": false,
-          "n_content": "[#221<>1|#234=1|#232<>0|#227<=0|#1121.10<>\"OFF\"|#228<>#1121.1](D9\"IGNORE\")\n[#904<#227|#904-#227>=90|#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9\"IGNORE\")\n[#1<0|#1>3|#2<1|#2>999|#3<0|#3>3|#1%1<>0|#2%1<>0|#3%1<>0](D9\"INVALID\")\nD4#232,1 D4#5,#1121.2\n[#3<>0|#1=1|#5=0](D9\"HOLD\")\n[#1=0]([ #223<=0 ](D9\"HOLD\") D4#5,#5+#1122.3)(D4#5,#5-#1122.3)\n[#5<#1122.1](D4#5,#1122.1)\n[#5>#1122.2](D4#5,#1122.2)\n[#5=#1121.2|#228<>#1121.1](D9\"HOLD\")\nD4#1121.2,#5 D4#1121.1,#1121.1+1\n[#5=0](D4#222,0)\nD4#229,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[#2=\"STOP\"](D6N79,#1 D9,\"OK\")\n[##22.1=\"\"|##22.7<>0](D9,\"LOCK\")\n[#3<>##20.1](D9,\"STALE\")\n[#2=\"SET\"](D6,#12,N65,#1,#4,#5,#6,#7,#8,#9,#10,#11,#3 D9,#12)\n[#2=\"RESUME\"](D6,#12,N78,#1,#3 D9,#12)\nD9,\"INVALID\"",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Lệnh"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Phiên bản"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Giây rải"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 6,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 7,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Chu kỳ"
+            },
+            {
+              "l_id": 8,
+              "l_type": "variable",
+              "l_cm": "#8",
+              "l_natural": "Số lượt"
+            },
+            {
+              "l_id": 9,
+              "l_type": "variable",
+              "l_cm": "#9",
+              "l_natural": "Mở"
+            },
+            {
+              "l_id": 10,
+              "l_type": "variable",
+              "l_cm": "#10",
+              "l_natural": "Đóng"
+            },
+            {
+              "l_id": 11,
+              "l_type": "variable",
+              "l_cm": "#11",
+              "l_natural": "Độ sâu"
+            },
+            {
+              "l_id": 12,
+              "l_type": "variable",
+              "l_cm": "#12",
+              "l_natural": "Kết quả"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
-          "n_id": "74",
-          "n_name": "Nhận dư, mm, bệnh · Ao 03",
-          "n_mode": "1",
-          "n_returncm": true,
+          "n_id": "65",
+          "n_name": "Lưu cài đặt",
+          "n_mode": "2",
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#241<>1|#254=1|#252<>0|#247<=0|#1141.10<>\"OFF\"|#248<>#1141.1](D9\"IGNORE\")\n[#904<#247|#904-#247>=90|#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9\"IGNORE\")\n[#1<0|#1>3|#2<1|#2>999|#3<0|#3>3|#1%1<>0|#2%1<>0|#3%1<>0](D9\"INVALID\")\nD4#252,1 D4#5,#1141.2\n[#3<>0|#1=1|#5=0](D9\"HOLD\")\n[#1=0]([ #243<=0 ](D9\"HOLD\") D4#5,#5+#1142.3)(D4#5,#5-#1142.3)\n[#5<#1142.1](D4#5,#1142.1)\n[#5>#1142.2](D4#5,#1142.2)\n[#5=#1141.2|#248<>#1141.1](D9\"HOLD\")\nD4#1141.2,#5 D4#1141.1,#1141.1+1\n[#5=0](D4#242,0)\nD4#249,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD6,#11,N76,#1,#2,#3,#4,#5,#6,#7,#8,#9\n[#11<>1](D9,\"INVALID\")\n[#10<>##20.1](D9,\"STALE\")\nD4#11,#10+1\nD4##20,#11\",\"#2\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"##20.10\nD4##23.3,1\n[#2=0](D4##22.2,0)\nD4##22.6,1\nD9,\"OK\"",
           "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "75",
-          "n_name": "Nhận dư, mm, bệnh · Ao 04",
-          "n_mode": "1",
-          "n_returncm": true,
-          "n_disabledcm": false,
-          "n_content": "[#261<>1|#274=1|#272<>0|#267<=0|#1161.10<>\"OFF\"|#268<>#1161.1](D9\"IGNORE\")\n[#904<#267|#904-#267>=90|#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9\"IGNORE\")\n[#1<0|#1>3|#2<1|#2>999|#3<0|#3>3|#1%1<>0|#2%1<>0|#3%1<>0](D9\"INVALID\")\nD4#272,1 D4#5,#1161.2\n[#3<>0|#1=1|#5=0](D9\"HOLD\")\n[#1=0]([ #263<=0 ](D9\"HOLD\") D4#5,#5+#1162.3)(D4#5,#5-#1162.3)\n[#5<#1162.1](D4#5,#1162.1)\n[#5>#1162.2](D4#5,#1162.2)\n[#5=#1161.2|#268<>#1161.1](D9\"HOLD\")\nD4#1161.2,#5 D4#1161.1,#1161.1+1\n[#5=0](D4#262,0)\nD4#269,1 D9\"OK\"",
-          "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Giây rải"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Chu kỳ"
+            },
+            {
+              "l_id": 6,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Số lượt"
+            },
+            {
+              "l_id": 7,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Mở"
+            },
+            {
+              "l_id": 8,
+              "l_type": "variable",
+              "l_cm": "#8",
+              "l_natural": "Đóng"
+            },
+            {
+              "l_id": 9,
+              "l_type": "variable",
+              "l_cm": "#9",
+              "l_natural": "Độ sâu"
+            },
+            {
+              "l_id": 10,
+              "l_type": "variable",
+              "l_cm": "#10",
+              "l_natural": "Phiên bản"
+            },
+            {
+              "l_id": 11,
+              "l_type": "variable",
+              "l_cm": "#11",
+              "l_natural": "Kiểm tra, phiên bản mới"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "76",
-          "n_name": "Cấu hình và khóa · Ao 01",
-          "n_mode": "1",
-          "n_returncm": true,
+          "n_name": "Kiểm tra giới hạn",
+          "n_mode": "2",
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1=\"ARM\"](\n[#201=1|#214=1|#2<>\"CHECKED\"](D9\"INVALID\")\n[#1102.1=\"\"|#1102.1<0|#1102.2<#1102.1|#1102.2>600|#1102.3<1|#1102.4<0|#1102.5<1|#1102.5>999999](D9\"INVALID\")\n[#1101.1<1|#1101.2=\"\"|#1101.2<#1102.1|#1101.2>#1102.2|#1101.3<45|#1101.3>100|#1101.4<45|#1101.4>100](D9\"INVALID\")\n[#1101.5<60|#1101.5>86400|#1101.5%60<>0|#1101.6<1|#1101.6>1440|#1101.7<0|#1101.8<=#1101.7|#1101.8>86400](D9\"INVALID\")\n[#1101.9<1|#1101.9>#1102.5|#1101.10<>\"ON\"&#1101.10<>\"OFF\"|#1101.5<#1102.2+#1102.4+42|#1101.5<#1102.2+45](D9\"INVALID\")\nD4#13,O121.1 D4#14,O121.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D9\"LOCK\")\nD4#15,O131\n[I131<>\"STOPPED\"|#15<>#1101.9\"/\"#1101.9](D9\"LOCK\")\nD1O131'T'\nD4#220,#1101.9 D4#210,0 D4#215,0\nD4#201,1 D4#202,0 D4#214,0 D4#211,0 D4#212,1 D4#204,\"SAN SANG\"\nD4#209,1 D5N80 D9\"OK\"\n)\n[#201<>1](D9\"LOCK\")\n[#1=\"STOP\"](\nD4#1101.10,\"ON\" D4#215,0 D1O121.1'0'O121.2'0'\nD4#210,1 D4#212,1 D4#1101.1,#1101.1+1\nD4#209,1 D9\"OK\"\n)\n[#214=1|#2<>#1101.1](D9\"STALE\")\n[#1=\"RESUME\"](\n[#211=1|#210<>0|#1101.2=0](D9\"LOCK\")\nD4#204,\"SAN SANG\"\nD4#1101.10,\"OFF\" D4#1101.1,#1101.1+1 D4#209,1 D9\"OK\"\n)\n[#1<>\"SET\"|#3=\"\"|#3<#1102.1|#3>#1102.2|#4<45|#4>100|#5<45|#5>100](D9\"INVALID\")\n[#6<60|#6>86400|#6%60<>0|#7<1|#7>1440|#8<0|#9<=#8|#9>86400|#10<1|#10>#1102.5](D9\"INVALID\")\n[#6<#1102.2+#1102.4+42|#6<#1102.2+45|#8%60<>0|#9%60<>0](D9\"INVALID\")\n[#3%1<>0|#4%1<>0|#5%1<>0|#7%1<>0|#10%1<>0](D9\"INVALID\")\nD4#212,1 D4#15,#1101.1+1\nD4#1101,#15\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#10\",\"#1101.10\n[#3=0](D4#202,0)\nD4#209,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##21.1=\"\"|##21.1<0|##21.2<##21.1|##21.2>600|##21.3<1|##21.4<0|##21.5<1|##21.5>999999](D9,0)\n[#2=\"\"|#2<##21.1|#2>##21.2|#3<45|#3>100|#4<45|#4>100](D9,0)\n[#5<60|#5>86400|#5%60<>0|#5<##21.2+##21.4+42|#5<##21.2+45](D9,0)\n[#6<1|#6>1440|#7=\"\"|#7<0|#8<=#7|#8>86400|#7%60<>0|#8%60<>0](D9,0)\n[#9<1|#9>##21.5|#2%1<>0|#3%1<>0|#4%1<>0|#6%1<>0|#9%1<>0](D9,0)\nD9,1",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Giây rải"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Chu kỳ"
+            },
+            {
+              "l_id": 6,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Số lượt"
+            },
+            {
+              "l_id": 7,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Mở"
+            },
+            {
+              "l_id": 8,
+              "l_type": "variable",
+              "l_cm": "#8",
+              "l_natural": "Đóng"
+            },
+            {
+              "l_id": 9,
+              "l_type": "variable",
+              "l_cm": "#9",
+              "l_natural": "Độ sâu"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "77",
-          "n_name": "Cấu hình và khóa · Ao 02",
-          "n_mode": "1",
-          "n_returncm": true,
+          "n_name": "Kiểm tra trước khi chạy",
+          "n_mode": "2",
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1=\"ARM\"](\n[#221=1|#234=1|#2<>\"CHECKED\"](D9\"INVALID\")\n[#1122.1=\"\"|#1122.1<0|#1122.2<#1122.1|#1122.2>600|#1122.3<1|#1122.4<0|#1122.5<1|#1122.5>999999](D9\"INVALID\")\n[#1121.1<1|#1121.2=\"\"|#1121.2<#1122.1|#1121.2>#1122.2|#1121.3<45|#1121.3>100|#1121.4<45|#1121.4>100](D9\"INVALID\")\n[#1121.5<60|#1121.5>86400|#1121.5%60<>0|#1121.6<1|#1121.6>1440|#1121.7<0|#1121.8<=#1121.7|#1121.8>86400](D9\"INVALID\")\n[#1121.9<1|#1121.9>#1122.5|#1121.10<>\"ON\"&#1121.10<>\"OFF\"|#1121.5<#1122.2+#1122.4+42|#1121.5<#1122.2+45](D9\"INVALID\")\nD4#13,O122.1 D4#14,O122.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D9\"LOCK\")\nD4#15,O132\n[I132<>\"STOPPED\"|#15<>#1121.9\"/\"#1121.9](D9\"LOCK\")\nD1O132'T'\nD4#240,#1121.9 D4#230,0 D4#235,0\nD4#221,1 D4#222,0 D4#234,0 D4#231,0 D4#232,1 D4#224,\"SAN SANG\"\nD4#229,1 D5N81 D9\"OK\"\n)\n[#221<>1](D9\"LOCK\")\n[#1=\"STOP\"](\nD4#1121.10,\"ON\" D4#235,0 D1O122.1'0'O122.2'0'\nD4#230,1 D4#232,1 D4#1121.1,#1121.1+1\nD4#229,1 D9\"OK\"\n)\n[#234=1|#2<>#1121.1](D9\"STALE\")\n[#1=\"RESUME\"](\n[#231=1|#230<>0|#1121.2=0](D9\"LOCK\")\nD4#224,\"SAN SANG\"\nD4#1121.10,\"OFF\" D4#1121.1,#1121.1+1 D4#229,1 D9\"OK\"\n)\n[#1<>\"SET\"|#3=\"\"|#3<#1122.1|#3>#1122.2|#4<45|#4>100|#5<45|#5>100](D9\"INVALID\")\n[#6<60|#6>86400|#6%60<>0|#7<1|#7>1440|#8<0|#9<=#8|#9>86400|#10<1|#10>#1122.5](D9\"INVALID\")\n[#6<#1122.2+#1122.4+42|#6<#1122.2+45|#8%60<>0|#9%60<>0](D9\"INVALID\")\n[#3%1<>0|#4%1<>0|#5%1<>0|#7%1<>0|#10%1<>0](D9\"INVALID\")\nD4#232,1 D4#15,#1121.1+1\nD4#1121,#15\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#10\",\"#1121.10\n[#3=0](D4#222,0)\nD4#229,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD6,#2,N88,#1,0,0\n[#2<>1](D9,0)\nD4#3,##22.9\n[#3<1](D4#3,##20.9)\nD6,#2,N85,#26,#3\n[#2<>1](D9,0)\nD1O#26'T'\nD4##22.9,#3\nD4##22.1,\"SAN SANG\"\nD9,1",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kết quả kiểm tra"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Vị trí hạ cần kiểm tra"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "78",
-          "n_name": "Cấu hình và khóa · Ao 03",
-          "n_mode": "1",
-          "n_returncm": true,
+          "n_name": "Tiếp tục",
+          "n_mode": "2",
+          "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1=\"ARM\"](\n[#241=1|#254=1|#2<>\"CHECKED\"](D9\"INVALID\")\n[#1142.1=\"\"|#1142.1<0|#1142.2<#1142.1|#1142.2>600|#1142.3<1|#1142.4<0|#1142.5<1|#1142.5>999999](D9\"INVALID\")\n[#1141.1<1|#1141.2=\"\"|#1141.2<#1142.1|#1141.2>#1142.2|#1141.3<45|#1141.3>100|#1141.4<45|#1141.4>100](D9\"INVALID\")\n[#1141.5<60|#1141.5>86400|#1141.5%60<>0|#1141.6<1|#1141.6>1440|#1141.7<0|#1141.8<=#1141.7|#1141.8>86400](D9\"INVALID\")\n[#1141.9<1|#1141.9>#1142.5|#1141.10<>\"ON\"&#1141.10<>\"OFF\"|#1141.5<#1142.2+#1142.4+42|#1141.5<#1142.2+45](D9\"INVALID\")\nD4#13,O123.1 D4#14,O123.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D9\"LOCK\")\nD4#15,O133\n[I133<>\"STOPPED\"|#15<>#1141.9\"/\"#1141.9](D9\"LOCK\")\nD1O133'T'\nD4#260,#1141.9 D4#250,0 D4#255,0\nD4#241,1 D4#242,0 D4#254,0 D4#251,0 D4#252,1 D4#244,\"SAN SANG\"\nD4#249,1 D5N82 D9\"OK\"\n)\n[#241<>1](D9\"LOCK\")\n[#1=\"STOP\"](\nD4#1141.10,\"ON\" D4#255,0 D1O123.1'0'O123.2'0'\nD4#250,1 D4#252,1 D4#1141.1,#1141.1+1\nD4#249,1 D9\"OK\"\n)\n[#254=1|#2<>#1141.1](D9\"STALE\")\n[#1=\"RESUME\"](\n[#251=1|#250<>0|#1141.2=0](D9\"LOCK\")\nD4#244,\"SAN SANG\"\nD4#1141.10,\"OFF\" D4#1141.1,#1141.1+1 D4#249,1 D9\"OK\"\n)\n[#1<>\"SET\"|#3=\"\"|#3<#1142.1|#3>#1142.2|#4<45|#4>100|#5<45|#5>100](D9\"INVALID\")\n[#6<60|#6>86400|#6%60<>0|#7<1|#7>1440|#8<0|#9<=#8|#9>86400|#10<1|#10>#1142.5](D9\"INVALID\")\n[#6<#1142.2+#1142.4+42|#6<#1142.2+45|#8%60<>0|#9%60<>0](D9\"INVALID\")\n[#3%1<>0|#4%1<>0|#5%1<>0|#7%1<>0|#10%1<>0](D9\"INVALID\")\nD4#252,1 D4#15,#1141.1+1\nD4#1141,#15\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#10\",\"#1141.10\n[#3=0](D4#242,0)\nD4#249,1 D9\"OK\"",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.5<>0|##24.3<>0|##20.2=0|##22.7<>0|##20.10<>\"ON\"](D9,\"LOCK\")\nD6,#3,N77,#1\n[#3<>1](D9,\"LOCK\")\n[#2<>##20.1](D9,\"STALE\")\nD4##20.10,\"OFF\"\nD4##20.1,#2+1\nD4##22.6,1\nD9,\"OK\"",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Phiên bản"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Đã kiểm tra"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "79",
-          "n_name": "Cấu hình và khóa · Ao 04",
-          "n_mode": "1",
-          "n_returncm": true,
-          "n_disabledcm": false,
-          "n_content": "[#1=\"ARM\"](\n[#261=1|#274=1|#2<>\"CHECKED\"](D9\"INVALID\")\n[#1162.1=\"\"|#1162.1<0|#1162.2<#1162.1|#1162.2>600|#1162.3<1|#1162.4<0|#1162.5<1|#1162.5>999999](D9\"INVALID\")\n[#1161.1<1|#1161.2=\"\"|#1161.2<#1162.1|#1161.2>#1162.2|#1161.3<45|#1161.3>100|#1161.4<45|#1161.4>100](D9\"INVALID\")\n[#1161.5<60|#1161.5>86400|#1161.5%60<>0|#1161.6<1|#1161.6>1440|#1161.7<0|#1161.8<=#1161.7|#1161.8>86400](D9\"INVALID\")\n[#1161.9<1|#1161.9>#1162.5|#1161.10<>\"ON\"&#1161.10<>\"OFF\"|#1161.5<#1162.2+#1162.4+42|#1161.5<#1162.2+45](D9\"INVALID\")\nD4#13,O124.1 D4#14,O124.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D9\"LOCK\")\nD4#15,O134\n[I134<>\"STOPPED\"|#15<>#1161.9\"/\"#1161.9](D9\"LOCK\")\nD1O134'T'\nD4#280,#1161.9 D4#270,0 D4#275,0\nD4#261,1 D4#262,0 D4#274,0 D4#271,0 D4#272,1 D4#264,\"SAN SANG\"\nD4#269,1 D5N83 D9\"OK\"\n)\n[#261<>1](D9\"LOCK\")\n[#1=\"STOP\"](\nD4#1161.10,\"ON\" D4#275,0 D1O124.1'0'O124.2'0'\nD4#270,1 D4#272,1 D4#1161.1,#1161.1+1\nD4#269,1 D9\"OK\"\n)\n[#274=1|#2<>#1161.1](D9\"STALE\")\n[#1=\"RESUME\"](\n[#271=1|#270<>0|#1161.2=0](D9\"LOCK\")\nD4#264,\"SAN SANG\"\nD4#1161.10,\"OFF\" D4#1161.1,#1161.1+1 D4#269,1 D9\"OK\"\n)\n[#1<>\"SET\"|#3=\"\"|#3<#1162.1|#3>#1162.2|#4<45|#4>100|#5<45|#5>100](D9\"INVALID\")\n[#6<60|#6>86400|#6%60<>0|#7<1|#7>1440|#8<0|#9<=#8|#9>86400|#10<1|#10>#1162.5](D9\"INVALID\")\n[#6<#1162.2+#1162.4+42|#6<#1162.2+45|#8%60<>0|#9%60<>0](D9\"INVALID\")\n[#3%1<>0|#4%1<>0|#5%1<>0|#7%1<>0|#10%1<>0](D9\"INVALID\")\nD4#272,1 D4#15,#1161.1+1\nD4#1161,#15\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#10\",\"#1161.10\n[#3=0](D4#262,0)\nD4#269,1 D9\"OK\"",
-          "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "80",
-          "n_name": "Lịch theo giờ tại ao · Ao 01",
-          "n_mode": "1",
+          "n_name": "Dừng hai động cơ",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "L(\nW0.2\n[#201<>1](D8)\n[#215.1>0&#4<>#904](\nD4#4,#904\nD4#13,O121.1 D4#14,O121.2\n[#215.1>0&#1101.10=\"OFF\"](\n[#13.2<>\"IDLE\"|#13.1<#215.1-1|#13.1>#215.1+1|#14.2<>\"IDLE\"|#14.1<#215.2-1|#14.1>#215.2+1](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0)\n)\n)\n[#210>0](\nD4#13,O121.1 D4#14,O121.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0)(\n[#13.2=\"IDLE\"&#13.1<=1&#14.2=\"IDLE\"&#14.1<=1](D4#210,0)(\nD4#210,#210+1\n[#210>20](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0)\n)\n)\n)\nD4#1,#911*3600+#912*60+#913\nD4#2,#1101.7\n[#1>=#2](D4#2,#1+#1101.5-((#1-#1101.7)%#1101.5))\n[#2>=#1101.8](D4#2,#1101.7)\nD4#213,#2\n[#214=0&#1101.10=\"OFF\"&#1101.2>0](\n[#1>=#1101.7&#1<#1101.8&(#1-#1101.7)%#1101.5=0&#205<>#904](\nD4#205,#904\n[#211=0](D4#211,1 D5N88,#1101.2,#1101.3,#1101.4)\n)\n[#2-#1=40&#206<>#904&#202>=#1101.6](\nD4#206,#904 D4#202,0 D4#209,1\n[#211=0&#203>0&#904-#203>=#1102.4](\nD4#211,1 D5N84,#1101.9,#1101.1\n)\n)\n)\n[#209=1|#904-#3>=40](\n[N92<>\"RUNNING\"](D4#3,#904 D4#209,0 D5N92)\n)\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD4##20.10,\"ON\"\nD1O#25.1'0'O#25.2'0'\nD4##24,\"0,0,1\"\n[##22.7=0](D4##22.1,\"TAM DUNG\")\nD4##23.3,1\nD4##20.1,##20.1+1\nD4##22.6,1",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 80,
+      "io_group": "Cho ăn · Lịch và bảo vệ",
+      "io_group_desc": "Tính mốc rải và kiểm tra động cơ độc lập với HTTP",
+      "io_n_list": [
+        {
+          "n_id": "80",
+          "n_name": "Đồng hồ từng ao",
+          "n_mode": "2",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD4#2,#1+91\nL(\n  W0.2\n  [##24.3>0|##24.1>0&#3<>#904](D6N82,#1)\n  [#3<>#904|##22.6=1](\n    D4#3,#904\n    D4#4,#911*3600+#912*60+#913\n    D4#5,##20.7\n    [#4>=#5&##20.5>0](D4#5,#4+##20.5-((#4-##20.7)%##20.5))\n    [#5>=##20.8](D4#5,##20.7)\n    D4##22.8,#5\n    [#6<>#3&##22.7=0&##22.5=0&##20.10=\"OFF\"&##20.2>0](\n      D4#6,#3\n      [#4%60=0|#5-#4=40](D6N81,#1,#4,#5)\n    )\n  )\n  [##22.6=1|#904-#7>=40](\n    [N#2<>\"RUNNING\"](D4#7,#904 D4##22.6,0 D5N#2)\n  )\n)",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Chương trình gửi"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Giây kiểm tra"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Giờ hiện tại"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Mốc rải kế"
+            },
+            {
+              "l_id": 6,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Giây xét lịch"
+            },
+            {
+              "l_id": 7,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Lần gửi cuối"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "81",
-          "n_name": "Lịch theo giờ tại ao · Ao 02",
-          "n_mode": "1",
+          "n_name": "Chọn rải hoặc kéo nhá",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "L(\nW0.2\n[#221<>1](D8)\n[#235.1>0&#4<>#904](\nD4#4,#904\nD4#13,O122.1 D4#14,O122.2\n[#235.1>0&#1121.10=\"OFF\"](\n[#13.2<>\"IDLE\"|#13.1<#235.1-1|#13.1>#235.1+1|#14.2<>\"IDLE\"|#14.1<#235.2-1|#14.1>#235.2+1](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0)\n)\n)\n[#230>0](\nD4#13,O122.1 D4#14,O122.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0)(\n[#13.2=\"IDLE\"&#13.1<=1&#14.2=\"IDLE\"&#14.1<=1](D4#230,0)(\nD4#230,#230+1\n[#230>20](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0)\n)\n)\n)\nD4#1,#911*3600+#912*60+#913\nD4#2,#1121.7\n[#1>=#2](D4#2,#1+#1121.5-((#1-#1121.7)%#1121.5))\n[#2>=#1121.8](D4#2,#1121.7)\nD4#233,#2\n[#234=0&#1121.10=\"OFF\"&#1121.2>0](\n[#1>=#1121.7&#1<#1121.8&(#1-#1121.7)%#1121.5=0&#225<>#904](\nD4#225,#904\n[#231=0](D4#231,1 D5N89,#1121.2,#1121.3,#1121.4)\n)\n[#2-#1=40&#226<>#904&#222>=#1121.6](\nD4#226,#904 D4#222,0 D4#229,1\n[#231=0&#223>0&#904-#223>=#1122.4](\nD4#231,1 D5N85,#1121.9,#1121.1\n)\n)\n)\n[#229=1|#904-#3>=40](\n[N93<>\"RUNNING\"](D4#3,#904 D4#229,0 D5N93)\n)\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.5<>0|##22.7<>0|##20.10<>\"OFF\"|##20.2<1](D8)\n[#2>=##20.7&#2<##20.8&(#2-##20.7)%##20.5=0](\n  D4##22.5,1\n  D5N89,#1,##20.2,##20.3,##20.4\n  D8\n)\n[#3-#2=40&##22.2>=##20.6&##22.3>0&#904-##22.3>=##21.4](\n  D4##22.2,0\n  D4##22.5,1\n  D4##23.4,#904\n  D5N84,#1,##20.9,##20.1\n)",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Giây trong ngày"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mốc kế"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "82",
-          "n_name": "Lịch theo giờ tại ao · Ao 03",
-          "n_mode": "1",
+          "n_name": "Giám sát khi chạy và khi dừng",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "L(\nW0.2\n[#241<>1](D8)\n[#255.1>0&#4<>#904](\nD4#4,#904\nD4#13,O123.1 D4#14,O123.2\n[#255.1>0&#1141.10=\"OFF\"](\n[#13.2<>\"IDLE\"|#13.1<#255.1-1|#13.1>#255.1+1|#14.2<>\"IDLE\"|#14.1<#255.2-1|#14.1>#255.2+1](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0)\n)\n)\n[#250>0](\nD4#13,O123.1 D4#14,O123.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0)(\n[#13.2=\"IDLE\"&#13.1<=1&#14.2=\"IDLE\"&#14.1<=1](D4#250,0)(\nD4#250,#250+1\n[#250>20](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0)\n)\n)\n)\nD4#1,#911*3600+#912*60+#913\nD4#2,#1141.7\n[#1>=#2](D4#2,#1+#1141.5-((#1-#1141.7)%#1141.5))\n[#2>=#1141.8](D4#2,#1141.7)\nD4#253,#2\n[#254=0&#1141.10=\"OFF\"&#1141.2>0](\n[#1>=#1141.7&#1<#1141.8&(#1-#1141.7)%#1141.5=0&#245<>#904](\nD4#245,#904\n[#251=0](D4#251,1 D5N90,#1141.2,#1141.3,#1141.4)\n)\n[#2-#1=40&#246<>#904&#242>=#1141.6](\nD4#246,#904 D4#242,0 D4#249,1\n[#251=0&#243>0&#904-#243>=#1142.4](\nD4#251,1 D5N86,#1141.9,#1141.1\n)\n)\n)\n[#249=1|#904-#3>=40](\n[N94<>\"RUNNING\"](D4#3,#904 D4#249,0 D5N94)\n)\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##24.3>0](\n  D6,#2,N88,#1,0,0\n  [#2=1](D4##24.3,0 D8)\n  [#2<0|##24.3>=20](D6N83,#1 D8)\n  D4##24.3,##24.3+1\n  D8\n)\nD6,#2,N88,#1,##24.1,##24.2\n[##24.1>0&##20.10=\"OFF\"&#2<>1](D6N83,#1)",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kết quả U267"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "83",
-          "n_name": "Lịch theo giờ tại ao · Ao 04",
-          "n_mode": "1",
+          "n_name": "Ngắt và khóa ao lỗi",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "L(\nW0.2\n[#261<>1](D8)\n[#275.1>0&#4<>#904](\nD4#4,#904\nD4#13,O124.1 D4#14,O124.2\n[#275.1>0&#1161.10=\"OFF\"](\n[#13.2<>\"IDLE\"|#13.1<#275.1-1|#13.1>#275.1+1|#14.2<>\"IDLE\"|#14.1<#275.2-1|#14.1>#275.2+1](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0)\n)\n)\n[#270>0](\nD4#13,O124.1 D4#14,O124.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0)(\n[#13.2=\"IDLE\"&#13.1<=1&#14.2=\"IDLE\"&#14.1<=1](D4#270,0)(\nD4#270,#270+1\n[#270>20](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0)\n)\n)\n)\nD4#1,#911*3600+#912*60+#913\nD4#2,#1161.7\n[#1>=#2](D4#2,#1+#1161.5-((#1-#1161.7)%#1161.5))\n[#2>=#1161.8](D4#2,#1161.7)\nD4#273,#2\n[#274=0&#1161.10=\"OFF\"&#1161.2>0](\n[#1>=#1161.7&#1<#1161.8&(#1-#1161.7)%#1161.5=0&#265<>#904](\nD4#265,#904\n[#271=0](D4#271,1 D5N91,#1161.2,#1161.3,#1161.4)\n)\n[#2-#1=40&#266<>#904&#262>=#1161.6](\nD4#266,#904 D4#262,0 D4#269,1\n[#271=0&#263>0&#904-#263>=#1162.4](\nD4#271,1 D5N87,#1161.9,#1161.1\n)\n)\n)\n[#269=1|#904-#3>=40](\n[N95<>\"RUNNING\"](D4#3,#904 D4#269,0 D5N95)\n)\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD1O#25.1'0'O#25.2'0'\nD4##24,\"0,0,0\"\nD4##23.3,1\nD4##22.7,1\nD4##22.1,\"LOI\"\nD4##22.6,1",
           "n_natural": "",
-          "n_local_def": []
-        },
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 84,
+      "io_group": "Cho ăn · Kéo nhá U567",
+      "io_group_desc": "STEP1 lên HOME và hạ về vị trí cài đặt",
+      "io_n_list": [
         {
           "n_id": "84",
-          "n_name": "Kéo nhá và hạ theo vị trí · Ao 01",
-          "n_mode": "1",
+          "n_name": "Kéo, giữ chụp và hạ",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#201<>1|#211<>1|#214=1](D8)\n[#1101.10<>\"OFF\"|#1<>#1101.9|#2<>#1101.1](D4#211,0 D8)\nD4#5,O131\n[I131<>\"STOPPED\"|#220<1|#5<>#220\"/\"#220](D1O131'STOP' D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#1101.10<>\"OFF\"|#2<>#1101.1](D4#211,0 D8)\nD4#204,\"GOHOME\" D4#209,1 D4#212,1\nD1O131'GOHOME'\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I131 D4#5,O131\n[#4=\"STOPPED\"&#5=\"0/0\"](D7,2)\n[#3>=32|#904-#206>=9](D1O131'STOP' D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nW1\nD4#4,I131 D4#5,O131\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O131'STOP' D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#1101.10=\"OFF\"&#2=#1101.1&#904-#206<=11](\nD4#204,\"CHUP\" D4#209,1 D4#207,#904 D4#208,#2 D4#212,0\nD5N96,#207,#217\nW20\n)\nD4#4,I131 D4#5,O131\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O131'STOP' D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\nD4#204,\"HA NHA\" D4#209,1\nD4O131,#1\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I131 D4#5,O131\n[#4=\"STOPPED\"&#5=#1\"/\"#1](D7,2)\n[#3>=24|#904-#206>=39](D1O131'STOP' D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nD4#220,#1 D4#204,\"SAN SANG\" D4#211,0 D4#209,1",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.5<>1|##22.7<>0](D8)\n[#2<>##20.9](D4##22.5,0 D8)\nD6,#4,N85,#26,##22.9\n[#4<>1|##22.9<1](D6N87,#1 D8)\n[##20.10<>\"OFF\"|#3<>##20.1](D4##22.5,0 D8)\nD4##23.3,1\nD4##22.1,\"GOHOME\"\nD4##22.6,1\nD1O#26'GOHOME'\nD6,#4,N86,#26,0,32,##23.4+9\n[#4<>1](D6N87,#1 D8)\nW1\nD6,#4,N85,#26,0\n[#4<>1](D6N87,#1 D8)\n[##20.10=\"OFF\"&#3=##20.1&#904-##23.4<=11](\n  D4##22.1,\"CHUP\"\n  D4##22.6,1\n  D4##23,#904\",\"#3\",0,\"##23.4\n  D5N96,#1,##23.1,##22.4\n  W20\n)\nD6,#4,N85,#26,0\n[#4<>1](D6N87,#1 D8)\nD4##22.1,\"HA NHA\"\nD4##22.6,1\nD4O#26,#2\nD6,#4,N86,#26,#2,24,##23.4+39\n[#4<>1](D6N87,#1 D8)\nD4##22.9,#2\nD4##22.1,\"SAN SANG\"\nD4##22.5,0\nD4##22.6,1",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Vị trí hạ"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Phiên bản"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Đã tới vị trí"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "85",
-          "n_name": "Kéo nhá và hạ theo vị trí · Ao 02",
-          "n_mode": "1",
+          "n_name": "Đã dừng đúng vị trí",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#221<>1|#231<>1|#234=1](D8)\n[#1121.10<>\"OFF\"|#1<>#1121.9|#2<>#1121.1](D4#231,0 D8)\nD4#5,O132\n[I132<>\"STOPPED\"|#240<1|#5<>#240\"/\"#240](D1O132'STOP' D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#1121.10<>\"OFF\"|#2<>#1121.1](D4#231,0 D8)\nD4#224,\"GOHOME\" D4#229,1 D4#232,1\nD1O132'GOHOME'\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I132 D4#5,O132\n[#4=\"STOPPED\"&#5=\"0/0\"](D7,2)\n[#3>=32|#904-#226>=9](D1O132'STOP' D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nW1\nD4#4,I132 D4#5,O132\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O132'STOP' D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#1121.10=\"OFF\"&#2=#1121.1&#904-#226<=11](\nD4#224,\"CHUP\" D4#229,1 D4#227,#904 D4#228,#2 D4#232,0\nD5N97,#227,#237\nW20\n)\nD4#4,I132 D4#5,O132\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O132'STOP' D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\nD4#224,\"HA NHA\" D4#229,1\nD4O132,#1\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I132 D4#5,O132\n[#4=\"STOPPED\"&#5=#1\"/\"#1](D7,2)\n[#3>=24|#904-#226>=39](D1O132'STOP' D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nD4#240,#1 D4#224,\"SAN SANG\" D4#231,0 D4#229,1",
+          "n_content": "D4#3,I#1\nD4#4,O#1\n[#3=\"STOPPED\"&#4=#2\"/\"#2](D9,1)\nD9,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Vị trí"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Trạng thái"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Bộ đếm và đích"
+            }
+          ]
         },
         {
           "n_id": "86",
-          "n_name": "Kéo nhá và hạ theo vị trí · Ao 03",
-          "n_mode": "1",
+          "n_name": "Đợi hành trình có giới hạn",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#241<>1|#251<>1|#254=1](D8)\n[#1141.10<>\"OFF\"|#1<>#1141.9|#2<>#1141.1](D4#251,0 D8)\nD4#5,O133\n[I133<>\"STOPPED\"|#260<1|#5<>#260\"/\"#260](D1O133'STOP' D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#1141.10<>\"OFF\"|#2<>#1141.1](D4#251,0 D8)\nD4#244,\"GOHOME\" D4#249,1 D4#252,1\nD1O133'GOHOME'\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I133 D4#5,O133\n[#4=\"STOPPED\"&#5=\"0/0\"](D7,2)\n[#3>=32|#904-#246>=9](D1O133'STOP' D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nW1\nD4#4,I133 D4#5,O133\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O133'STOP' D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#1141.10=\"OFF\"&#2=#1141.1&#904-#246<=11](\nD4#244,\"CHUP\" D4#249,1 D4#247,#904 D4#248,#2 D4#252,0\nD5N98,#247,#257\nW20\n)\nD4#4,I133 D4#5,O133\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O133'STOP' D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\nD4#244,\"HA NHA\" D4#249,1\nD4O133,#1\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I133 D4#5,O133\n[#4=\"STOPPED\"&#5=#1\"/\"#1](D7,2)\n[#3>=24|#904-#246>=39](D1O133'STOP' D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nD4#260,#1 D4#244,\"SAN SANG\" D4#251,0 D4#249,1",
+          "n_content": "L#3(\n  W0.25\n  D6,#5,N85,#1,#2\n  [#5=1](D9,1)\n  [#904>=#4](D9,0)\n)\nD9,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Vị trí"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Số lần thử"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Hạn cuối"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Đã tới vị trí"
+            }
+          ]
         },
         {
           "n_id": "87",
-          "n_name": "Kéo nhá và hạ theo vị trí · Ao 04",
-          "n_mode": "1",
+          "n_name": "Dừng do lỗi hành trình",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#261<>1|#271<>1|#274=1](D8)\n[#1161.10<>\"OFF\"|#1<>#1161.9|#2<>#1161.1](D4#271,0 D8)\nD4#5,O134\n[I134<>\"STOPPED\"|#280<1|#5<>#280\"/\"#280](D1O134'STOP' D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#1161.10<>\"OFF\"|#2<>#1161.1](D4#271,0 D8)\nD4#264,\"GOHOME\" D4#269,1 D4#272,1\nD1O134'GOHOME'\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I134 D4#5,O134\n[#4=\"STOPPED\"&#5=\"0/0\"](D7,2)\n[#3>=32|#904-#266>=9](D1O134'STOP' D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nW1\nD4#4,I134 D4#5,O134\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O134'STOP' D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#1161.10=\"OFF\"&#2=#1161.1&#904-#266<=11](\nD4#264,\"CHUP\" D4#269,1 D4#267,#904 D4#268,#2 D4#272,0\nD5N99,#267,#277\nW20\n)\nD4#4,I134 D4#5,O134\n[#4<>\"STOPPED\"|#5<>\"0/0\"](D1O134'STOP' D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\nD4#264,\"HA NHA\" D4#269,1\nD4O134,#1\nD4#3,0\nL(W0.25 D4#3,#3+1\nD4#4,I134 D4#5,O134\n[#4=\"STOPPED\"&#5=#1\"/\"#1](D7,2)\n[#3>=24|#904-#266>=39](D1O134'STOP' D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nD4#280,#1 D4#264,\"SAN SANG\" D4#271,0 D4#269,1",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD1O#26'STOP'\nD6N83,#1",
           "n_natural": "",
-          "n_local_def": []
-        },
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 88,
+      "io_group": "Cho ăn · Rải U267",
+      "io_group_desc": "Kênh 1 đẩy cám, kênh 2 đĩa rải",
+      "io_n_list": [
         {
           "n_id": "88",
-          "n_name": "Đĩa rải và đẩy cám · Ao 01",
-          "n_mode": "1",
+          "n_name": "Kiểm tra hai kênh",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#201<>1|#211<>1|#214=1](D8)\n[#1<1|#1<>#1101.2|#2<>#1101.3|#3<>#1101.4](D4#211,0 D8)\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\nD4#13,O121.1 D4#14,O121.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\nD4#204,\"LAY DA\" D4#209,1\nD4O121.2,#3\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O121.2\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#3-1&#10.1<=#3+1](D7,2)\n[#11>=20](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nW2 [#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\nD4#13,O121.1 D4#14,O121.2\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#13.2<>\"IDLE\"|#13.1>1|#14.2<>\"IDLE\"|#14.1<#3-1|#14.1>#3+1](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\nD4#204,\"CAP CAM\" D4#209,1\nD4O121.1,#2\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O121.1\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#2-1&#10.1<=#2+1](D7,2)\n[#11>=20](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nD4#215,#2\",\"#3\nD4#12,0\nL(W1 [#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8) D4#12,#12+1 [#12>=#1](D7,2))\nD4#215,0 D1O121.1'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O121.1\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nD4#203,#904 D4#204,\"RAI VET\"\nW3 D1O121.2'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O121.2\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n)\nD4#13,O121.1 D4#14,O121.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O121.1'0'O121.2'0' D4#214,1 D4#204,\"LOI\" D4#209,1 D4#215,0 D4#210,0 D8)\n[#1101.10=\"ON\"|#214=1](D1O121.1'0'O121.2'0' D4#215,0 D4#211,0 D4#209,1 D8)\nD4#217,#1 D4#202,#202+1\nD4#211,0 D4#204,\"SAN SANG\" D4#209,1",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD6,#4,N91,#25,1,#2\nD6,#5,N91,#25,2,#3\n[#4<0|#5<0](D9,-1)\n[#4=1&#5=1](D9,1)\nD9,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Đẩy đã đạt"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Đĩa đã đạt"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "89",
-          "n_name": "Đĩa rải và đẩy cám · Ao 02",
-          "n_mode": "1",
+          "n_name": "Lấy đà, đẩy cám và rải vét",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#221<>1|#231<>1|#234=1](D8)\n[#1<1|#1<>#1121.2|#2<>#1121.3|#3<>#1121.4](D4#231,0 D8)\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\nD4#13,O122.1 D4#14,O122.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\nD4#224,\"LAY DA\" D4#229,1\nD4O122.2,#3\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O122.2\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#3-1&#10.1<=#3+1](D7,2)\n[#11>=20](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nW2 [#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\nD4#13,O122.1 D4#14,O122.2\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#13.2<>\"IDLE\"|#13.1>1|#14.2<>\"IDLE\"|#14.1<#3-1|#14.1>#3+1](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\nD4#224,\"CAP CAM\" D4#229,1\nD4O122.1,#2\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O122.1\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#2-1&#10.1<=#2+1](D7,2)\n[#11>=20](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nD4#235,#2\",\"#3\nD4#12,0\nL(W1 [#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8) D4#12,#12+1 [#12>=#1](D7,2))\nD4#235,0 D1O122.1'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O122.1\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nD4#223,#904 D4#224,\"RAI VET\"\nW3 D1O122.2'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O122.2\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n)\nD4#13,O122.1 D4#14,O122.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O122.1'0'O122.2'0' D4#234,1 D4#224,\"LOI\" D4#229,1 D4#235,0 D4#230,0 D8)\n[#1121.10=\"ON\"|#234=1](D1O122.1'0'O122.2'0' D4#235,0 D4#231,0 D4#229,1 D8)\nD4#237,#1 D4#222,#222+1\nD4#231,0 D4#224,\"SAN SANG\" D4#229,1",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.5<>1|##22.7<>0](D8)\n[#2<1|#2<>##20.2|#3<>##20.3|#4<>##20.4](D4##22.5,0 D8)\nL1(\n  D6,#5,N88,#1,0,0\n  [#5<>1|##20.10=\"ON\"](D7,2)\n  D4##22.1,\"LAY DA\"\n  D4##22.6,1\n  D6,#5,N90,#1,2,#4\n  [#5<>1](D7,2)\n  W2\n  D6,#5,N88,#1,0,#4\n  [#5<>1|##20.10=\"ON\"](D7,2)\n  D4##22.1,\"CAP CAM\"\n  D4##22.6,1\n  D6,#5,N90,#1,1,#3\n  [#5<>1|##20.10=\"ON\"](D7,2)\n  D4##24,#3\",\"#4\",0\"\n  L#2(W1 [##20.10=\"ON\"|##22.7<>0](D7,3))\n  D4##24.1,0\n  D6,#5,N90,#1,1,0\n  [#5<>1](D7,2)\n  D4##22.3,#904\n  D4##22.1,\"RAI VET\"\n  W3\n  D6,#5,N90,#1,2,0\n  [#5<>1](D7,2)\n  D6,#5,N88,#1,0,0\n  [#5<>1|##20.10=\"ON\"](D7,2)\n  D4##24.2,0\n  D4##22.4,#2\n  D4##22.2,##22.2+1\n  D4##22.5,0\n  D4##22.1,\"SAN SANG\"\n  D4##22.6,1\n  D8\n)\n[##20.10=\"OFF\"&##22.7=0](D6N83,#1)\nD4##22.5,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Giây rải"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Kết quả U267"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "90",
-          "n_name": "Đĩa rải và đẩy cám · Ao 03",
-          "n_mode": "1",
+          "n_name": "Đặt mức và chờ ổn định",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#241<>1|#251<>1|#254=1](D8)\n[#1<1|#1<>#1141.2|#2<>#1141.3|#3<>#1141.4](D4#251,0 D8)\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\nD4#13,O123.1 D4#14,O123.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\nD4#244,\"LAY DA\" D4#249,1\nD4O123.2,#3\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O123.2\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#3-1&#10.1<=#3+1](D7,2)\n[#11>=20](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nW2 [#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\nD4#13,O123.1 D4#14,O123.2\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#13.2<>\"IDLE\"|#13.1>1|#14.2<>\"IDLE\"|#14.1<#3-1|#14.1>#3+1](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\nD4#244,\"CAP CAM\" D4#249,1\nD4O123.1,#2\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O123.1\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#2-1&#10.1<=#2+1](D7,2)\n[#11>=20](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nD4#255,#2\",\"#3\nD4#12,0\nL(W1 [#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8) D4#12,#12+1 [#12>=#1](D7,2))\nD4#255,0 D1O123.1'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O123.1\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nD4#243,#904 D4#244,\"RAI VET\"\nW3 D1O123.2'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O123.2\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n)\nD4#13,O123.1 D4#14,O123.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O123.1'0'O123.2'0' D4#254,1 D4#244,\"LOI\" D4#249,1 D4#255,0 D4#250,0 D8)\n[#1141.10=\"ON\"|#254=1](D1O123.1'0'O123.2'0' D4#255,0 D4#251,0 D4#249,1 D8)\nD4#257,#1 D4#242,#242+1\nD4#251,0 D4#244,\"SAN SANG\" D4#249,1",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.5<>1|##20.10<>\"OFF\"|##22.7<>0](D9,0)\n[#2<>1&#2<>2|#3<>0&#3<45|#3>100](D9,0)\nD4O#25.#2,#3\nL20(\n  W0.2\n  D6,#4,N91,#25,#2,#3\n  [#4<>0](D9,#4)\n  [##20.10=\"ON\"|##22.7=1](D9,0)\n)\nD9,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kênh"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đặt"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Kết quả"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "91",
-          "n_name": "Đĩa rải và đẩy cám · Ao 04",
-          "n_mode": "1",
+          "n_name": "Đọc núm, sai số một mức",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#261<>1|#271<>1|#274=1](D8)\n[#1<1|#1<>#1161.2|#2<>#1161.3|#3<>#1161.4](D4#271,0 D8)\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\nD4#13,O124.1 D4#14,O124.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\nD4#264,\"LAY DA\" D4#269,1\nD4O124.2,#3\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O124.2\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#3-1&#10.1<=#3+1](D7,2)\n[#11>=20](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nW2 [#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\nD4#13,O124.1 D4#14,O124.2\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>100|#13.2<>\"IDLE\"&#13.2<>\"MOVING\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>100|#14.2<>\"IDLE\"&#14.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#13.2<>\"IDLE\"|#13.1>1|#14.2<>\"IDLE\"|#14.1<#3-1|#14.1>#3+1](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\nD4#264,\"CAP CAM\" D4#269,1\nD4O124.1,#2\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O124.1\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#10.2=\"IDLE\"&#10.1>=#2-1&#10.1<=#2+1](D7,2)\n[#11>=20](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nD4#275,#2\",\"#3\nD4#12,0\nL(W1 [#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8) D4#12,#12+1 [#12>=#1](D7,2))\nD4#275,0 D1O124.1'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O124.1\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nD4#263,#904 D4#264,\"RAI VET\"\nW3 D1O124.2'0'\nD4#11,0\nL(W0.2 D4#11,#11+1\nD4#10,O124.2\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\n[#10.1=\"\"|#10.1=\"NA\"|#10.1<0|#10.1>100|#10.2<>\"IDLE\"&#10.2<>\"MOVING\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#10.2=\"IDLE\"&#10.1>=0-1&#10.1<=0+1](D7,2)\n[#11>=20](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n)\nD4#13,O124.1 D4#14,O124.2\n[#13.1=\"\"|#13.1=\"NA\"|#13.1<0|#13.1>1|#13.2<>\"IDLE\"|#14.1=\"\"|#14.1=\"NA\"|#14.1<0|#14.1>1|#14.2<>\"IDLE\"](D1O124.1'0'O124.2'0' D4#274,1 D4#264,\"LOI\" D4#269,1 D4#275,0 D4#270,0 D8)\n[#1161.10=\"ON\"|#274=1](D1O124.1'0'O124.2'0' D4#275,0 D4#271,0 D4#269,1 D8)\nD4#277,#1 D4#262,#262+1\nD4#271,0 D4#264,\"SAN SANG\" D4#269,1",
+          "n_content": "D4#4,O#1.#2\n[#4.1=\"\"|#4.1=\"NA\"|#4.1<0|#4.1>100|#4.2<>\"IDLE\"&#4.2<>\"MOVING\"](D9,-1)\n[#4.2=\"IDLE\"&#4.1>=#3-1&#4.1<=#3+1](D9,1)\nD9,0",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kênh"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đặt"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Phản hồi núm"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 72,
+      "io_group": "Cho ăn · Kết quả Vision",
+      "io_group_desc": "ROSA lưu lịch sử rồi gửi dư, kích thước và bệnh",
+      "io_n_list": [
+        {
+          "n_id": "72",
+          "n_name": "Ao 1 · Nhận ba số",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9,\"IGNORE\")\nD6,#4,N97,1,#1,#2,#3\nD9,#4",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Kết quả"
+            }
+          ]
         },
         {
+          "n_id": "73",
+          "n_name": "Ao 2 · Nhận ba số",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9,\"IGNORE\")\nD6,#4,N97,2,#1,#2,#3\nD9,#4",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Kết quả"
+            }
+          ]
+        },
+        {
+          "n_id": "74",
+          "n_name": "Ao 3 · Nhận ba số",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9,\"IGNORE\")\nD6,#4,N97,3,#1,#2,#3\nD9,#4",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Kết quả"
+            }
+          ]
+        },
+        {
+          "n_id": "75",
+          "n_name": "Ao 4 · Nhận ba số",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1=\"\"|#2=\"\"|#3=\"\"|#4<>\"\"](D9,\"IGNORE\")\nD6,#4,N97,4,#1,#2,#3\nD9,#4",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Kết quả"
+            }
+          ]
+        },
+        {
+          "n_id": "97",
+          "n_name": "Lọc kết quả trùng và quá hạn",
+          "n_mode": "2",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##22.7<>0|##23.3<>0|##23.1<=0|##20.10<>\"OFF\"|##23.2<>##20.1](D9,\"IGNORE\")\n[#904<##23.1|#904-##23.1>=90](D9,\"IGNORE\")\n[#2<0|#2>3|#3<1|#3>999|#4<0|#4>3|#2%1<>0|#3%1<>0|#4%1<>0](D9,\"INVALID\")\nD4##23.3,1\n[#4<>0|#2=1|##20.2=0|##22.3<=0](D9,\"HOLD\")\nD6,#5,N98,#1,#2\nD9,#5",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Kết quả"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        },
+        {
+          "n_id": "98",
+          "n_name": "Tăng hoặc giảm một bước",
+          "n_mode": "2",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\nD4#3,##20.2\n[#2=0](D4#3,#3+##21.3)(D4#3,#3-##21.3)\n[#3<##21.1](D4#3,##21.1)\n[#3>##21.2](D4#3,##21.2)\n[#3=##20.2|##23.2<>##20.1|##20.10<>\"OFF\"](D9,\"HOLD\")\nD4##20.2,#3\nD4##20.1,##20.1+1\n[#3=0](D4##22.2,0)\nD4##22.6,1\nD9,\"OK\"",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Giây mới"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 92,
+      "io_group": "Cho ăn · Kết nối ROSA",
+      "io_group_desc": "Gửi độc lập với lịch rải",
+      "io_n_list": [
+        {
           "n_id": "92",
-          "n_name": "Trạng thái ROSA · Ao 01",
+          "n_name": "Ao 1 · Gửi trạng thái",
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#201<>1|#803=\"\"](D8)\nD4#1,\"FEED1\" [#214=1](D4#1,\"FAULT\")\nD23,#803,,\"telemetry\",\"P1_T=\"#1101.2,\"P1_feed=\"#1101.3,\"P1_scatter=\"#1101.4,\"P1_period=\"#1101.5,\"P1_N=\"#1101.6,\"P1_start=\"#1101.7,\"P1_end=\"#1101.8,\"P1_down=\"#1101.9,\"P1_downMax=\"#1102.5,\"P1_min=\"#1102.1,\"P1_max=\"#1102.2,\"P1_step=\"#1102.3,\"P1_rest=\"#1102.4,\"P1_count=\"#202,\"P1_next=\"#213,\"P1_state=\"#204,\"P1_stop=\"#1101.10,\"P1_rev=\"#1101.1,\"P1_ready=\"#1",
+          "n_content": "D6N99,1",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "93",
-          "n_name": "Trạng thái ROSA · Ao 02",
+          "n_name": "Ao 2 · Gửi trạng thái",
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#221<>1|#803=\"\"](D8)\nD4#1,\"FEED1\" [#234=1](D4#1,\"FAULT\")\nD23,#803,,\"telemetry\",\"P2_T=\"#1121.2,\"P2_feed=\"#1121.3,\"P2_scatter=\"#1121.4,\"P2_period=\"#1121.5,\"P2_N=\"#1121.6,\"P2_start=\"#1121.7,\"P2_end=\"#1121.8,\"P2_down=\"#1121.9,\"P2_downMax=\"#1122.5,\"P2_min=\"#1122.1,\"P2_max=\"#1122.2,\"P2_step=\"#1122.3,\"P2_rest=\"#1122.4,\"P2_count=\"#222,\"P2_next=\"#233,\"P2_state=\"#224,\"P2_stop=\"#1121.10,\"P2_rev=\"#1121.1,\"P2_ready=\"#1",
+          "n_content": "D6N99,2",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "94",
-          "n_name": "Trạng thái ROSA · Ao 03",
+          "n_name": "Ao 3 · Gửi trạng thái",
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#241<>1|#803=\"\"](D8)\nD4#1,\"FEED1\" [#254=1](D4#1,\"FAULT\")\nD23,#803,,\"telemetry\",\"P3_T=\"#1141.2,\"P3_feed=\"#1141.3,\"P3_scatter=\"#1141.4,\"P3_period=\"#1141.5,\"P3_N=\"#1141.6,\"P3_start=\"#1141.7,\"P3_end=\"#1141.8,\"P3_down=\"#1141.9,\"P3_downMax=\"#1142.5,\"P3_min=\"#1142.1,\"P3_max=\"#1142.2,\"P3_step=\"#1142.3,\"P3_rest=\"#1142.4,\"P3_count=\"#242,\"P3_next=\"#253,\"P3_state=\"#244,\"P3_stop=\"#1141.10,\"P3_rev=\"#1141.1,\"P3_ready=\"#1",
+          "n_content": "D6N99,3",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "95",
-          "n_name": "Trạng thái ROSA · Ao 04",
+          "n_name": "Ao 4 · Gửi trạng thái",
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#261<>1|#803=\"\"](D8)\nD4#1,\"FEED1\" [#274=1](D4#1,\"FAULT\")\nD23,#803,,\"telemetry\",\"P4_T=\"#1161.2,\"P4_feed=\"#1161.3,\"P4_scatter=\"#1161.4,\"P4_period=\"#1161.5,\"P4_N=\"#1161.6,\"P4_start=\"#1161.7,\"P4_end=\"#1161.8,\"P4_down=\"#1161.9,\"P4_downMax=\"#1162.5,\"P4_min=\"#1162.1,\"P4_max=\"#1162.2,\"P4_step=\"#1162.3,\"P4_rest=\"#1162.4,\"P4_count=\"#262,\"P4_next=\"#273,\"P4_state=\"#264,\"P4_stop=\"#1161.10,\"P4_rev=\"#1161.1,\"P4_ready=\"#1",
+          "n_content": "D6N99,4",
           "n_natural": "",
           "n_local_def": []
         },
         {
           "n_id": "96",
-          "n_name": "Gọi ROSA chụp một lần · Ao 01",
-          "n_mode": "1",
+          "n_name": "Yêu cầu chụp một lần",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#201=1&#212=0&#1=#207&#904-#1<3&#804<>\"\"](\nD23,#804,,#1,#2\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[##23.3=0&#2=##23.1&#904-#2<3&##27<>\"\"](\n  D23,##27,,#2,#3\n)",
           "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "97",
-          "n_name": "Gọi ROSA chụp một lần · Ao 02",
-          "n_mode": "1",
-          "n_returncm": false,
-          "n_disabledcm": false,
-          "n_content": "[#221=1&#232=0&#1=#227&#904-#1<3&#805<>\"\"](\nD23,#805,,#1,#2\n)",
-          "n_natural": "",
-          "n_local_def": []
-        },
-        {
-          "n_id": "98",
-          "n_name": "Gọi ROSA chụp một lần · Ao 03",
-          "n_mode": "1",
-          "n_returncm": false,
-          "n_disabledcm": false,
-          "n_content": "[#241=1&#252=0&#1=#247&#904-#1<3&#806<>\"\"](\nD23,#806,,#1,#2\n)",
-          "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Lúc chụp"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Giây đã rải"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         },
         {
           "n_id": "99",
-          "n_name": "Gọi ROSA chụp một lần · Ao 04",
-          "n_mode": "1",
+          "n_name": "Trạng thái và cài đặt",
+          "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#261=1&#272=0&#1=#267&#904-#1<3&#807<>\"\"](\nD23,#807,,#1,#2\n)",
+          "n_content": "[#1<1|#1>4|#1%1<>0](D9,\"INVALID\")\nD6,#20,N64,#1\n[#803=\"\"](D8)\nD4#2,\"FEED1\"\n[##22.7=1](D4#2,\"FAULT\")\nD23,#803,,\"telemetry\",\"P\"#1\"_T=\"##20.2,\"P\"#1\"_feed=\"##20.3,\"P\"#1\"_scatter=\"##20.4,\"P\"#1\"_period=\"##20.5,\"P\"#1\"_N=\"##20.6,\"P\"#1\"_start=\"##20.7,\"P\"#1\"_end=\"##20.8,\"P\"#1\"_down=\"##20.9,\"P\"#1\"_downMax=\"##21.5,\"P\"#1\"_min=\"##21.1,\"P\"#1\"_max=\"##21.2,\"P\"#1\"_step=\"##21.3,\"P\"#1\"_rest=\"##21.4,\"P\"#1\"_count=\"##22.2,\"P\"#1\"_next=\"##22.8,\"P\"#1\"_state=\"##22.1,\"P\"#1\"_stop=\"##20.10,\"P\"#1\"_rev=\"##20.1,\"P\"#1\"_ready=\"#2",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Số ao"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Trạng thái IO"
+            },
+            {
+              "l_id": 20,
+              "l_type": "variable",
+              "l_cm": "#20",
+              "l_natural": "Địa chỉ cài đặt"
+            },
+            {
+              "l_id": 21,
+              "l_type": "variable",
+              "l_cm": "#21",
+              "l_natural": "Địa chỉ giới hạn"
+            },
+            {
+              "l_id": 22,
+              "l_type": "variable",
+              "l_cm": "#22",
+              "l_natural": "Địa chỉ vận hành"
+            },
+            {
+              "l_id": 23,
+              "l_type": "variable",
+              "l_cm": "#23",
+              "l_natural": "Địa chỉ đọc nhá"
+            },
+            {
+              "l_id": 24,
+              "l_type": "variable",
+              "l_cm": "#24",
+              "l_natural": "Địa chỉ động cơ"
+            },
+            {
+              "l_id": 25,
+              "l_type": "variable",
+              "l_cm": "#25",
+              "l_natural": "Số U267"
+            },
+            {
+              "l_id": 26,
+              "l_type": "variable",
+              "l_cm": "#26",
+              "l_natural": "Số U567"
+            },
+            {
+              "l_id": 27,
+              "l_type": "variable",
+              "l_cm": "#27",
+              "l_natural": "Địa chỉ gọi chụp"
+            }
+          ]
         }
       ]
     }

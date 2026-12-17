@@ -51,7 +51,7 @@
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
     p.phase=({'SAN SANG':'Theo lịch','LAY DA':'Lấy đà','CAP CAM':'Cấp cám','RAI VET':'Rải vét',
-      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HA NHA':'Hạ nhá',DUNG:'Tạm dừng',LOI:'Lỗi cơ cấu'})[phase]||phase;
+      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
     p.ready=false;

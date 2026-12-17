@@ -37,28 +37,48 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 1. Dùng mẫu trong thư viện, chọn đúng IO và SyncID. Cài trang và database mẫu vào ứng dụng thử riêng. ZIP xuất từ Simulator cũng dùng được với **Import template ZIP**, trình nhập này chỉ nạp dashboard và giao diện thiết lập. Khi nhập ZIP, cần cài riêng sample.sqlite hoặc chạy install.sql sau khi thay `<<syncid>>` bằng SyncID đích. SQL dùng INSERT OR IGNORE, không nâng cấp các định nghĩa trùng tên. Kiểm tra xung đột trước khi gộp dữ liệu.
 2. Trong **Thiết lập** đặt tên trại, người ghi đè và tên ao. CAM01–CAM04 là các mã cố định của mẫu. Bật/tắt thẻ chỉ đổi hiển thị. Điền **Khóa API camera** cho từng ao. Để trống để giữ khóa đã lưu. Khi nạp lần đầu, chọn **Database mẫu → Gộp** nếu ứng dụng đã có dữ liệu. Khi dashboard đang dùng thiếu lệnh lưu khóa, mở **Camera → Gộp database mẫu** và kiểm tra IOID trước khi đồng ý. Mở **Camera** để đổi khóa và bật hoặc tắt **Hoạt động** độc lập với lịch rải. Nút **Lưu camera** ghi khóa vào `system_ai_cameras` theo SyncID và tăng phiên bản khi đổi khóa hoặc trạng thái. Mẫu xuất ra không có khóa. Trạng thái **Đã cài** chỉ xác nhận lưu khóa. Vision cần cung cấp đúng ba mã ở phần dưới, ảnh đã lưu và thời điểm chụp. Chưa xác nhận mô hình đo tôm theo thước 10 cm trên camera thực tế.
 3. Cấu hình và phát hành năm backend cùng IO và SyncID. Chỉ cho phép gọi ngoài nha-01…nha-04, dùng HTTPS, Basic và khóa riêng. gui-nha chỉ nhận công việc nội bộ của dịch vụ ai-count. Dùng khóa riêng từng đường /bw/ trong tủ. Không ghi khóa thật vào gói mẫu.
-4. Gói shrimp-feeding-vision.iodata có 36 chương trình nhóm 60. Chỉ dùng chế độ gộp sau khi rà vùng tài nguyên của tủ. Dùng riêng #803 cho telemetry và cấu hình tại tủ #804…807 theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Chưa cấu hình #804…807 thì IO không gọi chụp. Không nạp lên thiết bị vận hành khi chưa kiểm chứng chiều quay, ngõ dừng, hành trình, bảo vệ và phản hồi.
-5. Cấu hình mẫu cho ao 1 trên bàn thử đã hiệu chuẩn, chỉ cho phép khởi động sau khi kiểm tra cơ khí. Ao 2, 3, 4 cộng lần lượt 20, 40, 60 vào địa chỉ hai ô. Dùng độ sâu đã cân chỉnh cho từng ao.
+4. Tạm dừng các ao, kiểm tra thiết bị và đối chiếu vùng địa chỉ trước khi chọn **Thiết bị mẫu → Gộp**. Gói `shrimp-feeding-vision.iodata` gồm 7 nhóm, 38 chương trình và 25 biến toàn cục. Chỉ #803 có giá trị do ROSA ghi khi nạp. Đặt riêng #804…807 tại IO theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Ô trống sẽ bỏ qua yêu cầu camera.
+5. Khi vừa nạp và chưa có dữ liệu, bấm **Khởi tạo IO** hoặc chạy `N61` một lần trong IOeasy. Khi cấp nguồn, sự kiện `I99-1` gọi N60, sau 5 giây N60 tự gọi N61. Mỗi ao có một chương trình lịch. Gọi N61 lần nữa chỉ khởi tạo ao chưa chạy và yêu cầu các ao còn lại gửi trạng thái.
+6. Ao mới ở trạng thái **Tạm dừng**. Kiểm tra chiều quay, bảo vệ, vị trí hạ thực và giá trị **Độ sâu thả nhá** trước khi bấm **Tiếp tục**. Trước khi cho chạy, IO kiểm tra hai núm U267 ở 0 ± 1, U567 báo STOPPED và hai bộ đếm đúng vị trí hạ. Khi có điện lại, ao đã bật chỉ tiếp tục nếu đạt kiểm tra. Ao đã tạm dừng vẫn giữ nguyên.
 
-```text
-#1101 = 1,17,60,70,300,4,21600,64800,2000,OFF
-#1102 = 0,22,1,180,6000
-N63,1,"ARM","CHECKED"
-```
+## Chương trình V-logic
 
-Dòng 1 gồm phiên bản, giây rải, mức đẩy, mức đĩa, chu kỳ giây, N, giây mở và đóng từ đầu ngày, độ sâu thả nhá và cờ dừng. Dòng 2 gồm tối thiểu, tối đa, bước giây, thời gian tôm ăn tối thiểu và giới hạn hành trình. Mức chạy U267 mẫu từ 45 đến 100. Giá trị 0 được dùng khi tắt động cơ. Sau khi khởi động lại phải kiểm tra và ARM lại từng ao. Trạng thái bước phải STOPPED, vị trí hiện tại và đích bằng vị trí hạ. Vùng RAM dùng #201…280. N60, N64–65, N68–71 là các hàm kiểm thử riêng. N63 và N72–99 xử lý vận hành.
+| Nhóm | Chương trình | Công việc |
+|---|---|---|
+| 60 | N60–62, N64, N68–71 | Khởi động, địa chỉ, một lịch cho mỗi ao |
+| 63 | N63, N65, N76–79 | Lưu cài đặt, dừng, tiếp tục |
+| 80 | N80–83 | Mốc rải, kiểm tra động cơ và ngắt khi lỗi |
+| 84 | N84–87 | Kéo, chờ chụp và hạ nhá |
+| 88 | N88–91 | Đẩy cám và quay đĩa |
+| 72 | N72–75, N97–98 | Nhận ba số từ ROSA và chỉnh liều |
+| 92 | N92–96, N99 | Gửi trạng thái và yêu cầu chụp |
+
+Theo [tài liệu V-logic IOeasy](https://docs.google.com/document/d/1Rx0ulfijRX0DYgcNzH6gDwYnweCkM3DntK4FPTRVsXg/edit?usp=sharing), các biến cục bộ thuộc từng tiến trình. `D6,#20,N64,#1` lấy địa chỉ cho ao #1 vào #20…27. Ví dụ với ao 2, `##20.2` là số giây rải ở #1121.2, `O#25.2` là đĩa O122.2 và `O#26` là trục O132. Các chương trình dùng chung chạy ở chế độ 2. Chỉ N63 và N72–75 trả lời lệnh từ bên ngoài.
+
+| Biến cục bộ | Ao 1 | Ao 2 | Ao 3 | Ao 4 | Nội dung theo thứ tự |
+|---|---|---|---|---|---|
+| #20 | #1101 | #1121 | #1141 | #1161 | Phiên bản, giây, đẩy, đĩa, chu kỳ, N, mở, đóng, độ sâu, tạm dừng |
+| #21 | #1102 | #1122 | #1142 | #1162 | Tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa |
+| #22 | #201 | #221 | #241 | #261 | Trạng thái, lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt tới, vị trí hạ |
+| #23 | #202 | #222 | #242 | #262 | Lúc chụp, phiên bản, đã nhận, lúc kéo |
+| #24 | #203 | #223 | #243 | #263 | Mức đẩy, đĩa và kiểm tra dừng |
+| #25 | 121 | 122 | 123 | 124 | U267 |
+| #26 | 131 | 132 | 133 | 134 | U567 |
+| #27 | #804 | #805 | #806 | #807 | URL gọi ROSA |
+
+N62 chỉ đặt mặc định khi ô cấu hình còn trống. Ví dụ ao 1 có `#1101 = 1,17,60,70,300,4,21600,64800,2000,ON` và `#1102 = 0,22,1,180,6000`. Cờ ON là tạm dừng. Độ sâu mặc định ao 2–4 lần lượt là 2100, 2200, 2300. Cân chỉnh tại tủ. Hai mức chạy từ 45 đến 100, lệnh 0 dùng để tắt. Đặt giới hạn tại IO. Thời lượng rải có thể về 0 nếu mức tối thiểu là 0.
 
 ## Luồng hoạt động
 
 - N80–83 giữ đồng hồ riêng từng ao. N88–91 chạy đĩa, đợi ổn định và lấy đà 2 giây, đẩy cám trong thời lượng đã chốt, tắt đẩy rồi chạy vét 3 giây. Chỉ cộng lượt khi hoàn tất. Phản hồi U267 xác nhận vị trí núm, chưa đo lượng cám thực.
-- Đủ N lượt và đủ thời gian ăn, N84–87 phát GOHOME trước lượt kế 40 giây. Xác nhận STOPPED và 0/0, đợi yên 1 giây. N96–99 gửi D23 song song. Giữ 20 giây kể từ lúc gọi chụp rồi hạ về vị trí tuyệt đối đã chốt. Kẹt cơ cấu khóa riêng ao lỗi. Mất camera hoặc AI không khóa lịch.
+- Đủ N lượt và đủ thời gian ăn, N84–87 phát GOHOME trước lượt kế 40 giây. Xác nhận STOPPED và 0/0, đợi yên 1 giây. N96 gọi D23 ở tiến trình riêng. Giữ 20 giây kể từ lúc gọi chụp rồi hạ về vị trí tuyệt đối đã chốt. Kẹt cơ cấu khóa riêng ao lỗi. Mất camera hoặc AI không khóa lịch.
 - ROSA dùng rosa.page.command với đích ai-count. Macro shrimp-ai-result ghi lịch sử và hàng đợi trong một giao dịch. Sau khi ghi thành công, gui-nha lấy quyền gửi một lần bằng shrimp-claim rồi gọi rosa.iot.command. Trên Simulator, callback chạy đồng bộ, nên backend nha-0x thực hiện bước gửi sau callback giả. Không có dịch vụ ngoài mô phỏng được gọi.
 - ROSA kiểm tra đúng camera, phiên bản, lệnh flash và thời điểm ảnh từ khi sẵn sàng đến trước giây thứ 19 (chừa một giây trước khi hạ) và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. IO chỉ nhận một lần trong 90 giây kể từ lúc sẵn sàng, với phiên bản cấu hình chưa đổi. Vì không gửi mã yêu cầu xuống IO, cần tránh phát lại lệnh cũ ở cửa sổ mới.
-- Dư 0 tăng một bước sau lượt rải thành công, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Dashboard xác nhận thay đổi qua telemetry N92–95.
+- Dư 0 tăng một bước sau lượt rải thành công, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Dashboard xác nhận thay đổi qua telemetry từ N92–95 qua N99.
 
 ## Kiểm tra ngoại vi trước khi chạy
 
-Theo HDSD U267 và U567, ví dụ ao 01. Các ao khác dùng địa chỉ trong bảng trên. Kiểm tra cơ khí, chiều quay và bộ ngắt độc lập tại tủ trước khi gửi `ARM`.
+Theo HDSD U267 và U567, ví dụ ao 01. Các ao khác dùng địa chỉ trong bảng trên. Kiểm tra cơ khí, chiều quay và bộ ngắt độc lập tại tủ trước khi bật lịch.
 
 | Bước | Điều kiện và lệnh |
 |---|---|
@@ -70,7 +90,7 @@ Theo HDSD U267 và U567, ví dụ ao 01. Các ao khác dùng địa chỉ trong 
 
 **U267**. IO chờ tối đa 20 lần đọc cách nhau 0,2 giây cho mỗi lần chỉnh núm. Khi phát hiện kẹt, lỗi ADC hoặc không đạt mức, IO yêu cầu hai núm về 0 và khóa ao. `IDLE` chỉ xác nhận núm đứng yên. Số cuối là dòng cảm biến 4–20 mA. Khi mất liên lạc hoặc núm kẹt, động cơ có thể vẫn chạy. Dùng bộ ngắt độc lập, kiểm tra hai núm và động cơ trước khi cấp điện lại.
 
-**U567**. Dùng STEP1, DES1 và HOME1 thường hở nối I4 xuống GND. Xác nhận mức EN và chiều lùi về HOME, `MODE=0`, `CLOSED_CIRCLE=0`, `ANTI_TENSION=0`. Kiểm tra hành trình phù hợp thời gian chờ kéo và hạ của mẫu. Lỗi hành trình dẫn đến `O131'STOP'` và khóa ao. STOP có thể gán bộ đếm bằng đích cũ. Phải lấy lại HOME dưới giám sát, kiểm tra vị trí hạ và khởi động lại có kiểm soát trước khi ARM. Không dùng `F` để dừng xung hoặc HOME2 để lấy mốc.
+**U567**. Dùng STEP1, DES1 và HOME1 thường hở nối I4 xuống GND. Xác nhận mức EN và chiều lùi về HOME, `MODE=0`, `CLOSED_CIRCLE=0`, `ANTI_TENSION=0`. Kiểm tra hành trình phù hợp thời gian chờ kéo và hạ của mẫu. Lỗi hành trình dẫn đến `O131'STOP'` và khóa ao. STOP có thể gán bộ đếm bằng đích cũ. Phải lấy lại HOME dưới giám sát, kiểm tra vị trí hạ và khởi động lại có kiểm soát trước khi bật lại lịch. Không dùng `F` để dừng xung hoặc HOME2 để lấy mốc.
 
 ## Kiểm thử mã nguồn
 

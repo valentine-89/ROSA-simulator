@@ -133,6 +133,7 @@ async function snapshot(io){
     const {c2}=await r.json();
     if(c2?.payload)applyTelemetry(io,c2.payload,c2.serverTime);
   }catch{ /* The stream retries independently of the history connection. */ }
+  finally{if(!src.checked){src.checked=true;render();}}
 }
 let historyTimer;
 function subscribe(session,io){
@@ -152,14 +153,27 @@ function subscribe(session,io){
   };
   window.addEventListener('pagehide',()=>stream.close(),{once:true});
 }
-async function issue(action){
-  const p=current(),session=sessions[p.io];
-  const cmd=L.command(p,action,base,draft?.cfg);
+function commandUrl(session){
   const sep=session.indexOf('@');
   if(sep<1||sep>=session.length-1||session.includes('<<'))throw Error('Kiểm tra Device key trong cài đặt.');
   if((session.endsWith('@simulate')||window.ROSA_SIMULATOR_CONTEXT)&&!window.__rosaSimulatorShimInstalled)
     throw Error('Chỉ dùng thiết bị thử trong khung xem của Simulator.');
-  const target='https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
+  return 'https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
+}
+const canStartIO=()=>!state.links.A&&cache.A?.checked&&!sessions.A.endsWith('@simulate')&&!window.ROSA_SIMULATOR_CONTEXT;
+async function startIO(){
+  if(!canStartIO()){close();return;}
+  const url=commandUrl(sessions.A);
+  const cmd=await window.AIBridgeCommandTemplate.resolveCommandTemplate('N61');
+  if(cmd!=='N61'||!canStartIO()){close();return;}
+  close();
+  await sendCommand(url,cmd);
+  message('Đã gửi khởi tạo · Chờ dữ liệu IO');
+  setTimeout(()=>snapshot('A'),1800);
+}
+async function issue(action){
+  const p=current(),target=commandUrl(sessions[p.io]);
+  const cmd=L.command(p,action,base,draft?.cfg);
   const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
   if(L.command(p,action,base,draft?.cfg)!==cmd)throw Error('Kiểm tra lại lệnh.');
   const pending=L.waitForIO(p,action,draft?.cfg,()=>{
@@ -175,20 +189,26 @@ async function issue(action){
 function report(p,text){
   note(p,text);message(cfg.names[p.id-1]+' · '+text);
 }
+async function sendCommand(target,cmd){
+  const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({cmd}),signal:AbortSignal.timeout(7000)});
+  const text=await r.text();
+  let ack;try{ack=JSON.parse(text);}catch{}
+  if(!r.ok||ack?.error||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(text)){
+    const error=Error(/\bLOCK\b/i.test(text)?'Kiểm tra động cơ và vị trí nhá.':'IO từ chối lệnh.');
+    error.rejected=true;
+    throw error;
+  }
+}
 async function dispatch(p,pending,target,resolved){
   const {action}=pending;
   try{
-    const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({cmd:resolved}),signal:AbortSignal.timeout(7000)});
-    const text=await r.text();
+    await sendCommand(target,resolved);
     if(p.request!==pending)return;
-    let ack;try{ack=JSON.parse(text);}catch{}
-    if(!r.ok||ack?.error||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(text)){
-      p.request=null;render();report(p,'IO từ chối lệnh.');return;
-    }
     note(p,'Gửi '+({STOP:'tạm dừng',RESUME:'tiếp tục',SET:'cấu hình'})[action]);
-  }catch{
+  }catch(error){
     if(p.request!==pending)return;
+    if(error.rejected){p.request=null;render();report(p,error.message);return;}
     report(p,'Chưa rõ kết quả · Kiểm tra lại IO');
   }
   await snapshot(p.io);
@@ -211,7 +231,7 @@ function tray(p,r=p.last){
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
   const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
-    p.phase==='Lỗi cơ cấu'?p.phase:p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
+    p.phase==='Lỗi cơ cấu'||p.phase==='Kiểm tra thiết bị'?p.phase:p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&(!p.phase||p.phase==='Theo lịch');
   const stopLabel=(p.stopped?'Tiếp tục ':'Tạm dừng ')+pondName(p.id);
   const progress=c.every?Math.min(100,p.count*100/c.every):0;
@@ -254,7 +274,8 @@ function render(){
   const filters={all:()=>true,review:p=>L.needsReview(p)&&p.last?.status!=='waiting',off:p=>p.live&&!L.active(p)};
   $('filters').innerHTML=Object.entries({all:'Tất cả',review:'Cần duyệt',off:'Đang nghỉ'}).map(([k,v])=>
     btn('filter',v+' <span>'+list.filter(filters[k]).length+'</span>',filter===k?'selected':'','data-value="'+k+'" aria-pressed="'+(filter===k)+'"')).join('');
-  $('devices').innerHTML='<span class="io"><i class="dot '+(state.links.A?'':'off')+'"></i>IO Pro</span>';
+  $('devices').innerHTML='<span class="io"><i class="dot '+(state.links.A?'':'off')+'"></i>IO Pro</span>'+
+    (canStartIO()?btn('init-io','Khởi tạo IO'):'');
   $('ponds').innerHTML=list.filter(filters[filter]).map(card).join('')||'<div class="empty">Không có ao phù hợp.</div>';
 
 }
@@ -272,6 +293,11 @@ function modal(view,id=focusId,recordId=null){
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
   footer('');
+  if(view==='init-io'){
+    $('heading').textContent='Khởi tạo IO Pro';
+    panel.innerHTML=h(esc(sessions.A.split('@')[0]))+'Chỉ chạy khi đã nạp mẫu cho ăn và kiểm tra thiết bị. Các ao đang bật sẽ tiếp tục theo lịch.';
+    footer(btn('close','Hủy')+btn('start-io','Khởi tạo IO','primary'));
+  }
   if(view==='readings')panel.innerHTML=trayLog(p);
   if(view==='config'||view==='quick'){
     if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
@@ -446,6 +472,7 @@ async function handle(a,v,id){
       const number=$('seconds');if(a==='more')number.stepUp();else number.stepDown();
       return updateControls();
     }
+    case 'start-io':return startIO();
     case 'save':return issue('SET');
     case 'toggle':return issue(base.stopped?'RESUME':'STOP');
     case 'readings':{
