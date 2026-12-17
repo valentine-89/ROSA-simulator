@@ -21,11 +21,21 @@ for(const i of ponds){
   const j=i-1;
   const m=k=>'#'+(201+20*j+k);
   const c='#'+(1101+20*j), lim='#'+(1102+20*j);
-  const [armed,count,last,state,slot,pre,ready,base,dirty,phase,lock,used,next,fail,target,boot,lastT,ver,attempt,goal]=Array.from({length:20},(_,k)=>m(k));
+  const [armed,count,last,state,slot,pre,ready,base,dirty,checkingStop,lock,used,next,fail,runningLevels,boot,lastT,ver,attempt,goal]=Array.from({length:20},(_,k)=>m(k));
   const F='O'+(120+i)+'.1',S='O'+(120+i)+'.2',O='O'+(130+i),I='I'+(130+i);
   const n=(k)=>'N'+(k+j), label=' · Ao 0'+i;
   const closeFeed="D1"+F+"'0'"+S+"'0'";
-  const fault=closeFeed+' D4'+fail+',1 D4'+state+',"LOI" D4'+dirty+',1 D8';
+  const trip=`${closeFeed} D4${fail},1 D4${state},"LOI" D4${dirty},1 D4${runningLevels},0 D4${checkingStop},0`;
+  const fault=trip+' D8';
+  // U267 returns knob position, motion status and 4–20 mA input, independently per channel.
+  const invalid=x=>`${x}.1=""|${x}.1="NA"|${x}.1<0|${x}.1>100|${x}.2<>"IDLE"&${x}.2<>"MOVING"`;
+  const atRest=x=>`${x}.2="IDLE"&${x}.1<=1`;
+  const readBoth=`D4#13,${F} D4#14,${S}`;
+  const bothRest=`${atRest('#13')}&${atRest('#14')}`;
+  const badRead=`${invalid('#13')}|${invalid('#14')}`;
+  const notRest=x=>`${x}.1=""|${x}.1="NA"|${x}.1<0|${x}.1>1|${x}.2<>"IDLE"`;
+  const checkRest=onError=>`${readBoth}
+    [${notRest('#13')}|${notRest('#14')}](${onError})`;
   // c: revision,seconds,feed,scatter,period,N,start,end,down,stop
   // lim: minimum,maximum,step,rest,maximum absolute down pulse
   add(76+j,'Cấu hình và khóa'+label,`
@@ -35,19 +45,24 @@ for(const i of ponds){
       [${c}.1<1|${c}.2=""|${c}.2<${lim}.1|${c}.2>${lim}.2|${c}.3<45|${c}.3>100|${c}.4<45|${c}.4>100](D9"INVALID")
       [${c}.5<60|${c}.5>86400|${c}.5%60<>0|${c}.6<1|${c}.6>1440|${c}.7<0|${c}.8<=${c}.7|${c}.8>86400](D9"INVALID")
       [${c}.9<1|${c}.9>${lim}.5|${c}.10<>"ON"&${c}.10<>"OFF"|${c}.5<${lim}.2+${lim}.4+42|${c}.5<${lim}.2+45](D9"INVALID")
+      ${checkRest('D9"LOCK"')}
       D4#15,${O}
       [${I}<>"STOPPED"|#15<>${c}.9"/"${c}.9](D9"LOCK")
+      D1${O}'T'
+      D4${goal},${c}.9 D4${checkingStop},0 D4${runningLevels},0
       D4${armed},1 D4${count},0 D4${fail},0 D4${lock},0 D4${used},1 D4${state},"SAN SANG"
       D4${dirty},1 D5${n(80)} D9"OK"
     )
     [${armed}<>1](D9"LOCK")
     [#1="STOP"](
-      D4${c}.10,"ON" D4${used},1 D4${c}.1,${c}.1+1 ${closeFeed}
+      D4${c}.10,"ON" D4${runningLevels},0 ${closeFeed}
+      D4${checkingStop},1 D4${used},1 D4${c}.1,${c}.1+1
       D4${dirty},1 D9"OK"
     )
     [${fail}=1|#2<>${c}.1](D9"STALE")
     [#1="RESUME"](
-      [${lock}=1|${c}.2=0](D9"LOCK")
+      [${lock}=1|${checkingStop}<>0|${c}.2=0](D9"LOCK")
+      D4${state},"SAN SANG"
       D4${c}.10,"OFF" D4${c}.1,${c}.1+1 D4${dirty},1 D9"OK"
     )
     [#1<>"SET"|#3=""|#3<${lim}.1|#3>${lim}.2|#4<45|#4>100|#5<45|#5>100](D9"INVALID")
@@ -75,10 +90,29 @@ for(const i of ponds){
     D4${dirty},1 D9"OK"
   `,true);
   // Clock is independent of both HTTP workers. Never replay a missed slot.
+  // Poll the two knobs separately from the feed timer. Recheck after bus reads
+  // because the timed dose or a manual STOP may have ended in the meantime.
+  const drift=(x,k)=>`${x}.2<>"IDLE"|${x}.1<${k}-1|${x}.1>${k}+1`;
   add(80+j,'Lịch theo giờ tại ao'+label,`
     L(
       W0.2
       [${armed}<>1](D8)
+      [${runningLevels}.1>0&#4<>#904](
+        D4#4,#904
+        ${readBoth}
+        [${runningLevels}.1>0&${c}.10="OFF"](
+          [${drift('#13',runningLevels+'.1')}|${drift('#14',runningLevels+'.2')}](${trip})
+        )
+      )
+      [${checkingStop}>0](
+        ${readBoth}
+        [${badRead}](${trip})(
+          [${bothRest}](D4${checkingStop},0)(
+            D4${checkingStop},${checkingStop}+1
+            [${checkingStop}>20](${trip})
+          )
+        )
+      )
       D4#1,#911*3600+#912*60+#913
       D4#2,${c}.7
       [#1>=#2](D4#2,#1+${c}.5-((#1-${c}.7)%${c}.5))
@@ -101,12 +135,16 @@ for(const i of ponds){
       )
     )
   `);
+  // goal stores the last confirmed down position, independent of any new SET.
   // Start 40 s before the next slot. The hoist holds for 20 s from the API trigger.
   // Network and AI stay on separate workers. The descent has a separate timeout.
   const trayFault="D1"+O+"'STOP' "+fault;
   add(84+j,'Kéo nhá và hạ theo vị trí'+label,`
     [${armed}<>1|${lock}<>1|${fail}=1](D8)
     [${c}.10<>"OFF"|#1<>${c}.9|#2<>${c}.1](D4${lock},0 D8)
+    D4#5,${O}
+    [${I}<>"STOPPED"|${goal}<1|#5<>${goal}"/"${goal}](${trayFault})
+    [${c}.10<>"OFF"|#2<>${c}.1](D4${lock},0 D8)
     D4${state},"GOHOME" D4${dirty},1 D4${used},1
     D1${O}'GOHOME'
     D4#3,0
@@ -123,6 +161,8 @@ for(const i of ponds){
       D5${n(96)},${ready},${lastT}
       W20
     )
+    D4#4,${I} D4#5,${O}
+    [#4<>"STOPPED"|#5<>"0/0"](${trayFault})
     D4${state},"HA NHA" D4${dirty},1
     D4${O},#1
     D4#3,0
@@ -131,35 +171,45 @@ for(const i of ponds){
       [#4="STOPPED"&#5=#1"/"#1](D7,2)
       [#3>=24|#904-${pre}>=39](${trayFault})
     )
-    D4${state},"SAN SANG" D4${lock},0 D4${dirty},1
+    D4${goal},#1 D4${state},"SAN SANG" D4${lock},0 D4${dirty},1
   `);
   // Check the reported actuator position. External motor interlocks remain necessary.
+  const stop=`[${c}.10="ON"|${fail}=1](${closeFeed} D4${runningLevels},0 D4${lock},0 D4${dirty},1 D8)`;
   const settle=(port,k)=>`
     D4#11,0
     L(W0.2 D4#11,#11+1
       D4#10,${port}
-      [#10.2="IDLE"&#10.1>=${k}-3&#10.1<=${k}+3](D7,2)
-      [#11>=20|#10.2="STALL"|#10.2="ADC_ERROR"](${fault})
+      ${stop}
+      [${invalid('#10')}](${fault})
+      [#10.2="IDLE"&#10.1>=${k}-1&#10.1<=${k}+1](D7,2)
+      [#11>=20](${fault})
     )`;
-  const stop='['+c+'.10="ON"|' + fail+'=1]('+closeFeed+' D4'+state+',"DUNG" D4'+lock+',0 D4'+dirty+',1 D8)';
   add(88+j,'Đĩa rải và đẩy cám'+label,`
     [${armed}<>1|${lock}<>1|${fail}=1](D8)
     [#1<1|#1<>${c}.2|#2<>${c}.3|#3<>${c}.4](D4${lock},0 D8)
+    ${stop}
+    ${checkRest(fault)}
     ${stop}
     D4${state},"LAY DA" D4${dirty},1
     D4${S},#3
     ${settle(S,'#3')}
     W2 ${stop}
+    ${readBoth}
+    ${stop}
+    [${badRead}](${fault})
+    [#13.2<>"IDLE"|#13.1>1|#14.2<>"IDLE"|#14.1<#3-1|#14.1>#3+1](${fault})
     D4${state},"CAP CAM" D4${dirty},1
     D4${F},#2
     ${settle(F,'#2')}
+    D4${runningLevels},#2","#3
     D4#12,0
     L(W1 ${stop} D4#12,#12+1 [#12>=#1](D7,2))
-    D1${F}'0'
+    D4${runningLevels},0 D1${F}'0'
     ${settle(F,'0')}
     D4${last},#904 D4${state},"RAI VET"
     W3 D1${S}'0'
     ${settle(S,'0')}
+    ${checkRest(fault)}
     ${stop}
     D4${lastT},#1 D4${count},${count}+1
     D4${lock},0 D4${state},"SAN SANG" D4${dirty},1

@@ -31,6 +31,32 @@ test('stale, incomplete, uncommissioned or changed device cannot accept a draft'
   f.observe(p,{...data,P1_T:19},true);
   assert.throws(()=>f.command(p,'SET',base,{...p.cfg,seconds:18}));
 });
+test('missing acknowledgement releases only its own request and never applies a draft',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {p,data,base}=sample(),cfg={...p.cfg,down:2777};
+  let expired=0;
+  f.waitForIO(p,'SET',cfg,()=>expired++);
+  f.observe(p,data,true);
+  assert.throws(()=>f.command(p,'SET',base,cfg));
+  t.mock.timers.tick(12000);
+  assert.equal(expired,1);assert.equal(p.request,null);assert.equal(p.cfg.down,base.cfg.down);
+  assert.equal(p.result,undefined);assert.match(f.command(p,'SET',base,cfg),/,2777$/);
+});
+test('pause can preempt SET, even if the original timeout or acknowledgement arrives later',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {p,data,base}=sample(),cfg={...p.cfg,down:2777};
+  f.waitForIO(p,'SET',cfg,assert.fail);
+  t.mock.timers.tick(1000);
+  assert.equal(f.command(p,'STOP',base),'N63,1,"STOP",1');
+  const pause=f.waitForIO(p,'STOP',null,assert.fail);
+  assert.throws(()=>f.command(p,'STOP',base));
+  f.observe(p,{...data,P1_rev:2,P1_down:2777},true);
+  t.mock.timers.tick(11000);
+  assert.equal(p.request,pause);assert.equal(p.result,undefined);
+  f.observe(p,{...data,P1_rev:3,P1_stop:'ON',P1_down:2777},true);
+  t.mock.timers.tick(1000);
+  assert.equal(p.request,null);assert.equal(p.result,'IO đã áp dụng');
+});
 test('a SET requires newer matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);

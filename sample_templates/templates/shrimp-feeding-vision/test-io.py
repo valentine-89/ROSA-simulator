@@ -21,13 +21,30 @@ src=src[:w]+r'''
     if(index>=20 && index<=23 && sub<=2){
         int a=index-20;
         if(payload&&*payload)outputs[a][sub]=atoi(payload);
-        snprintf(data,sizeof(data),"%d,%s,12",outputs[a][sub],getenv("STALL")&&a==0&&sub==2?"STALL":"IDLE");
+        int value=outputs[a][sub];
+        const char *motion="IDLE";
+        if(a==0){
+            int t=(int)(now-1780279200);
+            if(getenv("ARM_HIGH") && sub==1)value=50;
+            if(getenv("HIGH") && sub==1 && t>=60)value=50;
+            if(getenv("STALL") && sub==2 && value)motion="STALL";
+            if(getenv("MOVING") && sub==2 && value && t==60)motion="MOVING";
+            if(getenv("TOLERANCE"))value+=value?-1:1;
+            if(getenv("MISSED") && sub==2 && value)value-=2;
+            if(getenv("STOP_FAIL") && sub==1 && t>=65)motion="MOVING";
+            if(getenv("ADC") && sub==1 && value)strcpy(data,"NA,ADC_ERROR,NA");
+            if(getenv("ADC_RUNNING") && sub==2 && t>=68 && value)strcpy(data,"NA,ADC_ERROR,NA");
+            if(getenv("CHECK_END") && sub==1 && t>=82)value=10;
+        }
+        if(!*data)snprintf(data,sizeof(data),"%d,%s,12.04",value,motion);
     }else if(index>=30&&index<=33){
         int a=index-30;
         if(payload&&*payload){
-            if(!strcmp(payload,"GOHOME"))pos[a]=0;
-            else if(strcmp(payload,"STOP"))pos[a]=atoi(payload);
+            if(!strcmp(payload,"GOHOME")){if(a || !getenv("HOME_CLOSED"))pos[a]=0;}
+            else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
+        if(!a && ((getenv("ORIGIN") && now>=1780279360) || (getenv("START_POS") && now>=1780279340)))pos[a]=66;
+        if(!a && getenv("DOWN_FAIL") && now>=1780279361 && pos[a])pos[a]=1;
         snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
     }else assert(!"unexpected output");
     for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
@@ -79,8 +96,8 @@ io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t *h
  fprintf(stderr,"BUS %u %u.%u=%s\n",(unsigned)(now-1780279200),index+101,sub,payload);
  if(index>=20 && index<=23 && sub<=2)outputs[index-20][sub]=atoi(payload);
  else if(index>=30&&index<=33){
-    if(!strcmp(payload,"GOHOME"))pos[index-30]=0;
-    else if(strcmp(payload,"STOP"))pos[index-30]=atoi(payload);
+    if(!strcmp(payload,"GOHOME")){if(index!=30 || !getenv("HOME_CLOSED"))pos[index-30]=0;}
+    else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[index-30]=atoi(payload);
  }else abort();
  return IO_HOST_INTERFACE_STATUS_OK;
 }
@@ -95,7 +112,7 @@ def build(tmp):
     run(cc[:cc.index('-c')]+['-c',str(tmp/'test.c'),'-o',str(tmp/'test.o')],cwd=fw)
     replacements={'build/host/vlogic_avr':str(tmp/'test'),'build/host/tests/host/test_vlogic_avr.o':str(tmp/'test.o')}
     run([replacements.get(x,x) for x in ld]+['-Wl,--wrap=io_host_interface_request_i,--wrap=io_host_interface_set_o'],cwd=fw)
-def instructions():
+def instructions(case):
     code=subprocess.check_output(['node','-e',"""const compact=require(process.argv[1]).compactVlogicRuntimeSource;
     const data=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));
     for(const n of data.io_programs.flatMap(g=>g.io_n_list))console.log('N'+n.n_id+'='+compact(n.n_content));""",str(client),str(template)],text=True)
@@ -106,6 +123,16 @@ def instructions():
         seq.extend([f'#{1101+j*20}=1,17,60,70,120,1,32460,36000,{2000+j*100},OFF',
             f'#{1102+j*20}=0,22,1,8,6000',f'N63,{j+1},"ARM","CHECKED"','+200',f'#{201+20*j}'])
     read=['#201','#202','#203','#204','#207','#208','#209','#210','#211','#212','#213','#214','#1101']
+    if case=='ARM_HIGH':
+        return '\n'.join(seq+['!61','#201'])+'\n'
+    if case in ['PAUSE','STOP_FAIL']:
+        return '\n'.join(seq+['!65','N63,1,"STOP",1','!8',*read,'N63,1,"RESUME",2','!1',*read])+'\n'
+    if case=='SET_RUNNING':
+        return '\n'.join(seq+['!66','N63,1,"SET",1,15,52,68,120,1,32460,36000,2000','!128',*read])+'\n'
+    if case=='DEPTH':
+        return '\n'.join(seq+['!130','N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!41','#220','!120','#220'])+'\n'
+    if case not in ['normal','STUCK','STALL']:
+        return '\n'.join(seq+['!180',*read])+'\n'
     seq+=['N72,0,85,0','+200','#1101','!61',*read,'!78',*read,'!6',*read,'!28',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
     return '\n'.join(seq)+'\n'
 
@@ -123,15 +150,53 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     threading.Thread(target=server.serve_forever,daemon=True).start()
     tmp=Path(d)
     build(tmp)
-    for case in (['normal','STUCK','STALL'] if mode=='all' else [mode]):
+    cases=['normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
+           'ADC_RUNNING','SET_RUNNING','PAUSE','STOP_FAIL','HOME_CLOSED','START_POS','ORIGIN','DOWN_FAIL','DEPTH']
+    for case in (cases if mode=='all' else [mode]):
         work=tmp/case
         work.mkdir()
         calls.clear()
-        p=subprocess.run([str(tmp/'test')],input=instructions(),cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
+        p=subprocess.run([str(tmp/'test')],input=instructions(case),cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
         bus=p.stderr
         triggers=[row for row in calls if row[0].startswith('/bw/')]
         if os.getenv('SHOW'):print(bus[-3200:],triggers,[row for row in calls if row[0]=='/api'][:1])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
+        if case=='ARM_HIGH':
+            assert '131.0=T' not in bus and '121.2=70' not in bus and '122.2=70' in bus
+        elif case in ['PAUSE','STOP_FAIL']:
+            assert 'BUS 65 121.1=0' in bus and 'BUS 65 121.2=0' in bus
+            assert '73 #202 -> 0' in bus and '73 #210 -> 0' in bus
+            if case=='PAUSE':
+                assert '73 #214 -> 0' in bus and '74 #1101 -> 3,17,60,70,120,1,32460,36000,2000,OFF' in bus
+            else:
+                assert '73 #214 -> 1' in bus and '74 #1101 -> 2,17,60,70,120,1,32460,36000,2000,ON' in bus
+        elif case=='SET_RUNNING':
+            assert '194 #214 -> 0' in bus and 'BUS 79 121.1=0' in bus
+            assert 'BUS 180 121.2=68' in bus and 'BUS 182 121.1=52' in bus
+        elif case=='DEPTH':
+            assert bus.count('131.0=GOHOME')==2 and bus.count('131.0=2777')==2
+            assert '171 #220 -> 2777' in bus and '291 #220 -> 2777' in bus
+            assert 'BUS 180 121.2=69' in bus and 'BUS 182 121.1=51' in bus
+            assert any(b.get('P1_down')==2777 and b.get('P1_feed')==51 and b.get('P1_scatter')==69 for u,b,h in calls if u=='/api')
+        elif case in ['MOVING','TOLERANCE']:
+            assert '180 #214 -> 0' in bus and '131.0=2000' in bus
+            if case=='MOVING':assert 'BUS 63 121.1=60' in bus
+        elif case not in ['normal','STUCK','STALL']:
+            assert '180 #214 -> 1' in bus and '132.0=2100' in bus
+            assert '121.1=0' in bus and '121.2=0' in bus
+            if case=='HIGH':assert '121.2=70' not in bus
+            if case=='MISSED':assert '121.1=60' not in bus
+            if case=='ADC':assert 'BUS 62 121.1=0' in bus
+            if case=='ADC_RUNNING':assert 'BUS 68 121.1=0' in bus and 'BUS 68 121.2=0' in bus
+            if case=='CHECK_END':assert '180 #202 -> 0' in bus
+            if case in ['START_POS','HOME_CLOSED','ORIGIN','DOWN_FAIL']:
+                assert bus.count('131.0=STOP')==1
+                assert bus.count('131.0=GOHOME')==(0 if case=='START_POS' else 1)
+                assert bus.count('131.0=2000')==(1 if case=='DOWN_FAIL' else 0)
+                assert len([u for u,b,h in triggers if u.endswith('01')])==(1 if case in ['ORIGIN','DOWN_FAIL'] else 0)
+        if case not in ['normal','STUCK','STALL']:
+            print(case,'OK',flush=True)
+            continue
         assert '61 #1101 -> 1,17,' in bus
         assert '182 #1121 -> 2,18,' in bus and '182 #1141 -> 1,17,' in bus
         assert '182 #1161 -> 2,20,62,71,120,1,32460,36000,2600,OFF' in bus
@@ -139,7 +204,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '182 #1101 -> 2,16,' in bus
             for j in range(4):
                 motor=str(121+j)
-                steps=[f'BUS 60 {motor}.2=70', f'BUS 62 {motor}.1=60', f'BUS 79 {motor}.1=0', f'BUS 82 {motor}.2=0',
+                steps=[f'BUS 0 {131+j}.0=T',f'BUS 60 {motor}.2=70', f'BUS 62 {motor}.1=60', f'BUS 79 {motor}.1=0', f'BUS 82 {motor}.2=0',
                        f'BUS 140 {131+j}.0=GOHOME',f'BUS 161 {131+j}.0={2000+j*100}',f'BUS 180 {motor}.2={71 if j==3 else 70}']
                 assert all(x in bus for x in steps),steps
         else:

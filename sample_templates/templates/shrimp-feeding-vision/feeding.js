@@ -60,14 +60,29 @@
     }
     if(p.request&&p.rev>p.request.rev){
       const q=p.request;
+      // A delayed SET echo must not complete the STOP that replaced it.
+      if(q.preemptedSet&&!p.stopped)return;
       const applied=q.action==='SET'?matches(c,q.cfg):p.stopped===(q.action==='STOP');
       p.result=applied?'IO đã áp dụng':'IO trả về giá trị khác';
       p.request=null;
     }
   }
   const matches=(a,b)=>Object.keys(fields).every(k=>a[k]===b[k]);
+  function canIssue(p,action){
+    return p.ready&&(!p.request||action==='STOP'&&!p.stopped&&p.request.action==='SET');
+  }
+  function waitForIO(p,action,cfg,expired){
+    const pending={rev:p.rev,action,cfg,preemptedSet:action==='STOP'&&p.request?.action==='SET'};
+    p.request=pending;
+    setTimeout(()=>{
+      if(p.request!==pending)return;
+      p.request=null;
+      expired();
+    },12000);
+    return pending;
+  }
   function command(p,action,base,c){
-    if(!p.ready||p.request||base.rev!==p.rev||!matches(base.cfg,p.cfg)||p.stopped!==base.stopped)
+    if(!canIssue(p,action)||base.rev!==p.rev||!matches(base.cfg,p.cfg)||p.stopped!==base.stopped)
       throw Error('Trạng thái IO đã đổi. Mở lại ao để kiểm tra.');
     if(!actions.includes(action)||!Number.isInteger(p.id)||p.id<1||p.id>4)throw Error('Lệnh không hợp lệ.');
     const parts=['N63',p.id,'"'+action+'"',p.rev];
@@ -78,7 +93,7 @@
     }
     return parts.join(',');
   }
-  const api={keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,command,matches};
+  const api={keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

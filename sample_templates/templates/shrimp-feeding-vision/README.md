@@ -23,7 +23,8 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 
 - **Chỉnh cho ăn** đổi số giây, hai thanh trượt cường độ, giờ rải, chu kỳ, số lượt giữa hai lần đọc và **Độ sâu thả nhá**. Ô độ sâu hiện ngay dưới hai thanh trượt. Mức tối thiểu, tối đa, bước thay đổi và hành trình tối đa do IO cung cấp.
 - **Lịch sử đọc nhá** mở bảng từng ao. Bấm ảnh để phóng to. Bút chì ghi đè kết quả mới nhất, giữ bản gốc và lý do. Ghi đè không tự đảo một điều chỉnh IO đã thực hiện. Dùng **Chỉnh cho ăn** khi muốn đổi liều hiện tại.
-- **Tạm dừng** dừng hai động cơ của ao. Đặt 0 giây ngừng rải cho tới khi đặt lại thời lượng dương.
+- **Tạm dừng** gửi lệnh về 0 cho hai núm U267 và ngăn lượt tiếp theo. Vẫn có thể bấm khi đang chờ xác nhận chỉnh cấu hình. Đặt 0 giây ngừng rải cho tới khi đặt lại thời lượng dương.
+- Nếu sau 12 giây chưa nhận xác nhận, dashboard thông báo, đọc lại telemetry và bỏ khóa chờ của lệnh đó. Chỉ chỉnh được khi ao còn đủ dữ liệu hợp lệ. Dashboard giữ giá trị IO đã báo và không tự gửi lại lệnh.
 
 ## Độ sâu và đèn flash
 
@@ -54,6 +55,22 @@ Dòng 1 gồm phiên bản, giây rải, mức đẩy, mức đĩa, chu kỳ gi�
 - ROSA dùng rosa.page.command với đích ai-count. Macro shrimp-ai-result ghi lịch sử và hàng đợi trong một giao dịch. Sau khi ghi thành công, gui-nha lấy quyền gửi một lần bằng shrimp-claim rồi gọi rosa.iot.command. Trên Simulator, callback chạy đồng bộ, nên backend nha-0x thực hiện bước gửi sau callback giả. Không có dịch vụ ngoài mô phỏng được gọi.
 - ROSA kiểm tra đúng camera, phiên bản, lệnh flash và thời điểm ảnh từ khi sẵn sàng đến trước giây thứ 19 (chừa một giây trước khi hạ) và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. IO chỉ nhận một lần trong 90 giây kể từ lúc sẵn sàng, với phiên bản cấu hình chưa đổi. Vì không gửi mã yêu cầu xuống IO, cần tránh phát lại lệnh cũ ở cửa sổ mới.
 - Dư 0 tăng một bước sau lượt rải thành công, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Dashboard xác nhận thay đổi qua telemetry N92–95.
+
+## Kiểm tra ngoại vi trước khi chạy
+
+Theo HDSD U267 và U567, ví dụ ao 01. Các ao khác dùng địa chỉ trong bảng trên. Kiểm tra cơ khí, chiều quay và bộ ngắt độc lập tại tủ trước khi gửi `ARM`.
+
+| Bước | Điều kiện và lệnh |
+|---|---|
+| Cho phép chạy | Hai động cơ đã dừng. `O121.1` và `O121.2` đều báo `IDLE` ở mức 0–1. `I131` báo `STOPPED` và `O131` có hai số cùng bằng độ sâu đã hiệu chuẩn. Sau đó IO gửi `O131'T'` để bật EN theo sơ đồ driver mẫu. |
+| Rải | Đọc lại cả hai núm. Gửi mức đĩa `O121.2'70'`, chờ `IDLE` ở 69–71, lấy đà, kiểm tra lại rồi gửi `O121.1'60'`. Đếm thời gian khi núm đẩy ổn định ở 59–61. Kiểm tra hai mức đã chốt mỗi giây trong khi đẩy. |
+| Kết thúc | Gửi `O121.1'0'`, kiểm tra núm đẩy, chờ vét, gửi `O121.2'0'` và đọc lại hai kênh. Tạm dừng gửi ngay cả hai lệnh về 0 và chặn tiếp tục khi đang kiểm tra. |
+| Kéo nhá | Xác nhận trục đang dừng ở đích hạ đã đạt lần trước, gửi `O131'GOHOME'` một lần. Kiểm tra `STOPPED` và `0/0` trước khi chụp và trước khi hạ. HOME đang đóng có thể trả `STOPPED` cùng bộ đếm cũ. |
+| Hạ nhá | Ví dụ `O131'2777'` một lần. Đợi `STOPPED` và `2777/2777`. Đổi độ sâu lúc nhá đang chạy sẽ áp dụng ở chu trình kế. |
+
+**U267**. IO chờ tối đa 20 lần đọc cách nhau 0,2 giây cho mỗi lần chỉnh núm. Khi phát hiện kẹt, lỗi ADC hoặc không đạt mức, IO yêu cầu hai núm về 0 và khóa ao. `IDLE` chỉ xác nhận núm đứng yên. Số cuối là dòng cảm biến 4–20 mA. Khi mất liên lạc hoặc núm kẹt, động cơ có thể vẫn chạy. Dùng bộ ngắt độc lập, kiểm tra hai núm và động cơ trước khi cấp điện lại.
+
+**U567**. Dùng STEP1, DES1 và HOME1 thường hở nối I4 xuống GND. Xác nhận mức EN và chiều lùi về HOME, `MODE=0`, `CLOSED_CIRCLE=0`, `ANTI_TENSION=0`. Kiểm tra hành trình phù hợp thời gian chờ kéo và hạ của mẫu. Lỗi hành trình dẫn đến `O131'STOP'` và khóa ao. STOP có thể gán bộ đếm bằng đích cũ. Phải lấy lại HOME dưới giám sát, kiểm tra vị trí hạ và khởi động lại có kiểm soát trước khi ARM. Không dùng `F` để dừng xung hoặc HOME2 để lấy mốc.
 
 ## Kiểm thử mã nguồn
 

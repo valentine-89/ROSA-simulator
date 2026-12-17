@@ -161,21 +161,35 @@ async function issue(action){
     throw Error('Chỉ dùng thiết bị thử trong khung xem của Simulator.');
   const target='https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
   const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
-  p.request={rev:p.rev,action,cfg:draft?.cfg,at:Date.now()};
-  render();
+  if(L.command(p,action,base,draft?.cfg)!==cmd)throw Error('Kiểm tra lại lệnh.');
+  const pending=L.waitForIO(p,action,draft?.cfg,()=>{
+    report(p,'Chưa nhận xác nhận từ IO · Kiểm tra lại');
+    render();
+    void snapshot(p.io);
+  });
+  close();render();
+  message(cfg.names[p.id-1]+' · Chờ IO xác nhận');
+  // Leave the other ponds and the pause button available while HTTP is in flight.
+  void dispatch(p,pending,target,resolved);
+}
+function report(p,text){
+  note(p,text);message(cfg.names[p.id-1]+' · '+text);
+}
+async function dispatch(p,pending,target,resolved){
+  const {action}=pending;
   try{
     const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({cmd:resolved}),signal:AbortSignal.timeout(7000)});
     const text=await r.text();
+    if(p.request!==pending)return;
     let ack;try{ack=JSON.parse(text);}catch{}
     if(!r.ok||ack?.error||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(text)){
-      p.request=null;render();throw Error('IO từ chối lệnh.');
+      p.request=null;render();report(p,'IO từ chối lệnh.');return;
     }
     note(p,'Gửi '+({STOP:'tạm dừng',RESUME:'tiếp tục',SET:'cấu hình'})[action]);
-    close();if(p.request)message('Đã gửi · Chờ IO xác nhận');
-  }catch(e){
-    if(!p.request)throw e;
-    close();message('Chưa rõ kết quả · Kiểm tra lại IO');
+  }catch{
+    if(p.request!==pending)return;
+    report(p,'Chưa rõ kết quả · Kiểm tra lại IO');
   }
   await snapshot(p.io);
 }
@@ -209,7 +223,7 @@ function card(p) {
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
       '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+'Kênh '+p.id+'</span>'+
-      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!p.ready||p.request||!c.seconds&&!p.stopped?'disabled':''))+'</div>'+
+      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!L.canIssue(p,p.stopped?'RESUME':'STOP')||!c.seconds&&!p.stopped&&!p.request?'disabled':''))+'</div>'+
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
     '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div></div>'+
@@ -260,7 +274,7 @@ function modal(view,id=focusId,recordId=null){
   footer('');
   if(view==='readings')panel.innerHTML=trayLog(p);
   if(view==='config'||view==='quick'){
-    if(!p.ready||p.request)throw Error('Chưa nhận đủ dữ liệu IO.');
+    if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
     if(!draft)base={rev:p.rev,cfg:{...c},stopped:p.stopped};
   }
   if(view==='config'){
