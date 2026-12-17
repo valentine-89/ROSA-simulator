@@ -455,6 +455,89 @@ async function handle(a,v,id){
   }
   modal(a,id);
 }
+function cameraSettings(staged=[]){
+  const C=L.cameras,db=C.client(cfg),dialog=$('drawer'),panel=$('panel');
+  const inputs=[],toggles=[],names=state.ponds.map(p=>cfg.names[p.id-1]||'Ao 0'+p.id);
+  const list=document.createElement('div');
+  list.className='camera-list';
+  panel.replaceChildren(list);
+  $('heading').textContent='Cài đặt camera';
+  dialog.classList.remove('reading-history');
+  $('error').hidden=true;
+  for(let i=0;i<4;i++){
+    const id=C.cameraId(i),box=document.createElement('div'),key=C.keyField(i);
+    const active=document.createElement('input');
+    active.type='checkbox';active.setAttribute('aria-label',id+' hoạt động');
+    key.value=staged.find(e=>e.camera===id)?.key||'';
+    box.className='camera-slot';
+    box.innerHTML='<div class="line"><strong>'+esc(names[i])+' <small>'+id+'</small></strong>'+
+      '<label>Hoạt động</label></div><label class="camera-key"><span>API key</span></label>';
+    box.querySelector('.line label').prepend(active);
+    box.lastChild.append(key);list.append(box);
+    inputs.push(key);toggles.push(active);
+  }
+  footer('<button type="button" id="save-camera" class="primary">Lưu camera</button>');
+  $('actions').hidden=false;
+  const save=$('save-camera');
+  const visible=()=>dialog.open&&list.isConnected;
+  let rows=[],working=false,merging=false;
+  function lock(next){
+    working=next;
+    for(const control of [...inputs,...toggles])control.disabled=working||!rows.length;
+    save.disabled=working;
+  }
+  function failed(err){
+    if(!visible())return;
+    merging=!!err.missing;
+    save.textContent=merging?'Gộp database mẫu':rows.length?'Lưu camera':'Thử lại';
+    $('error').textContent=err.message;$('error').hidden=false;
+  }
+  async function load(){
+    rows=await db.read();
+    if(!visible())return;
+    C.show(inputs,rows);
+    rows.forEach((r,i)=>{toggles[i].checked=!!Number(r.enabled);});
+    merging=false;save.textContent='Lưu camera';
+    if(staged.length){
+      const initial=staged;
+      staged=[];
+      if(initial.some(edit=>rows.some(r=>r.camera_id===edit.camera&&Number(r.has_key)))){
+        throw Error('Camera đã có khóa. Chọn Lưu camera để đổi.');
+      }
+      await persist();
+    }
+  }
+  async function persist(){
+    const edits=C.edits(inputs,rows,toggles,names);
+    if(!edits.length)throw Error('Chưa có thay đổi.');
+    rows=await db.save(rows,edits);
+    if(!visible())return;
+    inputs.forEach(el=>{el.value='';});
+    close();message('Đã lưu camera');
+  }
+  async function run(fn){
+    if(working)return;
+    lock(true);$('error').hidden=true;
+    try{await fn();}
+    catch(error){failed(error);}
+    finally{lock(false);}
+  }
+  save.onclick=()=>run(async()=>{
+    if(merging){
+      if(!confirm('Gộp database mẫu cho tôm ăn vào '+cfg.sessionId.split('@')[0]+'?'))return failed(Object.assign(Error('Chưa có dữ liệu cài đặt camera.'),{missing:true}));
+      await db.merge();
+      void refreshHistory();
+    }
+    if(!rows.length)return load();
+    await persist();
+  });
+  dialog.addEventListener('close',()=>{
+    inputs.forEach(el=>{el.value='';});staged=[];
+    if(list.isConnected){panel.replaceChildren();footer('');}
+  },{once:true});
+  dialog.showModal();
+  void run(load);
+}
 function initThemePicker(){
   const toggle=$('theme-picker-toggle'),menu=$('theme-picker-menu');
   const options=Array.from(menu.querySelectorAll('[data-theme-option]'));
@@ -499,6 +582,14 @@ function init(){
   $('close').innerHTML=icon('close');
   $('history').innerHTML=icon('list')+'<span>Nhật ký</span>';
   $('history').onclick=()=>modal('all');
+  const actions=document.createElement('div');
+  actions.className='mast-actions';
+  const cameras=document.createElement('button');
+  cameras.type='button';cameras.id='cameras';cameras.title='Cài đặt camera';
+  cameras.innerHTML=icon('camera')+'<span>Camera</span>';
+  cameras.onclick=()=>cameraSettings();
+  $('history').before(actions);
+  actions.append(cameras,$('history'));
   $('close').onclick=close;
   const viewer=$('photo-viewer');
   $('close-photo').innerHTML=icon('close');
@@ -521,6 +612,8 @@ function init(){
     throw Error('Mở mẫu bằng ROSA hoặc khung Xem thử của ROSA Simulator.');
 
   render();
+  const edits=L.cameras.takeKeys(cfg);
+  if(edits.length)cameraSettings(edits);
   for(const io of sources){
     const session=sessions[io];
     if(!session)continue;

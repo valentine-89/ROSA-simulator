@@ -8,57 +8,91 @@
   <style>
     body{font:14px/1.4 system-ui,sans-serif;margin:14px}
     form,.pair,.row{display:grid;gap:12px} .pair{grid-template-columns:1fr 1fr}
-    .row{grid-template-columns:65px 1fr 1fr;align-items:center;gap:8px}
-    input{font:inherit;border-radius:7px;padding:8px;box-sizing:border-box;width:100%;color:inherit;background:transparent;border:1px solid #8197a8}
+    .row{grid-template-columns:56px minmax(84px,1fr) minmax(140px,1.4fr);align-items:center;gap:8px}
+    input{font:inherit;border-radius:8px;padding:9px;box-sizing:border-box;width:100%;min-width:0;color:inherit;background:transparent;border:1px solid #8197a8}
     label{min-width:0}label input{margin-top:4px}
-    input[type=checkbox]{width:auto;accent-color:#0977ca}h3{font-size:14px;margin:6px 0 0}
-    @media(max-width:450px){.pair{grid-template-columns:1fr}}
+    input[type=checkbox]{width:auto;accent-color:#0977ca}
+    .slot{display:flex;align-items:center;gap:4px}
+    .credential{display:flex;align-items:center;border:1px solid #8197a8;border-radius:8px;min-width:0;padding-left:8px}
+    .credential span{font-size:11px;font-weight:650;opacity:.8}
+    .credential input{border:none;margin:0;font-size:13px}
+    #info{font-size:13px;color:inherit;margin:0}#info:empty{display:none}
+    @media(max-width:520px){.row{grid-template-columns:52px minmax(0,1fr)}.credential{grid-column:2}.row b:nth-child(3){display:none}.row b:nth-child(2)::after{content:" · Khóa API camera"}#rows .row{gap:4px 8px}}
   </style>
 </head>
 <body>
 <form id="editor" autocomplete="off" onsubmit="return false">
   <div class="pair"><label>Tên trại<input id="title" maxlength="50" required></label>
     <label>Người thao tác<input id="operator" maxlength="50" required></label></div>
-  <div class="row"><b>Bật</b><b>Tên ao</b><b>Mã camera</b></div>
+  <div class="row"><b>Bật</b><b>Tên ao</b><b>Khóa API camera</b></div>
   <div id="rows" style="display:grid;gap:10px"></div>
+<div role="status" id="info"></div>
 </form>
 <script src="/sample_dashboards/setup_bridge.js"></script>
+<script src="/sample_dashboards/shrimp-feeding-vision/feeding.js?v=9"></script>
 <script>
 const el=id=>document.getElementById(id),get=id=>el(id).value.trim();
-let config;
-DashboardSetupBridge.start({
-  onInit({config:initial,context}){
-    config=initial;
+const C=ShrimpFeeding.cameras,bridge=DashboardSetupBridge;
+let config,client,ready,rows=[],inputs=[],saving=false,initId='';
+bridge.start({
+  onInit({config:initial,context,mode}){
+    const token=JSON.stringify([initial,mode,context.sessionId,context.syncId]);
+    if(token===initId)return;
+    initId=token;
+    config={...initial};
     if(!config.sessionId||config.sessionId.includes('<<'))config.sessionId=context.sessionId;
     if(!config.syncId||config.syncId.includes('<<'))config.syncId=context.syncId;
+    client=C.client(config);inputs=[];rows=[];el('info').textContent='';
     el('title').value=config.title;el('operator').value=config.operator;
     el('rows').replaceChildren();
     config.names.forEach((name,i)=>{
       const row=document.createElement('div'),slot='0'+(i+1);
       row.className='row';
-      row.innerHTML='<label><input type="checkbox" id="on'+i+'"> '+slot+'</label>'+
+      row.innerHTML='<label class="slot"><input type="checkbox" id="on'+i+'"> '+slot+'</label>'+
         '<input aria-label="Tên ao '+slot+'" id="name'+i+'" maxlength="35">'+
-        '<input aria-label="Camera '+slot+'" id="camera'+i+'" maxlength="48" readonly>';
+        '<label class="credential"><span>'+C.cameraId(i)+'</span></label>';
+      const key=C.keyField(i);inputs.push(key);row.lastChild.append(key);
       el('rows').append(row);
-      el('on'+i).checked=config.enabled[i];
-      el('name'+i).value=name;el('camera'+i).value=config.cameras[i];
+      el('on'+i).checked=config.enabled[i];el('name'+i).value=name;
     });
-  },
-  onCollect(){
-    const title=get('title'),operator=get('operator');
-    const names=[],cameras=[],enabled=[];
-    if(!title||!operator)throw Error('Nhập tên trại và người thao tác.');
-    for(let i=0;i<4;i++){
-      names.push(get('name'+i));cameras.push(get('camera'+i));enabled.push(el('on'+i).checked);
-      if(enabled[i]&&(!names[i]||!cameras[i]))throw Error('Nhập tên và mã camera cho ao đang bật.');
-    }
-    const visible=items=>items.filter((_,i)=>enabled[i]);
-    if(!enabled.some(Boolean))throw Error('Chọn ít nhất một ao.');
-    for(const items of [names,cameras])if(new Set(visible(items)).size!==visible(items).length)
-      throw Error('Tên ao và mã camera không được trùng.');
-    if([title,operator,...names,...cameras].some(s=>/[<>]/.test(s)))throw Error('Tên chứa ký tự không hợp lệ.');
-    return {...config,title,operator,names,cameras,enabled};
+    // A new template is collected before ROSA loads the selected sample database.
+    ready=mode==='create'?Promise.resolve():client.read().then(data=>{
+      if(token!==initId)return;
+      rows=data;C.show(inputs,rows);
+    }).catch(err=>{if(token===initId)el('info').textContent=err.missing?'Mở Camera trên dashboard để gộp dữ liệu mẫu.':err.message;});
   }
+});
+async function collect(){
+  const title=get('title'),operator=get('operator');
+  const names=[],cameras=[],enabled=[];
+  if(!title||!operator)throw Error('Nhập tên trại và người thao tác.');
+  for(let i=0;i<4;i++){
+    names.push(get('name'+i));cameras.push(C.cameraId(i));enabled.push(el('on'+i).checked);
+    if(enabled[i]&&!names[i])throw Error('Nhập tên ao đang bật.');
+  }
+  const visible=names.filter((_,i)=>enabled[i]);
+  if(!visible.length)throw Error('Chọn ít nhất một ao.');
+  if(new Set(visible).size!==visible.length)throw Error('Tên ao không được trùng.');
+  if([title,operator,...names].some(s=>/[<>]/.test(s)))throw Error('Tên chứa ký tự không hợp lệ.');
+  const next={title,operator,names,cameras,enabled,sessionId:config.sessionId,syncId:config.syncId};
+  const edits=C.edits(inputs,[],[],names);
+  if(edits.length){
+    await ready;
+    if(rows.length){
+      rows=await client.save(rows,edits);
+      for(const input of inputs)input.value='';
+      C.show(inputs,rows);
+    }else next.cameraSetup=C.stageKeys(next,edits);
+  }
+  return next;
+}
+// Bridge.onCollect is synchronous. Submit only after the camera write completes.
+window.addEventListener('message',async event=>{
+  if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='dashboardSetup:collect'||saving)return;
+  saving=true;
+  try{bridge.submit(await collect());}
+  catch(error){bridge.error(error.message);}
+  finally{saving=false;}
 });
 </script>
 </body>

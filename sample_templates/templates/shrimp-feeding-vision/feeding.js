@@ -93,7 +93,100 @@
     }
     return parts.join(',');
   }
-  const api={keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
+  const cameraId=i=>'CAM0'+(i+1);
+  function keyField(i){
+    const input=document.createElement('input');
+    input.name='api_key';input.type='password';input.autocomplete='new-password';input.spellcheck=false;
+    input.maxLength=512;input.dataset.camera=cameraId(i);
+    input.setAttribute('aria-label','Khóa API '+cameraId(i));
+    input.placeholder='Nhập khóa API';
+    return input;
+  }
+  function cameraEdits(inputs,rows=[],toggles=[],names=[]){
+    const edits=inputs.map(el=>({camera:el.dataset.camera,key:el.value.trim()})).filter(x=>x.key);
+    if(edits.some(x=>x.key.length>512||/[\x00-\x1f\x7f]/.test(x.key)))throw Error('Khóa camera không hợp lệ.');
+    if(new Set(edits.map(x=>x.key)).size!==edits.length)throw Error('Mỗi camera cần một khóa riêng.');
+    return inputs.flatMap((el,i)=>{
+      const key=el.value.trim(),enabled=toggles[i]?Number(toggles[i].checked):undefined;
+      if(!key&&(enabled===undefined||enabled===Number(rows[i]?.enabled??1)))return [];
+      return [{camera:el.dataset.camera,key,enabled,area:names[i]?.trim()||undefined}];
+    });
+  }
+  function cameraClient(cfg){
+    const {sessionId,syncId}=cfg;
+    const url='/api/'+encodeURIComponent(sessionId)+'/'+encodeURIComponent(syncId)+'/data';
+    async function call(body){
+      if(!sessionId||!syncId||sessionId.includes('<<')||syncId.includes('<<'))throw Error('Chọn thiết bị và SyncID của ao.');
+      let res,data;
+      try{
+        res=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+        data=await res.json();
+      }catch{throw Error('Chưa nhận được phản hồi. Mở lại Camera để kiểm tra.');}
+      if(!res.ok){
+        if(/macro ["']?shrimp-camera[s-].*not found|no such table: system_macros|database not found/i.test(String(data?.error||data?.message||''))){
+          const err=Error('Chưa có dữ liệu cài đặt camera.');err.missing=true;throw err;
+        }
+        if(res.status===402)throw Error('Kiểm tra số dư SyncID.');
+        if(res.status===429)throw Error('Quá nhiều yêu cầu. Thử lại sau.');
+        throw Error('Không truy cập được cài đặt camera. Kiểm tra thiết bị và SyncID.');
+      }
+      const rows=Array.isArray(data)?data:data?.rows||data?.c2;
+      if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>r.camera_id!==cameraId(i)||!(Number(r.revision)>0))){
+        throw Error('Không đủ CAM01–CAM04. Kiểm tra database và SyncID của ao.');
+      }
+      return rows;
+    }
+    async function save(rows,edits){
+      if(!edits.length)return rows;
+      const changes=edits.map(x=>{
+        const state=rows.find(r=>r.camera_id===x.camera);
+        if(!state)throw Error('Không tìm thấy camera của ao.');
+        return {...x,revision:Number(state.revision)};
+      });
+      const result=await call({macro:'shrimp-camera-save',updates:JSON.stringify(changes)});
+      if(Number(result[0].saved)!==changes.length)throw Error('Khóa đã dùng hoặc camera vừa thay đổi. Mở lại và kiểm tra.');
+      return result;
+    }
+    async function merge(){
+      const sim=sessionId.endsWith('@simulate');
+      const res=await fetch('/api/sample-dashboards/database',{method:'POST',redirect:'error',
+        headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
+        body:JSON.stringify({sessionId,syncId,mode:'merge',templateId:sim?'shrimp-feeding-vision':'monitoring-aquaculture-ponds',
+          locale:sim?'vi':'shrimp-feeding-vi'})});
+      if(!res.ok||!(await res.json()).ok)throw Error('Không gộp được database mẫu. Kiểm tra thiết bị và SyncID.');
+    }
+    return {read:()=>call({macro:'shrimp-cameras'}),save,merge};
+  }
+  function showCameraStatus(inputs,rows){
+    inputs.forEach((el,i)=>{
+      const row=rows[i];
+      el.placeholder=!Number(row.enabled)?'Đã tắt':Number(row.has_key)?'Đã cài · nhập để đổi':'Chưa có khóa';
+    });
+  }
+  // ROSA installs the selected database after collecting the setup form. Only
+  // a nonce goes into the config. Keep keys in RAM until that dashboard opens.
+  const handoff=Symbol.for('rosa.shrimp.setup');
+  function stageKeys(cfg,edits){
+    const host=window.parent,nonce=crypto.randomUUID();
+    // Both the map and its expiry callback must outlive the setup iframe.
+    if(!host[handoff])Object.defineProperty(host,handoff,{value:new host.Map()});
+    const pending=host[handoff];
+    pending.set(nonce,{sessionId:cfg.sessionId,syncId:cfg.syncId,edits,until:Date.now()+90000});
+    host.setTimeout(pending.delete.bind(pending),90000,nonce);
+    return nonce;
+  }
+  function takeKeys(cfg){
+    if(!cfg.cameraSetup)return [];
+    let pending;
+    try{pending=window.parent[handoff];}catch{return [];}
+    const data=pending?.get(cfg.cameraSetup);
+    if(!data||data.sessionId!==cfg.sessionId||data.syncId!==cfg.syncId)return [];
+    pending.delete(cfg.cameraSetup);
+    return data.until>Date.now()?data.edits:[];
+  }
+  const cameras={cameraId,keyField,edits:cameraEdits,client:cameraClient,show:showCameraStatus,stageKeys,takeKeys};
+  const api={cameras,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

@@ -57,6 +57,14 @@ test('pause can preempt SET, even if the original timeout or acknowledgement arr
   t.mock.timers.tick(1000);
   assert.equal(p.request,null);assert.equal(p.result,'IO đã áp dụng');
 });
+test('camera edits skip empty fields and preserve a stored key on disable',()=>{
+  const inputs=['  demo-one  ','',''].map((value,i)=>({value,dataset:{camera:f.cameras.cameraId(i)}}));
+  const edits=f.cameras.edits(inputs,[{enabled:1},{enabled:1},{enabled:0}],
+    [{checked:true},{checked:false},{checked:false}],['A','B','C']);
+  assert.deepEqual(edits,[{camera:'CAM01',key:'demo-one',enabled:1,area:'A'},{camera:'CAM02',key:'',enabled:0,area:'B'}]);
+  inputs[2].value='demo-one';
+  assert.throws(()=>f.cameras.edits(inputs),/khóa riêng/);
+});
 test('a SET requires newer matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);

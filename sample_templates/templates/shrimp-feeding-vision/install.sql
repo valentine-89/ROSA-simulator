@@ -67,6 +67,38 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
       AND EXISTS(SELECT 1 FROM shrimp_trays WHERE id=shrimp_sessions.tray AND sync_id=:sync_id AND device=:ioid);
     UPDATE shrimp_trays SET status=''lost'' WHERE id=CAST(:tray AS INTEGER) AND sync_id=:sync_id AND device=:ioid
       AND :capture='''' AND status=''waiting''',1);
+INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-camera-save','','
+    UPDATE system_ai_cameras AS target
+    SET api_key=coalesce(nullif(trim(json_extract(item.value,''$.key'')),''''),api_key),
+        enabled=coalesce(json_extract(item.value,''$.enabled''),enabled),
+        area_name=coalesce(nullif(trim(json_extract(item.value,''$.area'')),''''),area_name),
+        revision=revision+(api_key<>coalesce(nullif(trim(json_extract(item.value,''$.key'')),''''),api_key)
+          OR enabled<>coalesce(json_extract(item.value,''$.enabled''),enabled))
+    FROM json_each(:updates) AS item
+    WHERE target.camera_id=json_extract(item.value,''$.camera'')
+      AND target.sync_id=:sync_id AND target.callback_macro=''shrimp-ai-result''
+      AND json_type(:updates)=''array'' AND json_array_length(:updates) BETWEEN 1 AND 4
+      AND json_array_length(:updates)=(SELECT count(DISTINCT c.camera_id)
+        FROM json_each(:updates) AS u JOIN system_ai_cameras AS c ON c.camera_id=json_extract(u.value,''$.camera'')
+        WHERE c.sync_id=:sync_id AND c.callback_macro=''shrimp-ai-result''
+          AND c.camera_id IN (''CAM01'',''CAM02'',''CAM03'',''CAM04'')
+          AND json_type(u.value,''$.revision'')=''integer'' AND c.revision=json_extract(u.value,''$.revision'')
+          AND (json_type(u.value,''$.enabled'') IS NULL OR json_extract(u.value,''$.enabled'') IN (0,1))
+          AND (json_type(u.value,''$.area'') IS NULL OR length(trim(json_extract(u.value,''$.area''))) BETWEEN 1 AND 120)
+          AND json_type(u.value,''$.key'')=''text'' AND length(trim(json_extract(u.value,''$.key'')))<=512
+          AND (length(trim(json_extract(u.value,''$.key'')))>0 OR json_type(u.value,''$.enabled'')=''integer'')
+          AND instr(json_extract(u.value,''$.key''),char(0))=0 AND instr(json_extract(u.value,''$.key''),char(10))=0
+          AND instr(json_extract(u.value,''$.key''),char(13))=0
+          AND NOT EXISTS(SELECT 1 FROM system_ai_cameras other
+            WHERE other.api_key<>'''' AND other.api_key=trim(json_extract(u.value,''$.key'')) AND other.camera_id<>c.camera_id))
+      AND json_array_length(:updates)=(SELECT count(DISTINCT nullif(trim(json_extract(value,''$.key'')),''''))
+        +sum(trim(json_extract(value,''$.key''))='''') FROM json_each(:updates));
+    SELECT changes() saved,status.* FROM (SELECT camera_id,area_name,revision,enabled,CASE WHEN api_key<>'''' THEN 1 ELSE 0 END AS has_key
+    FROM system_ai_cameras WHERE sync_id=:sync_id AND callback_macro=''shrimp-ai-result''
+      AND camera_id IN (''CAM01'',''CAM02'',''CAM03'',''CAM04'') ORDER BY camera_id) status ORDER BY camera_id',1);
+INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-cameras','','SELECT camera_id,area_name,revision,enabled,CASE WHEN api_key<>'''' THEN 1 ELSE 0 END AS has_key
+    FROM system_ai_cameras WHERE sync_id=:sync_id AND callback_macro=''shrimp-ai-result''
+      AND camera_id IN (''CAM01'',''CAM02'',''CAM03'',''CAM04'') ORDER BY camera_id',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-claim','','
     UPDATE shrimp_sessions SET sent=1 WHERE request=:capture AND sent=0 AND expires>unixepoch()
       AND tray IN (SELECT t.id FROM shrimp_trays t JOIN system_ai_cameras c ON c.camera_id=t.camera AND c.sync_id=t.sync_id

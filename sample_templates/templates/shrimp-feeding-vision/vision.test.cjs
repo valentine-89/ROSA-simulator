@@ -45,6 +45,34 @@ function create(t){
   }
   return {db,macro,open};
 }
+test('camera keys stay in SQLite, support rotation and guard the entire batch',t=>{
+  const {db,macro}=create(t);
+  const status=()=>macro('shrimp-cameras',{}),write=(...updates)=>macro('shrimp-camera-save',{updates:JSON.stringify(updates)});
+  const edit=(camera,key,revision=1)=>({camera,key,revision});
+  assert.deepEqual(status().map(x=>x.has_key),[0,0,0,0]);
+  const initial=write(edit('CAM01','  demo-a '),edit('CAM03','demo-c'));
+  assert.equal(initial[0].saved,2);
+  assert.deepEqual(initial.map(x=>x.has_key),[1,0,1,0]);
+  assert.deepEqual(initial.map(x=>x.revision),[2,1,2,1]);
+  assert.ok(!JSON.stringify([initial,status()]).includes('demo-'));
+  const valid=edit('CAM02','demo-b');
+  for(const bad of [edit('CAM01','new'),edit('CAM09','missing'),edit('CAM04',' '),edit('CAM04','demo-b'),
+    edit('CAM02','dup'),edit('CAM04','demo-a'),edit('CAM04','x'.repeat(513))]){
+    assert.equal(write(valid,bad)[0].saved,0);
+    assert.equal(status()[1].has_key,0);
+  }
+  assert.equal(write(edit('CAM01','demo-a',2))[0].revision,2);
+  assert.equal(write(edit('CAM01','new-a',2))[0].revision,3);
+  const off=write({...edit('CAM03','',2),enabled:0,area:'Ao miền Tây'});
+  assert.equal(off[2].saved,1);assert.equal(off[2].enabled,0);assert.equal(off[2].revision,3);
+  assert.equal(off[2].area_name,'Ao miền Tây');assert.equal(off[2].has_key,1);
+  assert.equal(write({...edit('CAM03','',3),enabled:1})[2].revision,4);
+  assert.equal(write({...edit('CAM02',''),enabled:7})[1].saved,0);
+  db.prepare("UPDATE system_ai_cameras SET sync_id='elsewhere' WHERE camera_id='CAM04'").run();
+  assert.equal(write(valid,edit('CAM04','demo-d'))[0].saved,0);
+  assert.deepEqual(status().map(x=>x.camera_id),['CAM01','CAM02','CAM03']);
+  assert.deepEqual(db.prepare('SELECT api_key FROM system_ai_cameras ORDER BY camera_id').all().map(x=>x.api_key),['new-a','','demo-c','']);
+});
 test('four callbacks on the same IO save first, then emit one compact copy per pond',async t=>{
   const {db,macro,open}=create(t),all=[1,2,3,4].map(open);
   const {source}=JSON.parse(db.prepare("SELECT definition FROM system_backends WHERE name='gui-nha'").get().definition);
@@ -76,7 +104,7 @@ test('manual review, new camera revision and expiry invalidate a pending copy wi
     macro('shrimp-ai-result',callback);
     if(pond===1)assert.equal(macro('shrimp-correct',{pond,tray,camera:'CAM01',device:'IO123abcd',
       patch:'{"leftover_level":2}',expected:0,operator:'test',reason:'test'})[0].saved,1);
-    if(pond===2)db.exec("UPDATE system_ai_cameras SET revision=revision+1 WHERE camera_id='CAM02'");
+    if(pond===2)assert.equal(macro('shrimp-camera-save',{updates:JSON.stringify([{camera:'CAM02',revision:1,key:'different'}])})[1].revision,2);
     if(pond===3)db.prepare('UPDATE shrimp_sessions SET expires=unixepoch()-1 WHERE tray=?').run(tray);
     assert.deepEqual(macro('shrimp-claim',{capture:callback.request_id}),[]);
   }
