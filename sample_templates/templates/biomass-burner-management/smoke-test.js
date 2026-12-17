@@ -117,8 +117,8 @@ try {
   const n20 = deviceTemplate.io_programs.flatMap((group) => group.io_n_list || []).find((program) => String(program.n_id) === '20');
   if (!n20 || /(?:^|,)#10[23](?:,|$)/.test(n20.n_content) || /,""/.test(n20.n_content) || !n20.n_content.includes('#894,#1003,#1005')) throw new Error('N20 is not using the dense compact-v2 telemetry contract');
   if (/primary_fan_pct|secondary_fan_pct/.test(runtimeSource)) throw new Error('Fan telemetry semantic mapping remains');
-  if (!runtimeSource.includes('https://rosa.technology') || !dashboardSource.includes('"publicBaseUrl":"https://rosa.technology"')) {
-    throw new Error('Production refuel base URL is missing');
+  if (runtimeSource.includes('https://rosa.technology') || !runtimeSource.includes('new URL(document.baseURI).origin')) {
+    throw new Error('Simulator fuel links must use the local origin');
   }
   for (const token of ['sessionStorage', 'window.close()', 'client_request_id', 'pendingKey',
     'biomass-refuel-check', '/api/iot-cmd/', 'gatewayText', 'JSON.parse(gatewayAck).result']) {
@@ -150,7 +150,7 @@ try {
   if (!qrSource.includes('global.BiomassQr') || /(?:fetch|src\s*=)\s*\(?["']https?:\/\//.test(qrSource)) throw new Error('Local QR runtime is invalid');
 
   const pages = db.prepare('SELECT page_id, require_email, meta, html FROM system_pages ORDER BY page_id').all();
-  if (pages.length !== 3
+  if (pages.length !== 4 || !pages.some(row=>row.page_id==="nap-nhien-lieu")
       || pages.find((row) => row.page_id === 'biomass-fleet-admin')?.require_email !== 1
       || pages.find((row) => row.page_id === 'biomass-fleet-view')?.require_email !== 1) {
     throw new Error('System page policy is invalid');
@@ -169,8 +169,8 @@ try {
     throw new Error('Standard batch source schema is invalid');
   }
   if (!dashboardSource.includes('"activeStaleMinutes":15') || !dashboardSource.includes('"idleStaleMinutes":15')) throw new Error('Device stale thresholds are invalid');
-  if (!dashboardSource.includes('dashboard-runtime.js?v=2026.09.09.1')
-      || !dashboardSource.includes('dashboard.css?v=2026.09.09.1')) throw new Error('Dashboard asset cache version is stale');
+  if (!dashboardSource.includes('dashboard-runtime.js?v=2026.12.17.1')
+      || !dashboardSource.includes('dashboard.css?v=2026.12.17.1')) throw new Error('Dashboard asset cache version is stale');
   const refuelPage = pages.find((row) => /^[0-9a-f]{32}$/.test(row.page_id));
   const parsedRefuelMeta = JSON.parse(refuelPage.meta);
   if (parsedRefuelMeta.hideLink !== true) throw new Error('Refuel page does not enable the standard ROSA hidden-link flow');
@@ -220,6 +220,21 @@ try {
   const batch1 = createBatch(1, 'one');
   createBatch(100, 'hundred');
   createBatch(500, 'five-hundred');
+  const cursor = {search:'',status:'all',before_at:9999999999999,after_code:'000000'};
+  const selected = new Set();
+  let lastPage;
+  do {
+    lastPage = runMacro('biomass-fuel-label-page',cursor);
+    if (!lastPage.length || lastPage.length > 50) throw Error('Invalid fuel page size');
+    for (const row of lastPage) {
+      if (selected.has(row.code) || !row.qr_token || !row.qr_binding || 'voucher' in row) throw Error('Unexpected label row');
+      selected.add(row.code);
+    }
+    cursor.before_at = lastPage.at(-1).created_at;
+    cursor.after_code = lastPage.at(-1).code;
+  } while (lastPage[0].has_more);
+  if (selected.size!==601 || lastPage.length!==1) throw Error('Incomplete fuel label pagination');
+
   const allCodes = db.prepare('SELECT code FROM biomass_fuel_lots').all().map((row) => row.code);
   if (new Set(allCodes).size !== 601 || allCodes.some((code) => !/^[A-Z0-9]{6}$/.test(code))) {
     throw new Error('Generated fuel-lot codes are not globally unique six-character codes');
@@ -242,6 +257,25 @@ try {
   const revisionBeforeCreate = db.prepare('SELECT revision FROM system_iot_batch_sources WHERE source_id=?').get('biomass-fleet').revision;
   const newBurner = runMacro('biomass-fleet-create', { ...context, burner_id: 'IO2729TEST', device_key: 'test-api-key', name: 'Lò test', location: '', latitude: '', longitude: '' })[0];
   if (!/^[0-9a-f]{32}$/.test(newBurner.refuel_page_id) || newBurner.refuel_page_id === refuelPage.page_id) throw new Error('New burner random refuel page id failed');
+  const simLabels = runMacro('biomass-fuel-label-page',{search:'',status:'unused',before_at:9999999999999,after_code:'000000'});
+  const ticket = r=>({token:r.qr_token,binding:r.qr_binding});
+  const demo = {...ticket(simLabels[0]),unit:'001234'};
+  if (runMacro('biomass-sim-inspect',ticket(simLabels[0]))[0]?.status!=='ready') throw Error('Cannot open simulated label');
+  if (runMacro('biomass-sim-redeem',{...demo,binding:'f'.repeat(64)}).length) throw Error('Accepted a bad label');
+  const sale = runMacro('biomass-sim-redeem',demo)[0];
+  const receipt = runMacro('biomass-fuel-receipt',{lot_code:simLabels[0].code})[0];
+  if (!sale.voucher?.startsWith('DEMO-') || receipt.voucher!==sale.voucher ||
+      runMacro('biomass-sim-redeem',demo)[0].voucher!==sale.voucher) throw Error('Simulated offline receipt mismatch');
+  const other = runMacro('biomass-sim-redeem',{...demo,unit:'009999'})[0];
+  if (other.status!=='ALREADY_USED' || other.voucher) throw Error('Simulated receipt disclosed to wrong stove');
+  const offline = runMacro('biomass-offline-sales',{unit:demo.unit,offset:0})[0];
+  if (offline.minutes!==300 || offline.purchases!==1) throw Error('Duplicate simulated offline credit');
+  const online = {...ticket(simLabels[1]),unit:'IO2729MB1'};
+  const balance = ()=>db.prepare('SELECT purchased_minutes FROM biomass_device_meter WHERE ioid=?').get(online.unit).purchased_minutes;
+  const prior = balance();
+  for (let i=0;i<2;i++) {
+    if (runMacro('biomass-sim-redeem',online)[0].status!=='credited' || balance()!==prior+300) throw Error('Simulated online credit mismatch');
+  }
   const createdPage = db.prepare('SELECT meta FROM system_pages WHERE page_id = ?').get(newBurner.refuel_page_id);
   if (!createdPage || JSON.parse(createdPage.meta).publicApi.context.burner_id !== 'IO2729TEST'
       || JSON.parse(createdPage.meta).publicApi.commandTarget.ioid !== 'IO2729TEST') throw new Error('New burner page context failed');

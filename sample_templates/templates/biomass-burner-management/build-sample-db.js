@@ -343,6 +343,7 @@ db.prepare(`INSERT INTO system_cmds(cmd_id,command_template,require_email,requir
    lot_code:{type:'string',required:true,pattern:'^[A-Z0-9]{6}$'},
    minutes:{type:'integer',required:true,min:1,max:1000000}
  }));
+require('./sim-labels.cjs').install(db);
 db.pragma('wal_checkpoint(TRUNCATE)');
 db.close();
 console.log(output);

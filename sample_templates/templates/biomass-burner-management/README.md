@@ -30,9 +30,16 @@ Payload thiết bị qua gateway chuẩn:
 
 Không tạo `biomass-report` hoặc bất kỳ action riêng nào.
 
+## Tem nhiên liệu trong Simulator
+
+- Vào **Nhiên liệu → Danh sách lô → Tạo lô**. Mỗi trang tải tối đa 50 tem. Ô chọn ở tiêu đề chỉ áp dụng cho trang đang xem. Chuyển trang để chọn thêm, rồi dùng **In QR đã chọn**. Mỗi trang A4 chứa tối đa 12 tem.
+- **Mở nạp** mở cùng đường dẫn cục bộ với QR. Nhập mã lò 6 chữ số để nhận mã mẫu bắt đầu bằng `DEMO-`, hoặc nhập mã IO đã đăng ký để cộng phút thử. Nhấn **Làm mới** rồi chọn **Xem mã** để đọc lại biên nhận offline.
+- Mã mẫu không nạp được vào lò thật. Simulator không gọi ví, máy bán hàng hoặc dịch vụ cấp mã thật. Với địa chỉ localhost, hãy mở liên kết ngay trên máy đang chạy Simulator.
+- Dữ liệu tem nằm trong SQLite của phiên mô phỏng. Lệnh `node smoke-test.js` kiểm tra 601 tem, phân trang, trạng thái đã dùng và thao tác nạp lại trên bản sao tạm.
+
 ## Trang IoT nạp nhiên liệu
 
-- Mỗi lò có page ID ngẫu nhiên 32 ký tự hex trong database fleet và URL công khai `https://rosa.technology/iot-page/IO2729MB1/<page-id>`; không tạo page ID từ IOID. Page bật cờ chuẩn `meta.hideLink=true` để chuyển sang `/iot-page` sau khi mở.
+- Mỗi lò có page ID ngẫu nhiên 32 ký tự hex trong database fleet và URL công khai `http://localhost:4177/iot-page/IO2729MB1/<page-id>`; không tạo page ID từ IOID. Page bật cờ chuẩn `meta.hideLink=true` để chuyển sang `/iot-page` sau khi mở.
 - Trang chỉ gọi macro allowlist và command page-bound chuẩn. Context `burner_id`, `commandTarget` và source `biomass-fleet` nằm trong `system_pages.meta`; browser không được chọn IOID hoặc API key.
 - Mỗi page chỉ điều khiển một lò. `/api/iot-cmd` đọc API key từ dòng `system_iot_batch_devices` của chính fleet database và chỉ gửi khi key đó khớp registry ROSA; dashboard khác có key đúng không cấp quyền cho dashboard đang lưu key sai.
 - Public body tối đa 1 KB, rate limit 20 request/phút theo IP + IOID/page/macro.

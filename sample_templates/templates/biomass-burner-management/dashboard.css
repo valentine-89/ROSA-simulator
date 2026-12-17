@@ -1180,3 +1180,37 @@ body { padding: 10px; }
   .bb-credit-strip .bb-btn { min-height: 42px; }
   #bb-credit-edit { grid-column: 1 / -1; }
 }
+
+.bb-lot-panel { grid-template-columns: minmax(0, 1fr); }
+.bb-lot-panel .bb-table-scroll { max-height: min(64vh, 640px); }
+.bb-lot-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.bb-lot-panel .bb-check { width: 36px; padding: 0 5px; text-align: center; }
+.bb-check input { width: 18px; height: 18px; margin: 6px; cursor: pointer; vertical-align: middle; }
+.bb-lot-table .bb-row-actions { min-width: 138px; flex-wrap: nowrap; white-space: nowrap; }
+.bb-lot-table a.bb-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.bb-lot-table tr:has([data-lot-check]:checked) td { background: #1686e614; }
+.bb-lot-table th { background: var(--theme-card); }
+.bb-receipt { color: var(--theme-text); background: var(--theme-card); width: min(410px, 94vw); padding: 20px; border: 0; border-radius: 16px; }
+.bb-receipt::backdrop { background: #0f172a80; }
+.bb-receipt h2 { font-size: 1.1rem; margin: 0; }
+.bb-receipt p { margin: 6px 0 12px; }
+.bb-receipt input { width: 100%; font: 700 clamp(15px, 4.5vw, 21px) monospace; text-align: center; }
+.bb-receipt .bb-form-actions { margin-top: 14px; }
+
+.bb-lot-panel .bb-pager { gap: 6px; padding: 5px 0; flex-wrap: wrap; }
+.bb-lot-panel .bb-page-info { min-width: 0; }
+.bb-lot-panel .bb-pager .bb-btn { padding-inline: 10px; }
+
+.bb-lot-panel .bb-btn[hidden] { display: none !important; }
+.bb-lot-panel .bb-pager { justify-content: center; }
+@media (max-width: 600px) {
+  .bb-lot-panel .bb-panel-head { flex-wrap: wrap; gap: 6px; }
+  .bb-lot-panel .bb-panel-head h2 { white-space: nowrap; }
+  .bb-lot-tools { gap: 6px; }
+  .bb-lot-tools .bb-btn { padding-inline: 8px; font-size: .76rem; }
+  .bb-lot-panel .bb-pager { padding-right: 30px; }
+  .bb-lot-panel .bb-pager .bb-btn { padding-inline: 7px; font-size: .76rem; }
+  .bb-lot-table th, .bb-lot-table td { padding: 7px 6px; }
+  .bb-lot-table .bb-row-actions { min-width: 132px; }
+  .bb-lot-table .bb-row-actions .bb-btn { min-height: 36px; }
+}
