@@ -122,10 +122,10 @@
         res=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
           body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
         data=await res.json();
-      }catch{throw Error('Chưa nhận được phản hồi. Mở lại Camera để kiểm tra.');}
+      }catch{throw Error('Chưa nhận được phản hồi. Mở lại Thiết lập để kiểm tra.');}
       if(!res.ok){
         if(/macro ["']?shrimp-camera[s-].*not found|no such table: system_macros|database not found/i.test(String(data?.error||data?.message||''))){
-          const err=Error('Chưa có dữ liệu cài đặt camera.');err.missing=true;throw err;
+          const err=Error('Chưa có dữ liệu camera. Chọn Database mẫu → Gộp.');err.missing=true;throw err;
         }
         if(res.status===402)throw Error('Kiểm tra số dư SyncID.');
         if(res.status===429)throw Error('Quá nhiều yêu cầu. Thử lại sau.');
@@ -158,10 +158,11 @@
     }
     return {read:()=>call({macro:'shrimp-cameras'}),save,merge};
   }
-  function showCameraStatus(inputs,rows){
+  function showCameraStatus(inputs,rows,toggles){
     inputs.forEach((el,i)=>{
       const row=rows[i];
-      el.placeholder=!Number(row.enabled)?'Đã tắt':Number(row.has_key)?'Đã cài · nhập để đổi':'Chưa có khóa';
+      el.placeholder=Number(row.has_key)?'Đã cài · nhập để đổi':'Chưa có khóa';
+      toggles[i].checked=!!Number(row.enabled);
     });
   }
   // ROSA installs the selected database after collecting the setup form. Only
@@ -185,7 +186,20 @@
     pending.delete(cfg.cameraSetup);
     return data.until>Date.now()?data.edits:[];
   }
-  const cameras={cameraId,keyField,edits:cameraEdits,client:cameraClient,show:showCameraStatus,stageKeys,takeKeys};
+  // The setup form is the only editor. Apply its one-time handoff after ROSA loads the database.
+  async function finishSetup(cfg){
+    const edits=takeKeys(cfg);
+    if(!edits.length)return;
+    const db=cameraClient(cfg),rows=await db.read();
+    for(const edit of edits){
+      const row=rows.find(r=>r.camera_id===edit.camera);
+      if(!row||Number(row.revision)!==(edit.revision??1)||(!edit.revision&&edit.key&&Number(row.has_key))){
+        throw Error('Dữ liệu camera đã thay đổi. Mở lại Thiết lập để kiểm tra.');
+      }
+    }
+    await db.save(rows,edits);
+  }
+  const cameras={cameraId,keyField,edits:cameraEdits,client:cameraClient,show:showCameraStatus,stageKeys,finishSetup};
   const api={cameras,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;

@@ -73,6 +73,34 @@ test('camera keys stay in SQLite, support rotation and guard the entire batch',t
   assert.deepEqual(status().map(x=>x.camera_id),['CAM01','CAM02','CAM03']);
   assert.deepEqual(db.prepare('SELECT api_key FROM system_ai_cameras ORDER BY camera_id').all().map(x=>x.api_key),['new-a','','demo-c','']);
 });
+test('only setup supplies camera changes, bound to one dashboard load and current revisions',async t=>{
+  const {db,macro}=create(t);
+  const scope={sessionId:'IOtest@simulate',syncId:'farm'};
+  const parent={Map,setTimeout(){}};
+  const sandbox={window:{parent},crypto:{randomUUID},AbortSignal,fetch:async(url,{body})=>{
+    assert.equal(url,'/api/IOtest%40simulate/farm/data');
+    const {macro:name,...args}=JSON.parse(body);
+    const rows=macro(name,args);
+    return {ok:true,json:async()=>rows};
+  }};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'feeding.js'),'utf8'),sandbox);
+  const C=sandbox.ShrimpFeeding.cameras;
+  const stage=edit=>({...scope,cameraSetup:C.stageKeys(scope,[{camera:'CAM01',...edit}])});
+  const read=()=>({...db.prepare("SELECT api_key,enabled,revision FROM system_ai_cameras WHERE camera_id='CAM01'").get()});
+  const fresh=stage({key:'demo-key',enabled:1});
+  assert(!JSON.stringify(fresh).includes('demo-key'));
+  await C.finishSetup({...fresh,syncId:'wrong'});
+  assert.equal(read().api_key,'');
+  await C.finishSetup(fresh);
+  const disable=stage({key:'',enabled:0,revision:2});
+  await C.finishSetup(disable);
+  await C.finishSetup(fresh);
+  assert.deepEqual(read(),{api_key:'demo-key',enabled:0,revision:3});
+  await assert.rejects(C.finishSetup(stage({key:'demo-stale',revision:2})),/Thiết lập/);
+  assert.equal(read().api_key,'demo-key');
+  await C.finishSetup(stage({key:'demo-new',enabled:0,revision:3}));
+  assert.deepEqual(read(),{api_key:'demo-new',enabled:0,revision:4});
+});
 test('four callbacks on the same IO save first, then emit one compact copy per pond',async t=>{
   const {db,macro,open}=create(t),all=[1,2,3,4].map(open);
   const {source}=JSON.parse(db.prepare("SELECT definition FROM system_backends WHERE name='gui-nha'").get().definition);
