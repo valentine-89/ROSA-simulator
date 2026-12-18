@@ -115,7 +115,7 @@ L(
       [#5<##20.8](D4##22.7,#5)
       [##20.10="OFF"&##20.2>0&##22.5=0](
         [#4=0](D4##22.5,#2 D5N88,#1,##20.2,##20.3,##20.4,#2)
-        [##22.7-#3=40&##22.2>=##20.6&#2-##22.3>=##21.4](
+        [##22.7-#3=60&#4>0&##22.2>=##20.6&#2-##22.3>=##21.4](
           D4##22.2,0 D4##22.5,-1 D5N84,#1
         )
       )
@@ -124,26 +124,30 @@ L(
   )
 )`,['Giây hiện tại','Giây trong ngày','Giây trong chu kỳ','Mốc kế','Lần gửi cuối']);
 
+// HW567 GOHOME uses -10000000 as its target. STOP would copy that into the
+// counter. On timeout, hold the numeric prefix of O#26 (current/target).
 group(84,'Cho ăn · Kéo nhá U567','STEP1 lên HOME và hạ về vị trí cài đặt');
 add(84,'Kéo nhá, chụp và hạ',`${map}
 D4#2,##20.9
 D4##23,0
 D4##22.1,"GOHOME" D4##22.6,1
 D1O#26'GOHOME'
-L10(
+D4#4,#904+30
+L30(
   W1
   [I#26="STOPPED"&O#26="0/0"](D4#3,1 D7,2)
+  [#904>=#4](D7,2)
 )
-[#3<>1](D1O#26'STOP')
+[#3<>1](D4O#26,O#26+0)
 [##20.10="OFF"](
   [#3=1](D4##22.1,"CHUP")(D4##22.1,"HOME TIMEOUT")
   D4##22.6,1
   D5N92,#1,#904,##22.4
   W20
 )
-[#3=1](D4O#26,#2)
+D4O#26,#2
 [##20.10="OFF"](D4##22.1,"SAN SANG")
-D4##22.5,0 D4##22.6,1`,['Vị trí hạ','Đã về HOME']);
+D4##22.5,0 D4##22.6,1`,['Vị trí hạ','Đã về HOME','Hạn chờ HOME']);
 
 group(88,'Cho ăn · Rải U267','Kênh 1 đẩy cám, kênh 2 đĩa rải');
 add(88,'Bật hai kênh, chờ và tắt',`${map}

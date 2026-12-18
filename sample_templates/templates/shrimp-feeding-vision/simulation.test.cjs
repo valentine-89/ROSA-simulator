@@ -12,9 +12,9 @@ for(const [mode,atFirst,atSecond] of [
 ]){
   test(mode+' preserves both schedule boundaries',()=>{
     const [s,p]=setup(mode);
-    L.advance(s,200);assert.equal(L.phase(s,p),'Kéo nhá');
+    L.advance(s,180);assert.equal(L.phase(s,p),'Kéo nhá');
     L.advance(s,10);assert.equal(p.last.status,'waiting');
-    L.advance(s,25);assert.equal(p.hoist,null);
+    L.advance(s,45);assert.equal(p.hoist,null);
     L.advance(s,5);assert.equal(p.run.seconds,atFirst);
     L.advance(s,300);assert.equal(p.run.seconds,atSecond);
     assert.equal(s.ponds[1].cfg.seconds,17);
@@ -85,10 +85,10 @@ test('rejected schedule, impossible bounds and fractional seconds',()=>{
 test('shortcuts stop at feeding, lift and capture with no skipped events',()=>{
   const s=L.seed(),p=s.ponds[0];
   L.seek(s,'run');assert.equal(L.phase(s,p),'Đang rải');assert.equal(L.time(s.now),'06:25');
-  L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:20');
+  L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:00');
   L.advance(s,10);assert.equal(p.last.status,'waiting');
   L.advance(s,9);assert.equal(p.last.status,'ok');assert.equal(p.count,0);
-  L.advance(s,21);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
+  L.advance(s,41);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
 });
 test('time limits stay fixed while an operator changes the motor settings',()=>{
   const s=L.seed(),p=s.ponds[0];
@@ -106,7 +106,7 @@ test('a manual change takes priority, then the next valid survey adjusts automat
   L.seek(s,'run');assert.equal(p.cfg.seconds,20);
   L.seek(s,'tray');L.advance(s,19);
   assert.equal(p.pending.cfg.seconds,19);assert.equal(p.cfg.seconds,20);
-  L.advance(s,21);assert.equal(p.cfg.seconds,19);
+  L.advance(s,41);assert.equal(p.cfg.seconds,19);
 });
 test('tray history preserves the feed dose and scene at capture, newest first',()=>{
   const s=L.seed(),p=s.ponds[0];
@@ -117,7 +117,7 @@ test('tray history preserves the feed dose and scene at capture, newest first',(
   assert.equal(reading.photo,undefined);
   L.advance(s,4);
   assert.deepEqual(reading.photo,{residue:2,obscured:false,flash:true});
-  L.advance(s,26);
+  L.advance(s,46);
   assert.equal(p.cfg.seconds,16);
   p.example.leftover_level=1;
   L.seek(s,'tray');L.advance(s,10);
@@ -148,7 +148,7 @@ test('manual zero, missing camera and missing AI remain distinct in tray history
 
 test('the tray stays still through a late exposure and lowers before the next feed',()=>{
   const [s,p]=setup('slow');p.cameraDelay=15;
-  L.advance(s,224);
+  L.advance(s,204);
   assert.equal(L.phase(s,p),'Giữ nhá');
   assert.equal(p.last.photo,undefined);
   L.advance(s,1);
@@ -156,35 +156,36 @@ test('the tray stays still through a late exposure and lowers before the next fe
   assert.equal(p.last.at-p.last.ready,15);
   L.advance(s,5);assert.equal(L.phase(s,p),'Theo lịch');
   assert.equal(p.hoist,null);assert.equal(L.telemetry(s,'A').O131,2000);
-  L.advance(s,10);assert.equal(p.run.seconds,17);
+  L.advance(s,30);assert.equal(p.run.seconds,17);
   L.advance(s,300);assert.equal(p.run.seconds,16);
 });
 test('N84 lowers once to the original depth even after a SET during lift and a lost result',()=>{
   const [s,p]=setup('lost');s.live=true;
-  L.advance(s,201);
+  L.advance(s,181);
   const {accept}=require('./simulator.cjs');
   assert.ok(accept(s,{ioid:'IOPROA',command:'N63,1,"SET",1,17,60,70,300,4,21600,64800,2755'}));
   L.advance(s,28);assert.equal(p.cfg.down,2755);assert.equal(p.manual,true);
   assert.equal(L.telemetry(s,'A').O131,'GOHOME');
   L.advance(s,1);assert.equal(L.telemetry(s,'A').O131,2000);
-  L.advance(s,10);assert.equal(p.run.seconds,17);
+  L.advance(s,30);assert.equal(p.run.seconds,17);
   assert.equal(s.log.filter(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')).length,1);
   L.advance(s,1190);assert.equal(L.telemetry(s,'A').O131,2755);
 });
-test('a HOME timeout still requests a flash photo and retries HOME on the next survey',()=>{
+test('after 30 s without HOME, capture, wait 20 s and lower to the saved depth before feeding',()=>{
   const [s,p]=setup();p.homeTimeout=true;p.cfg.every=1;
-  L.advance(s,210);
-  assert.equal(L.telemetry(s,'A').O131,'STOP');
+  const checks=p.checks;p.cfg.down=2647;
+  L.advance(s,209);assert.equal(p.checks,checks);assert.equal(L.phase(s,p),'Kéo nhá');
+  L.advance(s,1);assert.equal(p.checks,checks+1);assert.equal(p.last.ready-p.hoist,30);
   assert.equal(L.phase(s,p),'Chưa về HOME');
-  L.advance(s,20);
+  L.advance(s,19);assert.equal(L.telemetry(s,'A').O131,'HOLD');
   assert.equal(p.last.photo.flash,true);
-  assert.equal(p.hoist,null);assert.equal(p.stopped,false);
-  assert.equal(L.telemetry(s,'A').O131,'STOP');
-  assert.ok(!s.log.some(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')));
+  L.advance(s,1);assert.equal(p.hoist,null);assert.equal(p.stopped,false);
+  assert.equal(L.telemetry(s,'A').O131,2647);
+  assert.equal(s.log.filter(x=>x.id===1&&x.text==='Gửi lệnh hạ nhá · 2647').length,1);
   L.advance(s,10);assert.equal(p.run.seconds,16);
   p.homeTimeout=false;
-  L.advance(s,260);assert.equal(L.telemetry(s,'A').O131,'GOHOME');
-  L.advance(s,30);assert.equal(L.telemetry(s,'A').O131,2000);
+  L.advance(s,240);assert.equal(L.telemetry(s,'A').O131,'GOHOME');
+  L.advance(s,30);assert.equal(L.telemetry(s,'A').O131,2647);
 });
 test('manual stop cancels the run, leaves other ponds active and allows the next slot',()=>{
   const s=L.seed(),p=s.ponds[0];
@@ -198,7 +199,7 @@ test('manual stop cancels the run, leaves other ponds active and allows the next
 });
 test('pausing on the way up skips capture and commands descent at HOME',()=>{
   const [s,p]=setup(),checks=p.checks;
-  L.advance(s,205);L.stop(s,p);L.advance(s,5);
+  L.advance(s,185);L.stop(s,p);L.advance(s,5);
   assert.equal(p.checks,checks);assert.equal(p.hoist,null);
   assert.equal(L.telemetry(s,'A').O131,2000);
   L.advance(s,30);assert.equal(p.run,null);

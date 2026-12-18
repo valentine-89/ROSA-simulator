@@ -31,7 +31,9 @@ src=src[:w]+r'''
             else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
         if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O131\n",(unsigned)(now-1780279200));
-        snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
+        if(!a && now>=1780279320 && now<=1780279350 && (getenv("STUCK")||getenv("RECOVER")))
+            strcpy(data,"-437/-10000000");
+        else snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
     }else assert(!"unexpected output");
     for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
         io_host_interface_entry_t *r=&host->entries[i];
@@ -53,7 +55,7 @@ io_host_interface_status_t __wrap_io_host_interface_request_i(
         if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
         r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
         if(index==30)fprintf(stderr,"READ %u I131\n",(unsigned)(now-1780279200));
-        const int moving=index==30 && now>=1780279340 &&
+        const int moving=index==30 && now>=1780279320 &&
             (getenv("STUCK") || (getenv("RECOVER") && now<1780279360) || (getenv("HOME_DELAY") && now<1780279350));
         strcpy(r->data,moving?"RUNNING":"STOPPED");
         return status;
@@ -128,7 +130,7 @@ def instructions(case):
     assert all('https:' not in cmd for cmd in seq)
     if case=='FRESH_RUN':
         seq+=['@POWER','!7','N63,1,"RESUME",1',f'#804=http://io:mock@127.0.0.1:{port}/bw/test/nha-01',
-            '!1452','#201.2','!11','N72,1,0,82,0','!55','#1101','N63,1,"STOP",3','!6','@POWER','!7','#1101']
+            '!1432','#201.2','!31','N72,1,0,82,0','!55','#1101','N63,1,"STOP",3','!6','@POWER','!7','#1101']
         return '\n'.join(seq)+'\n'
     if case in ['COLD','HOT']:
         seq+=['@POWER' if case=='COLD' else 'N61','!7','#1101','#1161','N61','!1','#1101','#1121','#1141','#1161',
@@ -169,13 +171,13 @@ def instructions(case):
     if case=='PAUSE':
         return '\n'.join(seq+['!58','N63,1,"STOP",1','!8',*read,'N63,1,"RESUME",2','!1',*read,'!128',*read])+'\n'
     if case=='STOP_TRAY':
-        return '\n'.join(seq+['!138','N63,1,"STOP",1','!62',*read,'N72,1,2,85,0'])+'\n'
+        return '\n'.join(seq+['!118','N63,1,"STOP",1','!82',*read,'N72,1,2,85,0'])+'\n'
     if case=='RECOVER':
         return '\n'.join(seq+['!315',*read])+'\n'
     if case=='SET_RUNNING':
         return '\n'.join(seq+['!59','N63,1,"SET",1,15,52,68,120,1,32460,36000,2000','!128',*read])+'\n'
     if case in ['DEPTH','DEPTH_DURING']:
-        at=130 if case=='DEPTH' else 145
+        at=110 if case=='DEPTH' else 125
         return '\n'.join(seq+['!'+str(at-7),'N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!'+str(291-at),'#201.5'])+'\n'
     if case in ['START_POS','HOME_DELAY']:
         return '\n'.join(seq+['!195',*read])+'\n'
@@ -231,9 +233,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='FRESH_RUN':
             for when in (300,600,900,1200,1500):
                 assert all(x in run_times() for x in cycle(when,18 if when==1500 else 17))
-            assert '1459 #201.2 -> 4' in bus and 'BUS 1460 131.0=GOHOME' in bus and bus.count('GOHOME')==1
-            assert 'BUS 1481 131.0=2000' in bus and 'BUS 1518 121.1=0' in bus
-            assert len(triggers)==1 and triggers[0][1]=={'c1':1780280661,'c2':17}
+            assert '1439 #201.2 -> 4' in bus and 'BUS 1440 131.0=GOHOME' in bus and bus.count('GOHOME')==1
+            assert 'BUS 1461 131.0=2000' in bus and 'BUS 1518 121.1=0' in bus
+            assert len(triggers)==1 and triggers[0][1]=={'c1':1780280641,'c2':17}
             assert '1525 #1101 -> 3,18,60,70,300,4,21600,64800,2000,OFF' in bus
             assert '1538 #1101 -> 4,18,60,70,300,4,21600,64800,2000,ON' in bus
             assert not re.search(r'BUS \d+ (?:12|13)[234]\.',bus)
@@ -257,7 +259,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert 'BUS 180 121.2=70' in bus and 'BUS 197 121.1=0' in bus
         elif case=='OFFLINE':
             assert len(triggers)==3 and not any(url.endswith('01') for url,b,h in triggers)
-            assert 'BUS 161 131.0=2000' in bus and 'BUS 180 121.2=70' in bus and '212 #1101 -> 1,17,' in bus
+            assert 'BUS 141 131.0=2000' in bus and 'BUS 180 121.2=70' in bus and '212 #1101 -> 1,17,' in bus
         elif case=='LIMITS':
             assert '211 #1101 -> 2,0,' in bus and '211 #1121 -> 1,22,' in bus
             assert 'BUS 180 121.2=70' not in bus and 'BUS 180 122.2=70' in bus
@@ -269,28 +271,28 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '73 #201 -> TAM DUNG' in bus and '74 #1101 -> 3,17,60,70,120,1,32460,36000,2000,OFF' in bus
             assert '202 #201.2 -> 1' in bus
         elif case=='STOP_TRAY':
-            assert 'BUS 145 121.1=0' in bus and 'BUS 145 121.2=0' in bus
+            assert 'BUS 125 121.1=0' in bus and 'BUS 125 121.2=0' in bus
             assert '207 #201 -> TAM DUNG' in bus and '207 N72,1,2,85,0 -> HOLD' in bus
-            assert 'BUS 180 121.2=70' not in bus and 'BUS 161 131.0=2000' in bus
+            assert 'BUS 180 121.2=70' not in bus and 'BUS 141 131.0=2000' in bus
         elif case=='RECOVER':
             assert run_times()==cycle(60)+cycle(180)+cycle(300)
-            assert 'BUS 150 131.0=STOP' in bus and 'BUS 170 131.0=2000' not in bus
-            assert 'BUS 260 131.0=GOHOME' in bus and 'BUS 281 131.0=2000' in bus
-            assert [b['c1'] for u,b,h in triggers if u.endswith('01')]==[1780279350,1780279461]
+            assert 'BUS 150 131.0=-437' in bus and 'BUS 170 131.0=2000' in bus
+            assert 'BUS 240 131.0=GOHOME' in bus and 'BUS 261 131.0=2000' in bus
+            assert [b['c1'] for u,b,h in triggers if u.endswith('01')]==[1780279350,1780279441]
         elif case=='SET_RUNNING':
             assert '194 #201.5 -> 1780279380' in bus and 'BUS 77 121.1=0' in bus
             assert 'BUS 180 121.2=68' in bus and 'BUS 180 121.1=52' in bus
         elif case in ['START_POS','HOME_DELAY']:
-            photo=150 if case=='HOME_DELAY' else 141
+            photo=150 if case=='HOME_DELAY' else 121
             assert '202 #201.5 -> 0' in bus and run_times()==cycle(60)+cycle(180)
             assert bus.count('131.0=GOHOME')==1 and bus.count('131.0=2000')==1
             assert f'BUS {photo+20} 131.0=2000' in bus
             assert [b for u,b,h in triggers if u.endswith('01')]==[{'c1':1780279200+photo,'c2':17}]
-            assert all(141<=int(x)<=photo for x in re.findall(r'READ (\d+) [IO]131',bus))
+            assert all(121<=int(x)<=photo for x in re.findall(r'READ (\d+) [IO]131',bus))
         elif case in ['DEPTH','DEPTH_DURING']:
             first=2777 if case=='DEPTH' else 2000
-            assert bus.count('131.0=GOHOME')==2 and f'BUS 161 131.0={first}' in bus
-            assert 'BUS 281 131.0=2777' in bus and '291 #201.5 -> 0' in bus
+            assert bus.count('131.0=GOHOME')==2 and f'BUS 141 131.0={first}' in bus
+            assert 'BUS 261 131.0=2777' in bus and '291 #201.5 -> 0' in bus
             assert 'BUS 180 121.2=69' in bus and 'BUS 180 121.1=51' in bus
             assert any(b.get('P1_down')==2777 and b.get('P1_feed')==51 and b.get('P1_scatter')==69 for u,b,h in calls if u=='/api')
         if case not in ['normal','STUCK','HOME_CLOSED','STALL']:
@@ -300,24 +302,26 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert '182 #1121 -> 2,18,' in bus and '182 #1141 -> 1,17,' in bus
         assert '182 #1161 -> 2,20,62,71,120,1,32460,36000,2600,OFF' in bus
         timeout=case in ('STUCK','HOME_CLOSED')
-        reads=list(map(str,range(141,151))) if timeout else ['141']
+        reads=list(map(str,range(121,151))) if timeout else ['121']
         assert re.findall(r'READ (\d+) I131',bus)==reads
-        if case!='STUCK':assert re.findall(r'READ (\d+) O131',bus)==reads
+        if case!='STUCK':assert re.findall(r'READ (\d+) O131',bus)==reads+(['150'] if timeout else [])
         assert '173 N72,4,2,85,0 -> HOLD' in bus and '182 #1101 -> 2,16,' in bus
         for j in range(4):
             expected=cycle(60)+cycle(180,[16,18,17,20][j],62 if j==3 else 60,71 if j==3 else 70)
             assert run_times(121+j)==expected,run_times(121+j)
             assert f'BUS 5 {121+j}.1=0' in bus and f'BUS 5 {121+j}.2=0' in bus
-            assert f'BUS 5 {131+j}.0=T' in bus and f'BUS 140 {131+j}.0=GOHOME' in bus
+            assert f'BUS 5 {131+j}.0=T' in bus and f'BUS 120 {131+j}.0=GOHOME' in bus
             if timeout and j==0:
-                assert 'BUS 150 131.0=STOP' in bus and '131.0=2000' not in bus
+                hold=-437 if case=='STUCK' else 2000
+                assert f'BUS 150 131.0={hold}\n' in bus and '131.0=STOP' not in bus
+                assert 'BUS 170 131.0=2000' in bus and '131.0=-10000000' not in bus
                 assert any(b.get('P1_state')=='HOME TIMEOUT' and b.get('P1_stop')=='OFF' for u,b,h in calls if u=='/api')
-            else:assert f'BUS 161 {131+j}.0={2000+j*100}' in bus
+            else:assert f'BUS 141 {131+j}.0={2000+j*100}' in bus
             assert any(b.get(f'P{j+1}_state')=='DANG RAI' for u,b,h in calls if u=='/api')
         assert {u for u,b,h in triggers}=={f'/bw/test/nha-0{i}' for i in range(1,5)},triggers
         assert len(triggers)==4,triggers
         for url,body,auth in triggers:
-            at=150 if timeout and url.endswith('01') else 141
+            at=150 if timeout and url.endswith('01') else 121
             assert body=={'c1':1780279200+at,'c2':17} and auth=='Basic '+base64.b64encode(b'io:mock').decode(),(url,body,auth)
         for i in range(1,5):
             assert any(b.get('c1')=='telemetry' and f'P{i}_rev' in b for u,b,h in calls if u=='/api')

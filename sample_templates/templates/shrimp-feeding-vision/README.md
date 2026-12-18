@@ -30,7 +30,7 @@ Mở http://127.0.0.1:4178/ → **Cho tôm ăn · AI Vision** → nút xem hình
 
 - **Chỉnh cho ăn → Độ sâu thả nhá** chỉ có một ô nhập số nguyên. Nhân viên cân chỉnh theo từng ao. Nhập `2456` rồi xác nhận thì ROSA gửi nguyên giá trị `2456` ở cuối lệnh N63. IO dùng giá trị này làm vị trí hạ ở lần vận hành kế tiếp.
 - Phía SightCount Vision cần bản có xử lý flash khi nhận yêu cầu đọc nhá qua API compact. ROSA gửi flash=false theo hợp đồng lệnh trang. Vision đối chiếu callback ROSA được phép, nguồn backend, run_id và tên nha-01…nha-04 rồi gửi flash=true tới camera WebSocket. Nếu camera thiếu khả năng flash hoặc khung ảnh không về trong 5 giây kể từ khi Vision nhận xử lý, bỏ kết quả. Phân tích AI có hạn riêng. Trường flash_requested=true trên kết quả xác nhận lệnh bật đèn đã gửi, không xác nhận đèn thực sự sáng. Cờ này chỉ dùng ở ROSA và Vision.
-- Ví dụ IO kéo nhá 06:19:20, báo sẵn sàng 06:19:30, camera chụp có flash 06:19:34, hạ 06:19:50 và rải 06:20:00. IO dùng thời gian giữ cố định, không có đường xác nhận chụp xong riêng. Nếu ảnh muộn, không chỉnh liều.
+- Ví dụ IO kéo nhá 06:19:00, báo sẵn sàng 06:19:30, camera chụp có flash 06:19:34, hạ 06:19:50 và rải 06:20:00. IO dùng thời gian giữ cố định, không có đường xác nhận chụp xong riêng. Nếu ảnh muộn, không chỉnh liều.
 
 ## Nạp mẫu vào ứng dụng
 
@@ -73,7 +73,7 @@ N62 chỉ đặt mặc định khi ô cấu hình còn trống. Ví dụ ao 1 c�
 
 - N80 tính mốc rải từ giờ bắt đầu và chu kỳ. Ví dụ từ 06:00 cứ 5 phút, đặt 17 giây thì hai kênh nhận lệnh bật lúc 06:00:00, tắt lúc 06:00:17 và bật lại lúc 06:05:00. Thời gian rải nằm trong chu kỳ.
 - N80 chốt thời lượng, hai cường độ và thời điểm bắt đầu khi gọi N88. N88 bật đĩa và đẩy cám, chờ `W#2` rồi gửi mức 0 cho cả hai kênh. IO đếm lượt khi hết thời gian. `##22.5` giữ mốc của lượt rải, −1 khi đọc nhá và 0 khi rảnh. Khi dừng tay, N63 xóa mốc lượt rải để lần chờ cũ không cộng lượt hoặc tắt một lượt mới.
-- Đủ N lượt và đủ thời gian ăn, IO gọi `D5N84,#1` trước lượt kế 40 giây. N84 chốt độ sâu, kéo nhá và kiểm tra HOME mỗi giây, tối đa 10 lần. Ngay khi xác nhận HOME hoặc hết thời gian chờ, `D5N92,#1,#904,##22.4` gọi chụp có flash. Sau 20 giây, N84 chỉ gửi lệnh hạ nếu đã xác nhận HOME. Lịch rải tiếp tục độc lập với kết quả AI.
+- Đủ N lượt và đủ thời gian ăn, IO gọi `D5N84,#1` trước lượt kế 60 giây. N84 chốt độ sâu, kéo nhá và kiểm tra HOME mỗi giây, tối đa 30 giây. Ngay khi xác nhận HOME hoặc hết thời gian chờ, `D5N92,#1,#904,##22.4` gọi chụp có flash. Sau 20 giây, N84 luôn gửi lệnh hạ tới độ sâu đã chốt, kể cả khi chưa về HOME. Lịch rải tiếp tục độc lập với kết quả AI.
 - ROSA dùng rosa.page.command với đích ai-count. Macro shrimp-ai-result ghi lịch sử và hàng đợi trong một giao dịch. Sau khi ghi thành công, gui-nha lấy quyền gửi một lần bằng shrimp-claim rồi gọi rosa.iot.command. Trên Simulator, callback chạy đồng bộ, nên backend nha-0x thực hiện bước gửi sau callback giả. Không có dịch vụ ngoài mô phỏng được gọi.
 - ROSA kiểm tra đúng camera, phiên bản, lệnh flash và thời điểm ảnh từ khi sẵn sàng đến trước giây thứ 19 (chừa một giây trước khi hạ) và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. ROSA loại kết quả trùng, quá hạn trước khi gửi. IO xử lý từng lệnh `N72,ao,dư,mm,bệnh` theo thứ tự nhận. Không gửi lại thủ công một kết quả đã dùng.
 - Ví dụ `N72,1,2,85,0` giảm một bước cho ao 1. Dư 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Cài đặt tay được ưu tiên đến lần chụp mới. `D5N92,#1` gửi trạng thái để dashboard xác nhận.
@@ -87,12 +87,12 @@ Theo HDSD U267 và U567, ví dụ ao 01. Các ao khác dùng địa chỉ trong 
 | Cho phép chạy | Nhân viên kiểm tra hai núm ở mức 0 và động cơ đã ngừng. Khi bấm Tiếp tục, IO gửi `O131'T'` để bật EN. |
 | Rải | IO gửi liền hai lệnh `O121.2'70'` và `O121.1'60'`. N88 dùng `W#2` để chờ số giây đã chốt. |
 | Kết thúc | Gửi `O121.1'0'` và `O121.2'0'` liền nhau. Tạm dừng gửi ngay cả hai lệnh này và bỏ lượt dở dang. |
-| Kéo nhá | Gửi `O131'GOHOME'` một lần. Khi `I131` báo `STOPPED` và `O131` báo `0/0`, gọi chụp ngay. Hết 10 lần kiểm tra vẫn chụp. |
+| Kéo nhá | Gửi `O131'GOHOME'` một lần. Khi `I131` báo `STOPPED` và `O131` báo `0/0`, gọi chụp ngay. Hết 30 giây chưa về HOME vẫn chụp và hạ nhá sau 20 giây. |
 | Hạ nhá | `D4O#26,#2` gửi vị trí đã chốt một lần, ví dụ `O131'2777'`. Đổi độ sâu khi đang kéo hoặc chờ chụp sẽ áp dụng ở chu trình kế. IO không kiểm tra vị trí sau khi hạ. |
 
 **U267**. IO chỉ gửi lệnh, không đọc lại núm và không tự khóa ao. Thời lượng cài đặt là khoảng cách giữa lệnh bật và tắt. Kiểm tra lượng cám thực tế vì núm có độ trễ cơ khí. Nếu mất liên lạc hoặc kẹt núm ở mức cao, động cơ có thể vẫn chạy. Dùng bộ ngắt độc lập và kiểm tra tại tủ trước khi cấp điện lại.
 
-**U567**. Dùng STEP1, DES1 và HOME1 thường hở nối I4 xuống GND. Kiểm tra chiều lùi về HOME, mức EN, `MODE=0`, `CLOSED_CIRCLE=0`, `ANTI_TENSION=0`. Nếu sau 10 lần kiểm tra vẫn chưa xác nhận HOME, N84 dừng riêng trục bằng `O131'STOP'`. Card báo **Chưa về HOME** trong lúc chụp. STOP có thể gán bộ đếm bằng đích cũ nên bỏ lệnh hạ tuyệt đối lần này. IO tiếp tục rải và thử lại GOHOME vào lần đọc nhá kế. Nhân viên kiểm tra cơ cấu và ảnh tại ao. Nếu cần ngừng lịch, bấm **Tạm dừng**.
+**U567**. Dùng STEP1, DES1 và HOME1 thường hở nối I4 xuống GND. Kiểm tra chiều lùi về HOME, mức EN, `MODE=0`, `CLOSED_CIRCLE=0`, `ANTI_TENSION=0`. Sau 30 giây chưa xác nhận HOME, N84 đặt đích giữ tại số đếm hiện tại bằng `D4O#26,O#26+0`. Ví dụ O131 trả `-437/-10000000` thì IO gửi `-437`. Lệnh STOP của HW567 giữa lúc GOHOME có thể gán bộ đếm bằng đích tạm `-10000000`. Card báo **Chưa về HOME** trong lúc chụp. Sau 20 giây vẫn gửi độ sâu đã cài. Nếu trục mất bước, vị trí cơ khí có thể lệch. Nhân viên kiểm tra tại ao.
 
 ## Kiểm thử mã nguồn
 
