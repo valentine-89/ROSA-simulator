@@ -129,7 +129,6 @@ async function snapshot(io){
     const {c2}=await r.json();
     if(c2?.payload)applyTelemetry(io,c2.payload,c2.serverTime);
   }catch{ /* The stream retries independently of the history connection. */ }
-  finally{if(!src.checked){src.checked=true;render();}}
 }
 function subscribe(session,io){
   let historyTimer;
@@ -155,18 +154,6 @@ function commandUrl(session){
   if((session.endsWith('@simulate')||window.ROSA_SIMULATOR_CONTEXT)&&!window.__rosaSimulatorShimInstalled)
     throw Error('Chỉ dùng thiết bị thử trong khung xem của Simulator.');
   return 'https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
-}
-const canStartIO=p=>!state.links[p.io]&&cache[p.io]?.checked&&!sessions[p.io].endsWith('@simulate')&&!window.ROSA_SIMULATOR_CONTEXT;
-async function startIO(){
-  const p=current();
-  if(!canStartIO(p)){close();return;}
-  const url=commandUrl(sessions[p.io]);
-  const cmd=await window.AIBridgeCommandTemplate.resolveCommandTemplate('N1');
-  if(cmd!=='N1'||!canStartIO(p)){close();return;}
-  close();
-  await sendCommand(url,cmd);
-  message('Đã gửi khởi tạo · Chờ dữ liệu IO');
-  setTimeout(()=>snapshot(p.io),1800);
 }
 async function issue(action,settings){
   const p=current(),target=commandUrl(sessions[p.io]);
@@ -254,7 +241,7 @@ function card(p) {
       (result?'<span class="reading-state">'+result+'</span>':'')+'</button>'+
     '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'" '+(L.canIssue(p,'READ')?'':'disabled'))+
     btn('readings',icon('clock')+'Lịch sử<span class="tray-suffix">đọc nhá</span>','open-readings','title="Lịch sử đọc nhá" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
-    (canStartIO(p)?btn('init-io','Khởi tạo IO','primary'):btn('config',icon('settings')+'Chỉnh cho ăn','primary',p.ready&&!p.request?'':'disabled'))+'</div></article>';
+    btn('config',icon('settings')+'Chỉnh cho ăn','primary')+'</div></article>';
 }
 function events(rows,details=false) {
   return rows.map(e=>'<div class="event" data-id="'+e.id+'"><time>'+dt(e.at)+'</time><span class="node"></span>'+
@@ -274,12 +261,12 @@ function render(){
   $('work').hidden=false;
   $('farm').textContent=cfg.title+' · '+ponds.filter(p=>p.live).length+'/'+ponds.length+' IO Mini';
   $('ponds').innerHTML=ponds.map(card).join('')||'<div class="empty">Chưa có ao.</div>';
-
+  if($('drawer').open&&$('settings-state'))syncSettings(current());
 }
 const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
   '<label>'+label+'<span class="field"><input type="number" inputmode="decimal" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(v)+'" required>'+unit+'</span></label>';
 const select=(label,name,choices,active)=>'<label>'+label+'<select name="'+name+'">'+Object.entries(choices).map(([k,v])=>option(k,v,active)).join('')+'</select></label>';
-const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+L.time(t)+'" required></label>';
+const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+(t==null?'':L.time(t))+'" required></label>';
 const h=t=>'<h3>'+t+'</h3>';
 function close(){ $('drawer').close(); }
 function footer(html){$('actions').innerHTML=html;}
@@ -291,33 +278,13 @@ function modal(view,id=focusId,recordId=null){
   dlg.classList.toggle('reading-history',view==='readings');
   dlg.classList.toggle('centered',view==='config'||view==='vision');
   footer('');
-  if(view==='init-io'){
-    $('heading').textContent='Khởi tạo IO Mini';
-    panel.innerHTML=h(esc(sessions[p.io].split('@')[0]))+'Chỉ chạy khi đã nạp mẫu cho ăn và kiểm tra thiết bị. Ao đang bật sẽ tiếp tục theo lịch.';
-    footer(btn('close','Hủy')+btn('start-io','Khởi tạo IO','primary'));
-  }
   if(view==='readings')panel.innerHTML=trayLog(p);
-  if(view==='config'||view==='quick'){
-    if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
-    base={cfg:{...c},stopped:p.stopped};
-  }
   if(view==='config'){
-    panel.innerHTML='<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
-      '<div class="stepper">'+btn('less','−','square','aria-label="Giảm một giây"')+
-      '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+c.seconds+'" required><span>giây</span>'+
-      btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
-      slider('Đẩy cám','feed',c.feed)+slider('Đĩa rải','scatter',c.scatter)+
-      '<label>Độ sâu thả nhá<input type="text" inputmode="numeric" pattern="[0-9]+" name="down" value="'+esc(c.down)+'" required></label>'+
-      '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
-        when('Bắt đầu','start',c.start)+when('Kết thúc','end',c.end)+
-        field('Rải mỗi','period',c.period/60,1,1440,'phút')+field('Đọc nhá sau','every',c.every,1,1440,'lượt')+
-      '</div><small id="estimate"></small></details></form>';
-    footer(btn('close','Hủy')+btn('save','Lưu thay đổi','primary',state.links[p.io]?'':'disabled'));
-    $('edit').oninput=updateControls;
-    $('edit').addEventListener('invalid',e=>{
-      if(e.target.closest('details'))e.target.closest('details').open=true;
-    },true);
-    updateControls();
+    base=null;
+    panel.innerHTML='<div id="settings-state" role="status" hidden></div><div id="settings-form"></div>';
+    footer(btn('close','Hủy')+btn('save','Lưu thay đổi','primary'));
+    syncSettings(p);
+    if(!p.ready)void snapshot(p.io);
   }
   if(view==='vision')vision(recordId);
   if(view==='log')panel.innerHTML=events(state.log.filter(e=>e.id===p.id),true);
@@ -327,6 +294,8 @@ function modal(view,id=focusId,recordId=null){
     picker.id='logpond';picker.onchange=showHistory;showHistory();
   }
   if(view==='quick'){
+    if(!L.canIssue(p,'RESUME'))throw Error('Chưa nhận đủ dữ liệu IO.');
+    base={cfg:{...c},stopped:p.stopped};
     panel.innerHTML=h('Bật lịch cho ăn?')+'<div class="box">'+pondName(p.id)+' · '+c.seconds+' s/lượt</div>';
     footer(btn('close','Quay lại')+btn('toggle','Bật cho ăn','primary'));
   }
@@ -334,16 +303,52 @@ function modal(view,id=focusId,recordId=null){
   $('actions').hidden=!$('actions').childElementCount;
   if(!dlg.open)dlg.showModal();
 }
+function fillSettings(p){
+  const c=p.hasSettings?p.cfg:{};
+  base={cfg:{...c},stopped:p.stopped,loaded:!!p.hasSettings,dirty:false};
+  $('settings-form').innerHTML='<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
+      '<div class="stepper">'+btn('less','−','square','aria-label="Giảm một giây"')+
+      '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+(c.min??'')+'" max="'+(c.max??'')+'" value="'+(c.seconds??'')+'" required><span>giây</span>'+
+      btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
+      slider('Đẩy cám','feed',c.feed)+slider('Đĩa rải','scatter',c.scatter)+
+      '<label>Độ sâu thả nhá<input type="text" inputmode="numeric" pattern="[0-9]+" name="down" value="'+esc(c.down)+'" required></label>'+
+      '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
+        when('Bắt đầu','start',c.start)+when('Kết thúc','end',c.end)+
+        field('Rải mỗi','period',c.period==null?'':c.period/60,1,1440,'phút')+field('Đọc nhá sau','every',c.every,1,1440,'lượt')+
+      '</div><small id="estimate"></small></details></form>';
+  const form=$('edit');
+  form.oninput=updateControls;
+  form.addEventListener('invalid',e=>{
+    const section=e.target.closest('details');
+    if(section)section.open=true;
+  },true);
+  if(base.loaded)refreshControls();
+  else for(const field of form.elements)field.disabled=true;
+}
+function syncSettings(p){
+  const changed=base&&p.hasSettings&&(!base.loaded||base.stopped!==p.stopped||!L.matches(base.cfg,p.cfg));
+  if(!base||(changed&&!base.dirty))fillSettings(p);
+  const conflict=changed&&base.dirty;
+  const status=$('settings-state');
+  status.textContent=!p.ready?(base.loaded?'Thông số gần nhất · Chờ IO kết nối':'Đang chờ thông số IO'):
+    p.request?'Chờ IO xác nhận':conflict?'Thông số IO đã đổi. Mở lại để kiểm tra.':'';
+  status.hidden=!status.textContent;
+  $('actions').querySelector('[data-do="save"]').disabled=!!conflict||!L.canIssue(p,'SET');
+}
 function formData(){
   const el=$('edit');if(!el.reportValidity())return null;
   return Object.fromEntries(new FormData(el));
 }
 function slider(label,key,n){
   return '<div class="motor"><label for="'+key+'">'+label+'</label>'+
-    '<output for="'+key+'" id="'+key+'-out">'+n+'</output>'+
-    '<input name="'+key+'" id="'+key+'" type="range" min="45" max="100" value="'+n+'" step="1"></div>';
+    '<output for="'+key+'" id="'+key+'-out">'+(n??'—')+'</output>'+
+    '<input name="'+key+'" id="'+key+'" type="range" min="45" max="100" value="'+(n??'')+'" step="1" '+(n==null?'hidden':'')+'></div>';
 }
 function updateControls(){
+  base.dirty=true;
+  refreshControls();
+}
+function refreshControls(){
   const input=$('seconds');
   for(const [action,limit] of [['less','min'],['more','max']]){
     $('edit').querySelector('[data-do="'+action+'"]').disabled=input.valueAsNumber===Number(input[limit]);
@@ -463,7 +468,6 @@ async function handle(a,v,id){
       const number=$('seconds');if(a==='more')number.stepUp();else number.stepDown();
       return updateControls();
     }
-    case 'start-io':return startIO();
     case 'save':return saveSettings();
     case 'read-tray':case 'quick':{
       const p=state.ponds[id-1];
@@ -565,6 +569,8 @@ function init(){
   setInterval(()=>{
     for(const [io,src] of Object.entries(cache)){
       if(state.links[io]&&Date.now()-src.at>=120000)applyTelemetry(io,{},src.at);
+      if(!document.hidden&&$('drawer').open&&$('settings-state')&&current().io===io&&!current().ready)
+        void snapshot(io);
     }
   },5000);
 }

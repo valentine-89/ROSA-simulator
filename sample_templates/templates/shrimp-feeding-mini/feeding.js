@@ -49,10 +49,11 @@
       GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HOME TIMEOUT':'Chưa về HOME','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
-    p.ready=false;
-    if(p.live&&read('ready')==='MINI2'&&['ON','OFF'].includes(read('stop'))){
-      try{validate(c);p.ready=true;}catch{ /* Incomplete or invalid recipe is read-only. */ }
+    p.hasSettings=false;
+    if(read('ready')==='MINI2'&&['ON','OFF'].includes(read('stop'))){
+      try{validate(c);p.hasSettings=true;}catch{ /* Wait for a complete recipe. */ }
     }
+    p.ready=p.live&&p.hasSettings;
     if(p.request&&p.ready){
       const q=p.request;
       // A delayed SET echo must not complete the STOP that replaced it.

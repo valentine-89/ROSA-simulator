@@ -176,6 +176,7 @@ label>input,label>select,.field{width:100%;display:block;margin-top:5px;min-heig
 .field{padding:0 11px 0 0;display:flex;align-items:center;color:var(--muted);gap:4px}
 .field input{flex:1;width:50px;border:0;color:var(--ink)}
 .field:focus-within{outline:2px solid var(--key)}.field input:focus{outline:none}
+#settings-state{color:var(--warn);margin-bottom:10px;text-align:center;font-weight:550}
 .seconds{text-align:center;background:var(--dim);padding:16px;border-radius:var(--curve);margin-block:3px 20px}
 .stepper{justify-content:center;gap:10px}
 .stepper .square{height:40px;width:40px;line-height:1;font-size:24px;font-weight:500;background:var(--surface)}

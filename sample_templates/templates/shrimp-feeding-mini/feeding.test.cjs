@@ -49,6 +49,18 @@ test('four Mini controllers report independent channels, including zero',()=>{
   const zero=sample(4).p;
   assert.equal(zero.cfg.seconds,0);assert.ok(zero.ready);
 });
+test('settings remain available for inspection when a Mini stops sending telemetry',()=>{
+  const {p,data,base}=sample();
+  f.observe(p,data,false);
+  assert.equal(p.hasSettings,true);assert.equal(p.ready,false);
+  assert.equal(p.cfg.seconds,17);assert.equal(p.cfg.down,base.cfg.down);
+  assert.throws(()=>f.command(p,'SET',base,{...p.cfg,down:2640}));
+  f.observe(p,{T:17},true);
+  assert.equal(p.hasSettings,false);assert.equal(f.canIssue(p,'SET'),false);
+  f.observe(p,data,true);
+  assert.equal(p.hasSettings,true);assert.equal(f.canIssue(p,'SET'),true);
+  assert.match(f.command(p,'SET',base,{...p.cfg,down:2640}),/^N3,"SET",.*?,2640$/);
+});
 test('stale, incomplete, uncommissioned or changed device cannot accept a draft',()=>{
   const {p,data,base}=sample();
   for(const changes of [{ready:''},{feed:undefined},{Link:'OFF'},{T:'2.7'},{T:23}]){

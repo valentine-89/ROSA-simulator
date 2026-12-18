@@ -14,7 +14,7 @@
 2. Trong **Thiết lập** nhập tên ao, Device key dạng `IOID@APIKEY` và khóa API camera. Để trống khóa camera nếu muốn giữ khóa hiện có. **Thêm ao** tạo một card mới. Mỗi ao dùng Device key riêng và cùng SyncID của dashboard. Nếu IO mới chưa có database, bấm **Gộp database mẫu** ở dòng của ao đó. Xóa dòng chỉ gỡ card, lịch trên IO vẫn chạy. Nếu kết thúc vụ, tạm dừng ao trước.
 3. Trên từng IO, nạp `shrimp-feeding-mini.iodata` bằng ROSA. Biến `#801` dùng chung cho telemetry và đọc nhá. Kiểm tra Device key, SyncID và giờ IO.
 4. Trong mục Backend của IO, chọn `ket-qua-nha`, bật và phát hành với cùng SyncID. Tắt truy cập ngoài. Khóa CAM01 chỉ lưu trên ROSA.
-5. Nạp cả giá trị biến mẫu. Chạy `N1` hoặc **Khởi tạo IO** trên card. Khi cấp điện, `N1` tự khởi tạo sau 5 giây. Ao mới ở trạng thái **OFF**. Kiểm tra chiều quay, công tắc HOME, cữ hành trình và độ sâu thả trước khi bật **ON**.
+5. Nạp cả giá trị biến mẫu. Sau khi nạp, chạy `N1` trong phần chương trình IO. Khi cấp điện, `N1` tự khởi tạo sau 5 giây. Ao mới ở trạng thái **OFF**. Kiểm tra chiều quay, công tắc HOME, cữ hành trình và độ sâu thả trước khi bật **ON**.
 
 ## V-Logic
 
@@ -24,7 +24,7 @@ Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI2`.
 
 `N3,"SET",17,60,70,300,4,21600,64800,2000` đặt thông số trực tiếp. Công tắc ON/OFF gửi `N3,"RESUME"` sau xác nhận bật hoặc `N3,"STOP"` để tắt ngay. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
 
-Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Bấm **Lưu thay đổi** để gửi ngay cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
+Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
 
 
 | N | Công việc |
