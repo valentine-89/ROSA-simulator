@@ -152,7 +152,7 @@
     const canShoot=!p.last.offline&&p.hasFlash&&Number.isInteger(p.cameraDelay)&&p.cameraDelay>=0&&p.cameraDelay<19;
     if(canShoot)p.exposure={record:p.last,at:s.now+p.cameraDelay,residue:p.example.leftover_level,obscured:mode==='unclear'};
     if(mode!=='offline')p.checks++;
-    log(s,p,'Nhá ổn định · '+(mode==='offline'?'Mất kết nối':'Yêu cầu ảnh #'+p.last.id));
+    log(s,p,(p.homeMissed?'Chưa về HOME · ':'Nhá ổn định · ')+(mode==='offline'?'Mất kết nối':'Yêu cầu ảnh #'+p.last.id));
     const delay={fast:5,slow:60,lost:90,unclear:5,offline:1}[mode];
     p.jobs.push({due:s.now+delay+(canShoot?p.cameraDelay:0),id:p.last.id,
       mode:canShoot?mode:'offline',raw:{...p.example}});
@@ -181,7 +181,11 @@
     // This branch has no dependency on the Vision job or connection state.
     if(p.hoist){
       const elapsed=n-p.hoist;
-      if(elapsed===10&&!p.stopped)readTray(s,p);
+      if(elapsed===10){
+        p.homeMissed=!!p.homeTimeout;
+        if(p.homeMissed)log(s,p,'STOP · Chưa về HOME');
+        if(!p.stopped)readTray(s,p);
+      }
       if(p.exposure?.at===n){
         const {record,residue,obscured}=p.exposure;
         record.at=n;record.photo={residue,obscured,flash:true};
@@ -189,14 +193,14 @@
         p.exposure=null;
       }
       if(elapsed===30 || (elapsed===10 && p.stopped)){
-        log(s,p,'Gửi lệnh hạ nhá · '+p.hoistTarget);
+        if(!p.homeMissed)log(s,p,'Gửi lệnh hạ nhá · '+p.hoistTarget);
         p.hoist=null;
       }
     }
     if(n===p.next-40 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
       if(!p.run && p.lastEnd!==null && n-p.lastEnd>=(p.pending?.cfg.rest??p.cfg.rest)){
         log(s,p,'GOHOME · Kéo nhá sau '+p.count+' lượt');
-        p.hoistTarget=p.cfg.down;p.hoist=n;p.count=0;p.manual=false;
+        p.homeMissed=false;p.hoistTarget=p.cfg.down;p.hoist=n;p.count=0;p.manual=false;
       }else log(s,p,'Bỏ khảo sát · Chưa đủ thời gian ăn');
     }
     if(n===p.next) {
@@ -233,15 +237,15 @@
     throw Error('Không có mốc phù hợp trong 24 giờ tới.');
   }
   function phase(s,p) {
-    if(p.hoist)return s.now-p.hoist<10?'Kéo nhá':'Giữ nhá';
     if(p.stopped)return 'Tạm dừng';
+    if(p.hoist)return p.homeMissed?'Chưa về HOME':s.now-p.hoist<10?'Kéo nhá':'Giữ nhá';
     if(!p.cfg.seconds)return 'Chờ đặt lại';
     return p.run?'Đang rải':'Theo lịch';
   }
   function telemetry(s,io) {
     const payload={Link:s.links[io]?'ON':'OFF'};
     for(const p of s.ponds.filter(p=>p.io===io)){
-      payload['O'+(130+p.id)]=p.hoist?'GOHOME':(p.hoistTarget??p.cfg.down);
+      payload['O'+(130+p.id)]=p.homeMissed?'STOP':p.hoist?'GOHOME':(p.hoistTarget??p.cfg.down);
       const addr='O'+(120+p.id);
       payload[addr+'.1']=payload[addr+'.2']=p.run?'ON':'OFF';
       payload['P'+p.id+'_T']=p.cfg.seconds;

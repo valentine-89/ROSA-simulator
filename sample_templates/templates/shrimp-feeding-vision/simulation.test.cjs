@@ -171,6 +171,31 @@ test('N84 lowers once to the original depth even after a SET during lift and a l
   assert.equal(s.log.filter(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')).length,1);
   L.advance(s,1190);assert.equal(L.telemetry(s,'A').O131,2755);
 });
+test('a HOME timeout still requests a flash photo and retries HOME on the next survey',()=>{
+  const [s,p]=setup();p.homeTimeout=true;p.cfg.every=1;
+  L.advance(s,210);
+  assert.equal(L.telemetry(s,'A').O131,'STOP');
+  assert.equal(L.phase(s,p),'Chưa về HOME');
+  L.advance(s,20);
+  assert.equal(p.last.photo.flash,true);
+  assert.equal(p.hoist,null);assert.equal(p.stopped,false);
+  assert.equal(L.telemetry(s,'A').O131,'STOP');
+  assert.ok(!s.log.some(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')));
+  L.advance(s,10);assert.equal(p.run.seconds,16);
+  p.homeTimeout=false;
+  L.advance(s,260);assert.equal(L.telemetry(s,'A').O131,'GOHOME');
+  L.advance(s,30);assert.equal(L.telemetry(s,'A').O131,2000);
+});
+test('manual stop cancels the run, leaves other ponds active and allows the next slot',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  L.advance(s,245);const count=p.count;
+  L.stop(s,p);
+  const v=L.telemetry(s,'A');
+  assert.equal(v['O121.1'],'OFF');assert.equal(v['O121.2'],'OFF');
+  assert.equal(v['O122.1'],'ON');assert.equal(v['O122.2'],'ON');
+  L.advance(s,60);assert.equal(p.count,count);
+  L.stop(s,p);L.advance(s,235);assert.equal(p.run.seconds,17);
+});
 test('pausing on the way up skips capture and commands descent at HOME',()=>{
   const [s,p]=setup(),checks=p.checks;
   L.advance(s,205);L.stop(s,p);L.advance(s,5);

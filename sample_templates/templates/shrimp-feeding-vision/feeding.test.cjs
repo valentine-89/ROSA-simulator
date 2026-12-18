@@ -131,6 +131,13 @@ test('a single depth value passes unchanged through N63 and the IO echo for each
   }
 });
 
+test('HOME timeout shows a warning without locking manual settings or stop',()=>{
+  const {p,data}=sample();
+  f.observe(p,{...data,P1_state:'HOME TIMEOUT'},true);
+  assert.equal(p.phase,'Chưa về HOME');assert.equal(p.stopped,false);
+  assert.ok(f.canIssue(p,'SET'));assert.ok(f.canIssue(p,'STOP'));
+});
+
 test('one feeding state and short schedules reach the dashboard',()=>{
   const {p,data}=sample();
   f.observe(p,{...data,P1_period:60,P1_state:'DANG RAI'},true);

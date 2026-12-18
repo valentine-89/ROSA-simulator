@@ -49,7 +49,7 @@
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
     p.phase=({'SAN SANG':'Theo lịch','DANG RAI':'Đang rải',
-      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
+      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HOME TIMEOUT':'Chưa về HOME','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
     p.ready=false;
