@@ -4,14 +4,19 @@
   const DAY=86400;
   const keys = ['leftover_level', 'shrimp_length_mm', 'disease_level'];
   const metrics = (a, b, c) => ({leftover_level:a, shrimp_length_mm:b, disease_level:c});
-  const parts = t => [Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60];
-  const time = (s, full=false) => s == null ? '—' : parts(s).slice(0,full?3:2).map(x=>String(x).padStart(2,'0')).join(':');
+  const validTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3])[0-5]\d$/.test(value);
+  const time=value=>validTime(value)?value.slice(0,2)+':'+value.slice(2):'—';
+  function hhmm(value){
+    // A numeric telemetry value such as 605 still means 06:05.
+    const digits=String(number(value)).padStart(4,'0');
+    return validTime(digits)?digits:null;
+  }
   const active = p => p.live && !p.stopped && p.cfg.seconds > 0;
 
   function validate(c) {
-    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','down','downMax'];
+    const ints = ['min','max','seconds','step','every','period','feed','scatter','down','downMax'];
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
-    if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
+    if (!validTime(c.start) || !validTime(c.end) || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
     if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
@@ -36,10 +41,10 @@
   function observe(p,data,fresh){
     const read=field=>data[field];
     const c={};
-    for(const [key,field] of Object.entries(fields))c[key]=number(read(field));
+    for(const [key,field] of Object.entries(fields))
+      c[key]=(key==='start'||key==='end'?hhmm:number)(read(field));
     p.count=number(read('count'));
-    p.next=number(read('next'));
-    if(p.next>=86400)p.next=null;
+    p.next=hhmm(read('next'));
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
     p.program=read('run');
@@ -50,7 +55,7 @@
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
     p.hasSettings=false;
-    if(read('ready')==='MINI2'&&['ON','OFF'].includes(read('stop'))){
+    if(read('ready')==='MINI3'&&['ON','OFF'].includes(read('stop'))){
       try{validate(c);p.hasSettings=true;}catch{ /* Wait for a complete recipe. */ }
     }
     p.ready=p.live&&p.hasSettings;
@@ -105,7 +110,7 @@
     if(action==='SET'){
       validate(c);
       for(const k of ['min','max','step','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
-      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,c.start,c.end,c.down);
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,'"'+c.start+'"','"'+c.end+'"',c.down);
     }
     return parts.join(',');
   }
@@ -231,7 +236,7 @@
       ids.add(io);names.add(title);
     }
   }
-  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,effective,readings,feedAt,observe,canIssue,waitForIO,command,checkCommandReply,matches};
+  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,hhmm,effective,readings,feedAt,observe,canIssue,waitForIO,command,checkCommandReply,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

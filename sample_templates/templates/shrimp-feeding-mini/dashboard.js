@@ -373,7 +373,7 @@ function saveSettings(){
   const c={...base.cfg};
   for(const k of ['seconds','start','end','period','every','feed','scatter','down']){
     const v=data[k];
-    c[k]=['start','end'].includes(k)?Number(v.slice(0,2))*3600+Number(v.slice(3))*60:k==='period'?Number(v)*60:Number(v);
+    c[k]=['start','end'].includes(k)?v.replace(':',''):k==='period'?Number(v)*60:Number(v);
   }
   L.validate(c);
   if(!diff(base.cfg,c))throw Error('Chưa thay đổi tham số.');

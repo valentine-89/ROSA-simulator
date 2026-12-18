@@ -26,10 +26,12 @@ function payload(state,io){
   const result=lab.telemetry(state,io);
   for(const p of state.ponds.filter(p=>p.io===io)){
     for(const [key,name] of Object.entries(feeding.fields))result[name]=p.cfg[key];
-    result['next']=p.next%86400;
+    result.start=lab.time(p.cfg.start).replace(':','');
+    result.end=lab.time(p.cfg.end).replace(':','');
+    result.next=lab.time(p.next%86400).replace(':','');
     result['stop']=p.stopped?'ON':'OFF';
     result.run=!p.stopped&&state.now%86400>=p.cfg.start&&state.now%86400<p.cfg.end?'RUNNING':'POLLING';
-    result['ready']='MINI2';
+    result['ready']='MINI3';
   }
   return result;
 }
@@ -52,7 +54,13 @@ function accept(state,entry){
   if(p.pending)return false;
   if(verb==='"READ"'&&!args.length)return lab.lift(state,p,true);
   if(verb==='"SET"'&&args.length===8){
-    const [seconds,feed,scatter,period,every,start,end,down]=args.map(Number);
+    const [seconds,feed,scatter,period,every,,,down]=args.map(Number);
+    const parse=s=>{
+      const clock=/^"\d{4}"$/.test(s)&&feeding.hhmm(s.slice(1,-1));
+      return clock?Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60:null;
+    };
+    const start=parse(args[5]),end=parse(args[6]);
+    if(start===null||end===null)return false;
     lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});
     if(state.live)commit(p);
   }else if(verb===(p.stopped?'"RESUME"':'"STOP"')&&!args.length)lab.stop(state,p);

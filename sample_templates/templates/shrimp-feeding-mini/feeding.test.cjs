@@ -106,10 +106,36 @@ test('camera edits skip empty fields and preserve a stored key on disable',()=>{
   inputs[2].value='demo-one';
   assert.throws(()=>f.cameras.edits(inputs),/khóa riêng/);
 });
+test('HHMM goes through the command, simulator and numeric telemetry without losing leading zeros',()=>{
+  const {s,p,base,data}=sample();
+  assert.equal(data.ready,'MINI3');
+  assert.equal(data.start,'0600');
+  s.live=true;
+  const cfg={...p.cfg,start:'0605',end:'1830'};
+  const command=f.command(p,'SET',base,cfg);
+  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605","1830",2000');
+  assert.ok(sim.accept(s,{ioid:s.ponds[0].ioid,command}));
+  const result=sim.payload(s,'A');
+  assert.equal(result.start,'0605');assert.equal(result.end,'1830');
+  p.request={action:'SET',cfg};
+  f.observe(p,{...result,start:605,end:1830,next:'1002'},true);
+  assert.equal(p.request,null);assert.equal(f.time(p.next),'10:02');
+  assert.equal(f.time(p.cfg.start),'06:05');assert.equal(f.time(p.cfg.end),'18:30');
+  assert.equal(f.hhmm('0000'),'0000');
+  for(const start of ['0660',21600,null]){
+    f.observe(p,{...result,start},true);assert.equal(p.ready,false);
+  }
+});
+test('a seconds-based device cannot receive an HHMM schedule',()=>{
+  const {p,data,base}=sample();
+  f.observe(p,{...data,ready:'MINI2',start:21600,end:64800},true);
+  assert.equal(p.ready,false);
+  assert.throws(()=>f.command(p,'SET',base,base.cfg));
+});
 test('a SET requires matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",18,60,70,300,8,20400,64800,2200');
+  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540","1800",2200');
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),false);
   p.request={action:'SET',cfg};
@@ -221,7 +247,7 @@ test('manual tray read while OFF waits for real IO activity, saves an observatio
   assert(send('N3,"STOP"'));
   const sync=()=>f.observe(p,sim.payload(s,'A'),true);
   sync();
-  const cfg={...p.cfg},base={cfg,stopped:true},count=pond.count;
+  const initial={...pond.cfg},cfg={...p.cfg},base={cfg,stopped:true},count=pond.count;
   assert.equal(p.stopped,true);assert.equal(p.program,'POLLING');
   const read=f.command(p,'READ',base);
   assert.equal(read,'N3,"READ"');
@@ -232,7 +258,7 @@ test('manual tray read while OFF waits for real IO activity, saves an observatio
   lab.advance(s,31);sync();
   assert(pond.last.photo.flash);assert.equal(pond.count,count);
   assert.equal(p.stopped,true);assert(!p.trayBusy);assert(!pond.run);
-  assert(send('N6,2,85,0'));assert.deepEqual(pond.cfg,cfg);
+  assert(send('N6,2,85,0'));assert.deepEqual(pond.cfg,initial);sync();assert.deepEqual(p.cfg,cfg);
   assert(f.canIssue(p,'RESUME'));assert(f.canIssue(p,'READ'));
   assert.equal(lab.telemetry(s,'A').O102,cfg.down);
 });

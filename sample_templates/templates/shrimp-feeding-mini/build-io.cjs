@@ -6,10 +6,9 @@ function variable(addr,ob_name,ob_desc,ob_value=''){
   data.io_objects.push({ob_id:addr,ob_name,ob_type:'variable',ob_content:'#'+addr,ob_value,ob_desc,ob_state:1});
 }
 variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
-variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng','17,60,70,300,4,21600,64800,2000,ON');
+variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng HHMM, độ sâu, tạm dừng','17,60,70,300,4,0600,1800,2000,ON');
 variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa','0,22,1,6000');
-variable(1009,'Hẹn buổi sáng','HHMM, cập nhật khi đặt lịch','0600');
-variable(101,'Vận hành','Trạng thái, số lượt, giây đã rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế','TAM DUNG,0,0,0,21600');
+variable(101,'Vận hành','Trạng thái, số lượt, giây đã rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM','TAM DUNG,0,0,0,0600');
 variable(102,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần kéo nhá','0');
 let current;
 function group(io_group_id,io_group,io_group_desc){
@@ -56,10 +55,7 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
   D4#101.4,-2 D5N5 D9,"OK"
 )
 [#1="SET"](
-  [#10<>""](D9,"INVALID")
   D4#1001,#2","#3","#4","#5","#6","#7","#8","#9","#1001.9
-  D4#10,(((#7-(#7%3600))/3600)*100)+((#7%3600)/60)
-  [#10<10](D4#1009,"000"#10)([#10<100](D4#1009,"00"#10)([#10<1000](D4#1009,"0"#10)(D4#1009,#10)))
   [#2=0](D4#101.2,0)
 )(
   [#1<>"RESUME"|#101.4<>0|#1001.1=0|N2="RUNNING"](D9,"INVALID")
@@ -70,33 +66,31 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
 )
 D4#102,1
 D5N9
-D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở','Đóng','Độ sâu','Giờ mở HHMM']);
+D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở HHMM','Đóng HHMM','Độ sâu']);
 
 group(4,'Lịch cho ăn','Hẹn buổi sáng, chờ theo chu kỳ');
-add(4,'Rải và đọc nhá',`T#1009
-[#1001.9="ON"](D8)
-D4#1,#911*3600+#912*60+#913
-[#1<#1001.6|#1>=#1001.7](D8)
-[#1>#1001.6](
-  D4#101.5,#1+#1001.4
-  [#101.5>=#1001.7](D4#101.5,#1001.6)
-  W#1001.4
-)
+add(4,'Rải và đọc nhá',`T#1001.6
+D4#4,1
 L(
-  D4#1,#911*3600+#912*60+#913
-  [#1<#1001.6|#1>=#1001.7|#1001.9="ON"](D8)
-  D4#2,#1001.4-60
-  D4#101.5,#1+#1001.4
+  D4#1,#911*100+#912
+  [#1001.9="ON"|#1<#1001.6|#1>=#1001.7](D8)
+  D4#2,#912+#1001.4/60
+  D4#3,#2%60
+  D4#101.5,(#911+(#2-#3)/60)*100+#3
   [#101.5>=#1001.7](D4#101.5,#1001.6)
-  [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)
-  [#2>0](
-    W#2
-    [#101.4=0&#101.2>=#1001.5&#101.5>#1](
-      D4#101.2,0 D4#101.4,-1 D5N5
+  [#4=1&(#1>#1001.6|#913>0)](W#1001.4)(
+    [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)
+    D4#2,#1001.4-60
+    [#2>0](
+      W#2
+      [#101.4=0&#101.2>=#1001.5&#101.5>#1](
+        D4#101.2,0 D4#101.4,-1 D5N5
+      )
     )
+    W60
   )
-  W60
-)`,['Giây trong ngày','Chờ trước khi kéo nhá']);
+  D4#4,0
+)`,['Giờ hiện tại HHMM','Tổng phút, sau đó chờ kéo nhá','Phút lượt kế','Lần đầu']);
 
 group(5,'Nhá · U567','STEP1 O102 và DES1 I102');
 add(5,'Kéo nhá, chụp và hạ',`[#101.4>=0](D8)
@@ -115,8 +109,7 @@ D4O102,#1
 D4#101.4,0 D5N9`,['Vị trí hạ']);
 
 group(6,'Kết quả Vision','ROSA gửi cám dư, chiều dài tôm và mức bệnh');
-add(6,'Điều chỉnh thời gian',`[#3=""](D9,"INVALID")
-[#1001.9<>"OFF"|#102=1|#1001.1=0|#3<>0|#1=1](D9,"HOLD")
+add(6,'Điều chỉnh thời gian',`[#1001.9<>"OFF"|#102=1|#1001.1=0|#3<>0|#1=1](D9,"HOLD")
 [#1=0](D4#4,#1001.1+#1002.3)(D4#4,#1001.1-#1002.3)
 [#4<#1002.1](D4#4,#1002.1)
 [#4>#1002.2](D4#4,#1002.2)
@@ -147,5 +140,5 @@ const fields={T:'1001.1',feed:'1001.2',scatter:'1001.3',period:'1001.4',N:'1001.
   downMax:'1002.4',min:'1002.1',max:'1002.2',step:'1002.3',count:'101.2',next:'101.5',state:'101.1',stop:'1001.9'};
 const payload=Object.entries(fields).map(([key,ref])=>'"'+key+'="#'+ref).join(',');
 add(9,'Gửi trạng thái ao và lịch',`[#801=""](D8)
-D23,#801,,"telemetry",${payload},"run="N4,"ready=MINI2"`,[],true);
+D23,#801,,"telemetry",${payload},"run="N4,"ready=MINI3"`,[],true);
 fs.writeFileSync(path.join(__dirname,'shrimp-feeding-mini.iodata'),JSON.stringify(data,null,2)+'\n');

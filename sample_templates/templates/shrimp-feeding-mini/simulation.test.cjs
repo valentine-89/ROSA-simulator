@@ -164,7 +164,7 @@ test('N84 lowers once to the original depth even after a SET during lift and a l
   const [s,p]=setup('lost');s.live=true;
   L.advance(s,181);
   const {accept}=require('./simulator.cjs');
-  assert.ok(accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,21600,64800,2755'}));
+  assert.ok(accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,"0600","1800",2755'}));
   L.advance(s,28);assert.equal(p.cfg.down,2755);assert.equal(p.manual,true);
   assert.equal(L.telemetry(s,'A').O102,'GOHOME');
   L.advance(s,1);assert.equal(L.telemetry(s,'A').O102,2000);
@@ -229,7 +229,7 @@ test('N6 routes a sequential stream to four ponds without replay checks in IO',(
   assert.equal(state.ponds[0].cfg.seconds,15);
   assert(!send(5,'N6,0,85,0'));
   assert(!send(2,'N6,2,85'));
-  assert(send(2,'N3,"SET",20,60,70,300,4,21600,64800,2100'));
+  assert(send(2,'N3,"SET",20,60,70,300,4,"0600","1800",2100'));
   assert(send(2,'N6,3,85,0'));
   assert.equal(state.ponds[1].cfg.seconds,20);
 });
