@@ -31,19 +31,7 @@ function create(t){
     }catch(e){db.exec('ROLLBACK');throw e;}
     return rows;
   }
-  function open(pond,level=0){
-    const ready=db.prepare('SELECT unixepoch() n').get().n;
-    const camera='CAM0'+pond,request_id=randomUUID();
-    const args={camera,ready,pond,seconds:17};
-    const [{tray}]=macro('shrimp-open',args);
-    assert.deepEqual(macro('shrimp-open',args),[]);
-    macro('shrimp-bind',{tray,capture:request_id});
-    const raw={leftover_level:level,shrimp_length_mm:85,disease_level:0};
-    const result=JSON.stringify({status:'succeeded',flash_requested:true,image_saved:true,image_url:'https://example.test/'+request_id,
-      captured_at:new Date(1000*(ready+1)).toISOString(),items:Object.entries(raw).map(([code,quantity])=>({code,quantity}))});
-    return {tray,callback:{request_id,camera_id:camera,actor:'backend:nha-0'+pond,camera_revision:1,result}};
-  }
-  return {db,macro,open};
+  return {db,macro};
 }
 test('camera keys stay in SQLite, support rotation and guard the entire batch',t=>{
   const {db,macro}=create(t);
@@ -92,56 +80,43 @@ test('only setup supplies camera changes, bound to one dashboard load and curren
   await C.finishSetup(stage({key:'demo-new',enabled:0,revision:3}));
   assert.deepEqual(read(),{api_key:'demo-new',enabled:0,revision:4});
 });
-test('callbacks on separate devices save first, then emit one compact copy per pond',async t=>{
-  for(const level of [0,1,2,3]){
-  const {db,macro,open}=create(t),all=[open(1,level)];
-  const {source}=JSON.parse(db.prepare("SELECT definition FROM system_backends WHERE name='gui-nha'").get().definition);
-  const {default:deliver}=await import('data:text/javascript,'+encodeURIComponent(source));
-  const calls=[];
-  const rosa={db:{macro},iot:{command(alias,command,values){
-    assert.equal(alias,'io');
-    assert.equal(command,'nhan-nha');
-    assert.deepEqual(Object.keys(values),['du','mm','benh']);
-    const {command_template}=db.prepare('SELECT command_template FROM system_cmds WHERE cmd_id=? AND page_only=0').get(command);
-    calls.push(command_template.replace(/<<(\w+)>>/g,(_,k)=>values[k]));
-    return {accepted:true};
-  }}};
-  for(const {callback} of all.reverse()){
-    macro('shrimp-ai-result',{...callback,actor:'backend:nha-09'});
-    assert.equal(db.prepare("SELECT count(*) n FROM system_service_backend_queue WHERE request_id=?").get(callback.request_id).n,0);
-    macro('shrimp-ai-result',callback);
-    macro('shrimp-ai-result',callback);
-    const [job]=db.prepare("SELECT q.input FROM system_service_backend_queue q JOIN shrimp_trays t ON t.capture=q.request_id WHERE t.status='ok' AND t.image<>'' AND q.backend='gui-nha' AND q.request_id=?").all(callback.request_id);
-    const input=JSON.parse(job.input);
-    assert.deepEqual(await deliver(input,rosa),{sent:true});
-    assert.deepEqual(await deliver(input,rosa),{sent:false});
-  }
-  assert.deepEqual(calls,['N6,'+level+',85,0']);
-  }
-});
-test('manual review, new camera revision and expiry invalidate a pending copy without erasing history',t=>{
-  for(const pond of [1,2,3]){
-    const {db,macro,open}=create(t),{tray,callback}=open(1);
-    macro('shrimp-ai-result',callback);
-    if(pond===1)assert.equal(macro('shrimp-correct',{pond:1,tray,camera:'CAM01',device:'IO2620001',
-      patch:'{"leftover_level":2}',expected:0,operator:'test',reason:'test'})[0].saved,1);
-    if(pond===2)assert.equal(macro('shrimp-camera-save',{updates:JSON.stringify([{camera:'CAM01',revision:1,key:'different'}])})[0].revision,2);
-    if(pond===3)db.prepare('UPDATE shrimp_sessions SET expires=unixepoch()-1 WHERE tray=?').run(tray);
-    assert.deepEqual(macro('shrimp-claim',{capture:callback.request_id}),[]);
-    assert.equal(db.prepare("SELECT count(*) n FROM shrimp_trays WHERE status='ok'").get().n,1);
-  }
-});
-
-test('accept delayed exposures only before descent and with a flash command',t=>{
-  for(const [pond,delay,flash] of [[1,7,true],[2,19,true],[3,6,false],[4,8,undefined]]){
-    const {db,macro,open}=create(t),{callback,tray}=open(1);
-    const data=JSON.parse(callback.result);
-    const {ready}=db.prepare('SELECT ready FROM shrimp_sessions WHERE tray=?').get(tray);
-    data.captured_at=new Date(1000*(ready+delay)).toISOString();
-    data.flash_requested=flash;
-    macro('shrimp-ai-result',{...callback,result:JSON.stringify(data)});
-    const row=db.prepare('SELECT status FROM shrimp_trays WHERE id=?').get(tray);
-    assert.equal(row.status,pond===1?'ok':'unclear');
-    assert.equal(macro('shrimp-claim',{capture:callback.request_id}).length,pond===1?1:0);
+test('one backend saves each observation, sends N6 only once, honours flash, time, revision and operator edits',async t=>{
+  for (const [delay,flash,state,age,rev,expected] of [
+    [5,true,'succeeded',60,1,'ok'],[18,true,'succeeded',19,1,'ok'],
+    [19,true,'succeeded',20,1,'unclear'],[4,false,'succeeded',6,1,'unclear'],
+    [3,true,'failed',7,1,'lost'],[3,true,'partial',8,1,'unclear'],
+    [3,true,'succeeded',91,1,'ok'],[3,true,'succeeded',10,2,'ok']
+  ]){
+    const {db,macro}=create(t);
+    const {source}=JSON.parse(db.prepare("SELECT definition FROM system_backends WHERE name='ket-qua-nha'").get().definition);
+    const {default:deliver}=await import('data:text/javascript,'+encodeURIComponent(source));
+    const ready=Math.floor(Date.now()/1000)-age;
+    const input={request_id:randomUUID(),camera_id:'CAM01',camera_revision:rev,status:state,params:{c5:17,c6:ready},
+      captured_at:new Date((ready+delay)*1000).toISOString(),flash_requested:flash,image_saved:true,
+      image_url:'https://example.test/photo.jpg',items:Object.entries({leftover_level:2,shrimp_length_mm:85,disease_level:0})
+        .map(([code,quantity])=>({code,quantity}))};
+    // ROSA's database worker stringifies scalar bindings and acknowledges an empty result.
+    const worker=(name,args)=>{
+      const rows=macro(name,Object.fromEntries(Object.entries(args).map(([k,v])=>[k,String(v)])));
+      return rows.length?rows:[{c1:'ok'}];
+    };
+    const calls=[],rosa={db:{macro:worker},iot:{command(alias,command,values){
+      assert.equal(db.prepare("SELECT status FROM shrimp_trays").get().status,'ok');
+      assert.equal(alias,'io');assert.equal(command,'nhan-nha');
+      assert.deepEqual(Object.keys(values),['du','mm','benh']);
+      const {command_template}=db.prepare('SELECT command_template FROM system_cmds WHERE cmd_id=? AND page_only=0').get(command);
+      calls.push(command_template.replace(/<<(\w+)>>/g,(_,k)=>values[k]));
+      return {accepted:true};
+    }}};
+    const allowed=expected==='ok'&&age<90&&rev===1;
+    assert.equal((await deliver(input,rosa)).sent,allowed);
+    assert.equal((await deliver(input,rosa)).sent,false);
+    const rows=macro('shrimp-history',{device:'IO2620001',pond:1,camera:'CAM01'});
+    assert.equal(rows.length,1);assert.equal(rows[0].feedSeconds,17);assert.equal(rows[0].status,expected);
+    assert.equal(rows[0].image,input.image_url);
+    assert.equal(macro('shrimp-correct',{pond:1,tray:rows[0].id,camera:'CAM01',device:'IO2620001',
+      patch:'{"leftover_level":1}',expected:0,operator:'test',reason:'test'})[0].saved,1);
+    assert.equal((await deliver(input,rosa)).sent,false);
+    assert.deepEqual(calls,allowed?['N6,2,85,0']:[]);
   }
 });

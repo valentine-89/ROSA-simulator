@@ -5,8 +5,7 @@ const data={io_id:'<<ioid>>',io_source:'<<io_source>>',io_objects:[],io_programs
 function variable(addr,ob_name,ob_desc,ob_value=''){
   data.io_objects.push({ob_id:addr,ob_name,ob_type:'variable',ob_content:'#'+addr,ob_value,ob_desc,ob_state:1});
 }
-variable(801,'ROSA · Trạng thái','Đường gửi telemetry','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
-variable(802,'ROSA · Đọc nhá','Đặt tại IO. https://rosa.technology/bw/<IOID>/nha-01,X-API-Key: <khóa backend>');
+variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
 variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng','17,60,70,300,4,21600,64800,2000,ON');
 variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa','0,22,1,6000');
 variable(1009,'Hẹn buổi sáng','HHMM, cập nhật khi đặt lịch','0600');
@@ -129,10 +128,10 @@ group(8,'ROSA','Trạng thái và yêu cầu chụp');
 const fields={T:'1001.1',feed:'1001.2',scatter:'1001.3',period:'1001.4',N:'1001.5',start:'1001.6',end:'1001.7',down:'1001.8',
   downMax:'1002.4',min:'1002.1',max:'1002.2',step:'1002.3',count:'101.2',next:'101.5',state:'101.1',stop:'1001.9'};
 const payload=Object.entries(fields).map(([key,ref])=>'"'+key+'="#'+ref).join(',');
-add(8,'Gửi trạng thái hoặc gọi chụp',`[#1>0](
-  [#802<>""](D23,#802,,#1,#2)
+add(8,'Gửi trạng thái hoặc gọi chụp',`[#801=""](D8)
+[#1>0](
+  D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#2,#1
   D8
 )
-[#801=""](D8)
 D23,#801,,"telemetry",${payload},"ready=MINI2"`,['Lúc chụp','Giây đã rải'],false,true);
 fs.writeFileSync(path.join(__dirname,'shrimp-feeding-mini.iodata'),JSON.stringify(data,null,2)+'\n');

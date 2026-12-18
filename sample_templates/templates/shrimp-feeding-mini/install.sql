@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS shrimp_edits(
 CREATE TABLE IF NOT EXISTS system_pages(page_id TEXT PRIMARY KEY,html TEXT NOT NULL,require_email INTEGER DEFAULT 0,require_phone INTEGER DEFAULT 1,sync_id TEXT NOT NULL,enabled INTEGER DEFAULT 1,title TEXT,meta TEXT);
 CREATE TABLE IF NOT EXISTS system_cmds(cmd_id TEXT PRIMARY KEY,command_template TEXT NOT NULL,require_email INTEGER DEFAULT 0,require_phone INTEGER DEFAULT 1,sync_id TEXT NOT NULL,params_schema TEXT,enabled INTEGER DEFAULT 1,page_only INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS system_service_macros(name TEXT PRIMARY KEY,service TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS system_ai_cameras(camera_id TEXT PRIMARY KEY,area_name TEXT NOT NULL,api_key TEXT NOT NULL,sync_id TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,revision INTEGER NOT NULL DEFAULT 1,product_map TEXT NOT NULL DEFAULT '[]',callback_macro TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS system_ai_cameras(camera_id TEXT PRIMARY KEY,area_name TEXT NOT NULL,api_key TEXT NOT NULL,sync_id TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,revision INTEGER NOT NULL DEFAULT 1,product_map TEXT NOT NULL DEFAULT '[]',callback_macro TEXT NOT NULL DEFAULT '',device_backend TEXT NOT NULL DEFAULT '',capture_profile TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS system_backends(name TEXT PRIMARY KEY,definition TEXT NOT NULL,updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS system_service_backend_queue(service TEXT NOT NULL,request_id TEXT NOT NULL,macro TEXT NOT NULL,backend TEXT NOT NULL,input TEXT NOT NULL,run_id TEXT,PRIMARY KEY(service,request_id,macro,backend));
 CREATE TABLE IF NOT EXISTS shrimp_sessions(
@@ -22,51 +22,6 @@ CREATE TABLE IF NOT EXISTS shrimp_sessions(
     );
 CREATE INDEX IF NOT EXISTS shrimp_taken ON shrimp_trays(sync_id,device,pond,camera,taken DESC,id DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS shrimp_camera_key ON system_ai_cameras(api_key) WHERE api_key<>'';
-INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-ai-result','','
-    UPDATE shrimp_sessions SET request=:request_id,simulated=1
-    WHERE request IS NULL AND CAST(json_extract(:result,''$.simulated'') AS INTEGER)=1
-      AND tray IN (SELECT id FROM shrimp_trays WHERE sync_id=:sync_id AND device=:ioid AND camera=:camera_id
-        AND :actor=''backend''||char(58)||''nha-0''||pond AND status=''waiting'' ORDER BY id DESC LIMIT 1)
-      AND ready BETWEEN unixepoch()-4 AND unixepoch()+1;
-    UPDATE shrimp_trays SET
-      (status,raw,image,taken,capture)=(
-        WITH items AS (
-          SELECT json_extract(value,''$.code'') code,json_extract(value,''$.quantity'') qty,json_type(value,''$.quantity'') kind
-          FROM json_each(:result,''$.items'')
-        ), m AS (
-          SELECT count(*) n,
-            CASE WHEN count(*) FILTER(WHERE code=''leftover_level'')=1 THEN max(qty) FILTER(WHERE code=''leftover_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END du,
-            CASE WHEN count(*) FILTER(WHERE code=''shrimp_length_mm'')=1 THEN max(qty) FILTER(WHERE code=''shrimp_length_mm'' AND kind=''integer'' AND qty BETWEEN 1 AND 999) END mm,
-            CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 THEN max(qty) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END benh,
-            unixepoch(json_extract(:result,''$.captured_at'')) shot
-          FROM items
-        )
-        SELECT CASE WHEN json_extract(:result,''$.status'') IN (''busy'',''failed'',''unknown'') THEN ''lost''
-          WHEN json_extract(:result,''$.status'')=''succeeded'' AND json_extract(:result,''$.image_saved'')=1
-            AND (length(json_extract(:result,''$.image_url''))>0 OR s.simulated=1)
-            AND (s.simulated=1 OR json_type(:result,''$.flash_requested'')=''true'')
-            AND n=3 AND du IS NOT NULL AND mm IS NOT NULL AND benh IS NOT NULL
-            AND shot>=s.ready AND shot<s.ready+19 THEN ''ok'' ELSE ''unclear'' END,
-          json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh),
-          coalesce(json_extract(:result,''$.image_url''),''''),coalesce(shot,s.ready),:request_id
-        FROM m JOIN shrimp_sessions s ON s.tray=shrimp_trays.id
-      )
-    WHERE sync_id=:sync_id AND device=:ioid AND camera=:camera_id AND :actor=''backend''||char(58)||''nha-0''||pond
-      AND status=''waiting'' AND id=(SELECT tray FROM shrimp_sessions WHERE request=:request_id);
-    INSERT OR IGNORE INTO system_service_backend_queue(service,request_id,macro,backend,input)
-    SELECT ''ai-count'',:request_id,''shrimp-ai-result'',''gui-nha'',json_object(''capture'',:request_id)
-    FROM shrimp_trays t JOIN shrimp_sessions s ON t.id=s.tray
-      JOIN system_ai_cameras c ON c.camera_id=t.camera AND c.sync_id=t.sync_id
-    WHERE t.sync_id=:sync_id AND t.device=:ioid AND t.camera=:camera_id AND t.capture=:request_id
-      AND t.status=''ok'' AND t.revision=0 AND c.enabled=1 AND c.revision=CAST(:camera_revision AS INTEGER)
-      AND s.revision=c.revision AND s.expires>unixepoch() AND s.sent=0 AND s.simulated=0
-      AND t.id=(SELECT max(id) FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device AND pond=t.pond)',1);
-INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-bind','','
-    UPDATE shrimp_sessions SET request=NULLIF(:capture,'''')
-      WHERE tray=CAST(:tray AS INTEGER) AND request IS NULL
-      AND EXISTS(SELECT 1 FROM shrimp_trays WHERE id=shrimp_sessions.tray AND sync_id=:sync_id AND device=:ioid);
-    UPDATE shrimp_trays SET status=''lost'' WHERE id=CAST(:tray AS INTEGER) AND sync_id=:sync_id AND device=:ioid
-      AND :capture='''' AND status=''waiting''',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-camera-save','','
     UPDATE system_ai_cameras AS target
     SET api_key=coalesce(nullif(trim(json_extract(item.value,''$.key'')),''''),api_key),
@@ -76,11 +31,11 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
           OR enabled<>coalesce(json_extract(item.value,''$.enabled''),enabled))
     FROM json_each(:updates) AS item
     WHERE target.camera_id=json_extract(item.value,''$.camera'')
-      AND target.sync_id=:sync_id AND target.callback_macro=''shrimp-ai-result''
+      AND target.sync_id=:sync_id AND target.device_backend=''ket-qua-nha''
       AND json_type(:updates)=''array'' AND json_array_length(:updates) =1
       AND json_array_length(:updates)=(SELECT count(DISTINCT c.camera_id)
         FROM json_each(:updates) AS u JOIN system_ai_cameras AS c ON c.camera_id=json_extract(u.value,''$.camera'')
-        WHERE c.sync_id=:sync_id AND c.callback_macro=''shrimp-ai-result''
+        WHERE c.sync_id=:sync_id AND c.device_backend=''ket-qua-nha''
           AND c.camera_id=''CAM01''
           AND json_type(u.value,''$.revision'')=''integer'' AND c.revision=json_extract(u.value,''$.revision'')
           AND (json_type(u.value,''$.enabled'') IS NULL OR json_extract(u.value,''$.enabled'') IN (0,1))
@@ -94,19 +49,11 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
       AND json_array_length(:updates)=(SELECT count(DISTINCT nullif(trim(json_extract(value,''$.key'')),''''))
         +sum(trim(json_extract(value,''$.key''))='''') FROM json_each(:updates));
     SELECT changes() saved,status.* FROM (SELECT camera_id,area_name,revision,enabled,CASE WHEN api_key<>'''' THEN 1 ELSE 0 END AS has_key
-    FROM system_ai_cameras WHERE sync_id=:sync_id AND callback_macro=''shrimp-ai-result''
+    FROM system_ai_cameras WHERE sync_id=:sync_id AND device_backend=''ket-qua-nha''
       AND camera_id=''CAM01'' ORDER BY camera_id) status ORDER BY camera_id',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-cameras','','SELECT camera_id,area_name,revision,enabled,CASE WHEN api_key<>'''' THEN 1 ELSE 0 END AS has_key
-    FROM system_ai_cameras WHERE sync_id=:sync_id AND callback_macro=''shrimp-ai-result''
+    FROM system_ai_cameras WHERE sync_id=:sync_id AND device_backend=''ket-qua-nha''
       AND camera_id=''CAM01'' ORDER BY camera_id',1);
-INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-claim','','
-    UPDATE shrimp_sessions SET sent=1 WHERE request=:capture AND sent=0 AND expires>unixepoch()
-      AND tray IN (SELECT t.id FROM shrimp_trays t JOIN system_ai_cameras c ON c.camera_id=t.camera AND c.sync_id=t.sync_id
-        WHERE t.sync_id=:sync_id AND t.device=:ioid AND t.status=''ok'' AND t.capture=:capture AND t.revision=0
-          AND c.enabled=1 AND c.revision=shrimp_sessions.revision
-          AND t.id=(SELECT max(id) FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device AND pond=t.pond));
-    SELECT pond,json_extract(raw,''$.leftover_level'') du,json_extract(raw,''$.shrimp_length_mm'') mm,json_extract(raw,''$.disease_level'') benh
-      FROM shrimp_trays WHERE id=(SELECT tray FROM shrimp_sessions WHERE request=:capture) AND changes()=1',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-correct','','
   INSERT INTO shrimp_edits(tray,revision,ts,operator,reason,before_json,after_json)
     SELECT id,revision+1,unixepoch(),trim(:operator),trim(:reason),json_patch(raw,patch),json_patch(raw,:patch)
@@ -164,26 +111,47 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
     status=''lost'' AND excluded.status IN (''ok'',''unclear''));
   SELECT changes() AS saved
 ',1);
-INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-open','','
-    INSERT OR IGNORE INTO shrimp_trays(sync_id,device,pond,camera,capture,taken,seconds,status,raw)
-    SELECT :sync_id,:ioid,CAST(:pond AS INTEGER),c.camera_id,''ready-''||:ready,CAST(:ready AS INTEGER),CAST(:seconds AS INTEGER),''waiting'',''{}''
-    FROM system_ai_cameras c WHERE c.camera_id=:camera AND c.sync_id=:sync_id AND c.enabled=1
-      AND CAST(:ready AS INTEGER) BETWEEN unixepoch()-1 AND unixepoch()+1
-      AND CAST(:seconds AS INTEGER) BETWEEN 1 AND 600
-      AND NOT EXISTS(SELECT 1 FROM shrimp_sessions s JOIN shrimp_trays t ON t.id=s.tray
-        WHERE t.sync_id=:sync_id AND t.device=:ioid AND t.pond=CAST(:pond AS INTEGER) AND s.ready>=unixepoch()-25);
-    INSERT INTO shrimp_sessions(tray,ready,expires,revision)
-    SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,revision
-    FROM system_ai_cameras WHERE changes()=1 AND camera_id=:camera AND sync_id=:sync_id;
-    SELECT tray FROM shrimp_sessions WHERE tray=last_insert_rowid() AND changes()=1',1);
+INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-record','','
+    INSERT OR IGNORE INTO shrimp_trays(sync_id,device,pond,camera,capture,taken,seconds,image,status,raw)
+        WITH items AS (
+          SELECT json_extract(value,''$.code'') code,json_extract(value,''$.quantity'') qty,json_type(value,''$.quantity'') kind
+          FROM json_each(:reading,''$.items'')
+        ), m AS (
+          SELECT count(*) n,
+            CASE WHEN count(*) FILTER(WHERE code=''leftover_level'')=1 THEN max(qty) FILTER(WHERE code=''leftover_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END du,
+            CASE WHEN count(*) FILTER(WHERE code=''shrimp_length_mm'')=1 THEN max(qty) FILTER(WHERE code=''shrimp_length_mm'' AND kind=''integer'' AND qty BETWEEN 1 AND 999) END mm,
+            CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 THEN max(qty) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END benh,
+            unixepoch(json_extract(:reading,''$.captured_at'')) shot
+          FROM items
+        )
+        SELECT :sync_id,:ioid,1,:camera,:capture,coalesce(shot,CAST(:ready AS INTEGER)),CAST(:seconds AS INTEGER),
+          coalesce(json_extract(:reading,''$.image_url''),''''),
+          CASE WHEN json_extract(:reading,''$.status'') IN (''busy'',''failed'',''unknown'') THEN ''lost''
+          WHEN json_extract(:reading,''$.status'')=''succeeded'' AND json_extract(:reading,''$.image_saved'')=1
+            AND (length(json_extract(:reading,''$.image_url''))>0 OR :sync_id=''SIM_SYNC'')
+            AND (:sync_id=''SIM_SYNC'' OR json_type(:reading,''$.flash_requested'')=''true'')
+            AND n=3 AND du IS NOT NULL AND mm IS NOT NULL AND benh IS NOT NULL
+            AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN ''ok'' ELSE ''unclear'' END,
+          json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh)
+        FROM m WHERE :camera=''CAM01'' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 1 AND 600;
+    INSERT OR IGNORE INTO shrimp_sessions(tray,ready,expires,request,revision,simulated)
+      SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,:capture,CAST(:revision AS INTEGER),:sync_id=''SIM_SYNC'' WHERE changes()=1;
+    UPDATE shrimp_sessions SET sent=1
+      WHERE changes()=1 AND request=:capture AND sent=0 AND expires>unixepoch()
+        AND tray IN (SELECT t.id FROM shrimp_trays t JOIN system_ai_cameras c
+          ON c.camera_id=t.camera AND c.sync_id=t.sync_id
+          WHERE t.sync_id=:sync_id AND t.device=:ioid AND t.status=''ok'' AND t.revision=0
+            AND c.enabled=1 AND c.revision=CAST(:revision AS INTEGER) AND c.device_backend=''ket-qua-nha''
+            AND t.id=(SELECT id FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device
+              AND pond=1 ORDER BY taken DESC,id DESC LIMIT 1));
+    SELECT json_extract(raw,''$.leftover_level'') du,json_extract(raw,''$.shrimp_length_mm'') mm,
+           json_extract(raw,''$.disease_level'') benh
+      FROM shrimp_trays WHERE id=(SELECT tray FROM shrimp_sessions WHERE request=:capture) AND changes()=1
+  ',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-sim-photo','','
     UPDATE shrimp_trays SET image=:image WHERE id=CAST(:tray AS INTEGER) AND sync_id=:sync_id AND device=:ioid
       AND pond=CAST(:pond AS INTEGER) AND camera=:camera AND image='''' AND :image LIKE ''data''||char(58)||''image/svg+xml;base64,%''
       AND EXISTS(SELECT 1 FROM shrimp_sessions WHERE tray=shrimp_trays.id AND simulated=1)',1);
-INSERT OR IGNORE INTO system_service_macros(name,service) VALUES('shrimp-ai-result','ai-count');
-INSERT OR IGNORE INTO system_pages(page_id,html,require_email,require_phone,sync_id,enabled,title,meta) VALUES('nha-01','<html lang="vi"><title>Nhá</title></html>',0,1,'<<syncid>>',1,'Nhá 1','{"hideLink":true,"publicApi":{"context":{"camera_id":"CAM01"},"commandTarget":{"type":"ai-count","cameraParam":"camera_id","callbackMacro":"shrimp-ai-result","queueSeconds":2},"allowedCommands":["chup-01"],"backendCommands":{"chup-01":["nha-01"]}}}');
-INSERT OR IGNORE INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,enabled,revision,product_map,callback_macro) VALUES('CAM01','Ao 01','','<<syncid>>',1,1,'[{"code":"leftover_level"},{"code":"shrimp_length_mm"},{"code":"disease_level"}]','shrimp-ai-result');
-INSERT OR IGNORE INTO system_cmds(cmd_id,command_template,require_email,require_phone,sync_id,params_schema,enabled,page_only) VALUES('chup-01','ai-count',0,1,'<<syncid>>','{"camera_id":{"type":"string","required":true,"enum":["CAM01"]},"request_id":{"type":"string","required":true,"maxLength":36,"pattern":"^[0-9a-fA-F-]{36}$"}}',1,1);
+INSERT OR IGNORE INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,enabled,revision,product_map,callback_macro,device_backend,capture_profile) VALUES('CAM01','Ao 01','','<<syncid>>',1,1,'[{"code":"leftover_level"},{"code":"shrimp_length_mm"},{"code":"disease_level"}]','','ket-qua-nha','shrimp-tray');
 INSERT OR IGNORE INTO system_cmds(cmd_id,command_template,require_email,require_phone,sync_id,params_schema,enabled,page_only) VALUES('nhan-nha','N6,<<du>>,<<mm>>,<<benh>>',0,0,'<<syncid>>','{"du":{"type":"integer","min":0,"max":3,"required":true},"mm":{"type":"integer","min":1,"max":999,"required":true},"benh":{"type":"integer","min":0,"max":3,"required":true}}',1,0);
-INSERT OR IGNORE INTO system_backends(name,definition,updated_at) VALUES('gui-nha','{"name":"gui-nha","contractVersion":1,"source":"export default async function main(input,rosa){\n    const capture=input.capture;\n    const [row]=await rosa.db.macro(\"shrimp-claim\",{capture});\n    if(!row?.pond)return {sent:false};\n    const {pond,du,mm,benh}=row;\n    const delivery=await rosa.iot.command(\"io\",\"nhan-nha\",{du,mm,benh});\n    return {sent:delivery.accepted===true};\n  }","inputSchema":{"type":"object","properties":{"capture":{"type":"string","minLength":36,"maxLength":36}},"required":["capture"],"additionalProperties":false},"outputSchema":{"type":"object"},"permissions":{"macros":["shrimp-claim"],"reports":[],"devices":{"io":{"ioid":"self","commands":["nhan-nha"]}},"services":{"ai-count":["shrimp-ai-result"]}}}',1);
-INSERT OR IGNORE INTO system_backends(name,definition,updated_at) VALUES('nha-01','{"name":"nha-01","contractVersion":1,"source":"export default async function main(input,rosa){\n      const [session]=await rosa.db.macro(\"shrimp-open\",{pond:1,camera:\"CAM01\",ready:input.c1,seconds:input.c2});\n      if(!session?.tray)return {accepted:false};\n      let job;\n      try{job=await rosa.page.command(\"nha-01\",\"chup-01\",{camera_id:\"CAM01\"});}\n      catch(e){await rosa.db.macro(\"shrimp-bind\",{tray:session.tray,capture:\"\"});throw e;}\n      const capture=job.already_running?\"\":job.request_id||\"\";\n      await rosa.db.macro(\"shrimp-bind\",{tray:session.tray,capture});\n      if(!job.simulated||!capture)return {accepted:!!capture};\n      // Only Simulator calls the callback synchronously and lacks the service dispatcher.\n      const [row]=await rosa.db.macro(\"shrimp-claim\",{capture});\n    if(!row?.pond)return {sent:false};\n    const {pond,du,mm,benh}=row;\n    const delivery=await rosa.iot.command(\"io\",\"nhan-nha\",{du,mm,benh});\n    return {sent:delivery.accepted===true};\n    }","inputSchema":{"type":"object","properties":{"c1":{"type":"integer","minimum":1},"c2":{"type":"integer","minimum":1,"maximum":600}},"required":["c1","c2"],"additionalProperties":false},"outputSchema":{"type":"object"},"permissions":{"macros":["shrimp-open","shrimp-bind","shrimp-claim"],"reports":[],"devices":{"io":{"ioid":"self","commands":["nhan-nha"]}},"pages":{"nha-01":["chup-01"]}}}',1);
+INSERT OR IGNORE INTO system_backends(name,definition,updated_at) VALUES('ket-qua-nha','{"name":"ket-qua-nha","contractVersion":1,"source":"export default async function main(input,rosa){\n    const [row]=await rosa.db.macro(\"shrimp-record\",{\n      capture:input.request_id,camera:input.camera_id,revision:input.camera_revision,\n      seconds:Number(input.params.c5),ready:Number(input.params.c6),reading:JSON.stringify(input)\n    });\n    if(row?.du==null || row.mm==null || row.benh==null)return {sent:false};\n    const {du,mm,benh}=row;\n    const delivery=await rosa.iot.command(\"io\",\"nhan-nha\",{du,mm,benh});\n    return {sent:delivery.accepted===true};\n  }","inputSchema":{"type":"object","properties":{"request_id":{"type":"string","minLength":36,"maxLength":36},"camera_id":{"const":"CAM01"},"camera_revision":{"type":"integer"},"requested_at":{"type":"integer"},"status":{"type":"string"},"items":{"type":"array"},"captured_at":{"type":"string"},"image_url":{"type":"string"},"image_saved":{"type":"boolean"},"flash_requested":{"type":"boolean"},"error":{"type":"string"},"params":{"type":"object","required":["c5","c6"],"properties":{"c5":{},"c6":{}},"additionalProperties":false}},"required":["request_id","camera_id","camera_revision","requested_at","status","items","captured_at","image_url","image_saved","flash_requested","error","params"],"additionalProperties":false},"outputSchema":{"type":"object"},"permissions":{"macros":["shrimp-record"],"reports":[],"devices":{"io":{"ioid":"self","commands":["nhan-nha"]}},"services":{"ai-count":["device-result"]}}}',1);

@@ -154,7 +154,7 @@ def restore():
 def instructions(case):
     seq=[f'#801=http://127.0.0.1:{port}/api' if c.startswith('#801=') else c for c in installed]
     assert all('https:' not in cmd for cmd in seq)
-    if case!='OFFLINE':seq.append(f'#802=http://127.0.0.1:{port}/bw/IO262test/nha-01')
+    assert not any(c.startswith('#802=') for c in seq)
     if case=='FRESH':
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
@@ -177,7 +177,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         b=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         calls.append((self.path,b,self.headers.get('Authorization')))
-        self.send_response(202 if self.path.startswith('/bw') else 200)
+        if case=='OFFLINE' and b.get('c1')=='ai-count':return
+        self.send_response(200)
         self.end_headers()
         self.wfile.write(b'{"c1":"OK"}')
 with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryDirectory(prefix='shrimp-io-') as d:
@@ -197,7 +198,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
         bus=p.stderr
-        triggers=[b for u,b,h in calls if u=='/bw/IO262test/nha-01']
+        assert all(u=='/api' for u,b,h in calls)
+        triggers=[b for u,b,h in calls if b.get('c1')=='ai-count']
+        def exposure(at):
+            return {'c1':'ai-count','c2':'CAM01','c3':'ket-qua-nha','c4':1,'c5':17,'c6':1780279200+at}
         if os.getenv('SHOW'):print(bus[-2300:],triggers,calls[:1])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert 'READ U267' not in bus
@@ -218,13 +222,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             for when in (300,600,900,1200,1500):
                 assert all(x in motors for x in cycle(when+5,18 if when==1500 else 17))
             assert '1439 #101.2 -> 4' in bus and 'BUS 1445 102.0=GOHOME' in bus and bus.count('GOHOME')==1
-            assert 'BUS 1466 102.0=2000' in bus and triggers==[{'c1':1780280646,'c2':17}]
+            assert 'BUS 1466 102.0=2000' in bus and triggers==[exposure(1446)]
             assert '1538 #1001 -> 18,60,70,300,4,21600,64800,2000,ON' in bus
         elif case=='REPEAT':
             # Two consecutive missed HOME events and no AI replies must not lock the pond.
             check_motors(cycle(60)+cycle(180)+cycle(300))
             assert tray_bus==[(120,'GOHOME'),(170,'2000'),(240,'GOHOME'),(290,'2000')],tray_bus
-            assert triggers==[{'c1':1780279200+at,'c2':17} for at in (150,270)],triggers
+            assert triggers==[exposure(at) for at in (150,270)],triggers
             assert '#101 -> SAN SANG,1,17,0,' in bus and '#1001 -> 17,60,70,120,1,32460,36000,2000,OFF' in bus,bus
         elif case=='ONE':check_motors(cycle(60,1,58,68))
         elif case=='ZERO':assert not motors and not triggers
@@ -255,7 +259,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert f'BUS {at+20} 102.0=2000' in bus
             assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus
             assert tray_bus==[(120,'GOHOME'),(at+20,'2000')],tray_bus
-            assert triggers==([] if case=='OFFLINE' else [{'c1':1780279200+at,'c2':17}]),triggers
+            assert triggers==[exposure(at)],triggers
             states=[b.get('state') for u,b,h in calls if u=='/api' and b.get('stop')=='OFF']
             assert ('HOME TIMEOUT' in states)==timeout and ('CHUP' in states)!=timeout,states
         print(case,'OK',flush=True)

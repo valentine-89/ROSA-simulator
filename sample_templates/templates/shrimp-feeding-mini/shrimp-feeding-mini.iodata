@@ -4,20 +4,11 @@
   "io_objects": [
     {
       "ob_id": 801,
-      "ob_name": "ROSA · Trạng thái",
+      "ob_name": "ROSA · API chung",
       "ob_type": "variable",
       "ob_content": "#801",
       "ob_value": "https://rosa.technology/api/<<sessionid>>/<<syncid>>",
-      "ob_desc": "Đường gửi telemetry",
-      "ob_state": 1
-    },
-    {
-      "ob_id": 802,
-      "ob_name": "ROSA · Đọc nhá",
-      "ob_type": "variable",
-      "ob_content": "#802",
-      "ob_value": "",
-      "ob_desc": "Đặt tại IO. https://rosa.technology/bw/<IOID>/nha-01,X-API-Key: <khóa backend>",
+      "ob_desc": "Gửi telemetry và gọi AI Count",
       "ob_state": 1
     },
     {
@@ -330,7 +321,7 @@
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#1>0](\n  [#802<>\"\"](D23,#802,,#1,#2)\n  D8\n)\n[#801=\"\"](D8)\nD23,#801,,\"telemetry\",\"T=\"#1001.1,\"feed=\"#1001.2,\"scatter=\"#1001.3,\"period=\"#1001.4,\"N=\"#1001.5,\"start=\"#1001.6,\"end=\"#1001.7,\"down=\"#1001.8,\"downMax=\"#1002.4,\"min=\"#1002.1,\"max=\"#1002.2,\"step=\"#1002.3,\"count=\"#101.2,\"next=\"#101.5,\"state=\"#101.1,\"stop=\"#1001.9,\"ready=MINI2\"",
+          "n_content": "[#801=\"\"](D8)\n[#1>0](\n  D23,#801,,\"ai-count\",\"CAM01\",\"ket-qua-nha\",1,#2,#1\n  D8\n)\nD23,#801,,\"telemetry\",\"T=\"#1001.1,\"feed=\"#1001.2,\"scatter=\"#1001.3,\"period=\"#1001.4,\"N=\"#1001.5,\"start=\"#1001.6,\"end=\"#1001.7,\"down=\"#1001.8,\"downMax=\"#1002.4,\"min=\"#1002.1,\"max=\"#1002.2,\"step=\"#1002.3,\"count=\"#101.2,\"next=\"#101.5,\"state=\"#101.1,\"stop=\"#1001.9,\"ready=MINI2\"",
           "n_natural": "",
           "n_local_def": [
             {
