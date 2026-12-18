@@ -216,7 +216,7 @@
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "D4#1,#1001.8\nD4#102,0\nD4#101.1,\"GOHOME\"\nD1O102'GOHOME'\nD4#3,#904+30\nL30(\n  W1\n  [I102=\"STOPPED\"&O102=\"0/0\"](D4#2,1 D7,2)\n  [#904>=#3](D7,2)\n)\n[#2<>1](D4O102,O102+0)\n[#1001.9=\"OFF\"](\n  [#2=1](D4#101.1,\"CHUP\")(D4#101.1,\"HOME TIMEOUT\")\n  D5N8,#904,#101.3\n  D5N8\n  W20\n)\nD4O102,#1\n[#1001.9=\"OFF\"](D4#101.1,\"SAN SANG\")\nD4#101.4,0 D5N8",
+          "n_content": "D4#1,#1001.8\nD4#102,0\nD4#101.1,\"GOHOME\"\nD1O102'GOHOME'\nW30I102-1\n[#100>0](\n  D4#2,\"HOME TIMEOUT\"\n  D4O102,O102+0\n)(D4#2,\"CHUP\")\n[#1001.9=\"OFF\"](\n  D4#101.1,#2\n  D5N8,#904,#101.3\n  D5N8\n  W20\n)\nD4O102,#1\n[#1001.9=\"OFF\"](D4#101.1,\"SAN SANG\")\nD4#101.4,0 D5N8",
           "n_natural": "",
           "n_local_def": [
             {
@@ -229,13 +229,7 @@
               "l_id": 2,
               "l_type": "variable",
               "l_cm": "#2",
-              "l_natural": "Đã về HOME"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Hạn chờ HOME"
+              "l_natural": "Trạng thái khi chụp"
             }
           ]
         }

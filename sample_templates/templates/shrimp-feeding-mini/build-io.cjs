@@ -20,7 +20,8 @@ function group(io_group_id,io_group,io_group_desc){
 function add(id,n_name,n_content,names=[],reply=false,multi=false){
   const n_local_def=names.map((l_natural,k)=>({l_id:k+1,l_type:'variable',l_cm:'#'+(k+1),l_natural}));
   if(id>50||Buffer.byteLength(n_content)>792||names.length>20)throw Error('Giới hạn IO262 · N'+id);
-  for(const [,k] of n_content.matchAll(/#(\d+)/g))if(+k<101&&!names[k-1])throw Error('Thiếu #'+k);
+  // #100 is the task timeout flag, not a local variable.
+  for(const [,k] of n_content.matchAll(/#(\d+)/g))if(+k<100&&!names[k-1])throw Error('Thiếu #'+k);
   current.io_n_list.push({n_id:String(id),n_name,n_mode:multi?'2':'1',n_returncm:reply,n_disabledcm:false,n_content,n_natural:'',n_local_def});
 }
 const off="D1O101.1'0'O101.2'0'";
@@ -88,22 +89,20 @@ add(5,'Kéo nhá, chụp và hạ',`D4#1,#1001.8
 D4#102,0
 D4#101.1,"GOHOME"
 D1O102'GOHOME'
-D4#3,#904+30
-L30(
-  W1
-  [I102="STOPPED"&O102="0/0"](D4#2,1 D7,2)
-  [#904>=#3](D7,2)
-)
-[#2<>1](D4O102,O102+0)
+W30I102-1
+[#100>0](
+  D4#2,"HOME TIMEOUT"
+  D4O102,O102+0
+)(D4#2,"CHUP")
 [#1001.9="OFF"](
-  [#2=1](D4#101.1,"CHUP")(D4#101.1,"HOME TIMEOUT")
+  D4#101.1,#2
   D5N8,#904,#101.3
   D5N8
   W20
 )
 D4O102,#1
 [#1001.9="OFF"](D4#101.1,"SAN SANG")
-D4#101.4,0 D5N8`,['Vị trí hạ','Đã về HOME','Hạn chờ HOME']);
+D4#101.4,0 D5N8`,['Vị trí hạ','Trạng thái khi chụp']);
 
 group(6,'Kết quả Vision','ROSA gửi cám dư, chiều dài tôm và mức bệnh');
 add(6,'Điều chỉnh thời gian',`[#3=""](D9,"INVALID")

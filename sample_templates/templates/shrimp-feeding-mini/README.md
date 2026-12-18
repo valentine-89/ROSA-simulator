@@ -26,10 +26,12 @@
 | 1 | Khởi tạo và gửi trạng thái mỗi 40 giây |
 | 3 | Nhận SET, STOP hoặc RESUME từ dashboard |
 | 4 | `T#1009` hẹn giờ mở buổi sáng một lần, sau đó dùng W theo chu kỳ |
-| 5 | GOHOME, chờ HOME tối đa 30 giây, gọi chụp kể cả khi hết hạn, chờ 20 giây rồi hạ tới vị trí đã chốt |
+| 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,bệnh` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
 | 8 | Gửi telemetry hoặc gọi `nha-01` bằng D23 |
+
+N5 chờ sự kiện dừng DES1 của U567 trực tiếp trên `I102-1`. Khi nhận sự kiện, `#100` bằng 0. Nếu hết 30 giây, `#100` bằng 1, IO giữ trục ở vị trí hiện tại và báo `HOME TIMEOUT`. Cả hai trường hợp đều gọi chụp khi ao đang bật, chờ 20 giây rồi hạ tới độ sâu đã chốt. N5 không đọc lặp I102 hoặc O102. Sự kiện dừng không xác nhận vị trí cơ khí.
 
 `#1009` chứa giờ mở dạng HHMM, mặc định `0600`. N3 cập nhật khi đổi lịch. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Thời gian rải nằm trong chu kỳ. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 

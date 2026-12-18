@@ -27,11 +27,11 @@ src=src[:w]+r'''
     }else if(index==1){
         int a=0;
         if(payload&&*payload){
-            if(!strcmp(payload,"GOHOME")){if(a || !getenv("HOME_CLOSED"))pos[a]=0;}
+            if(!strcmp(payload,"GOHOME"))go_home();
             else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
         if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O102\n",(unsigned)(now-1780279200));
-        if(!a && now>=1780279320 && now<=1780279350 && (getenv("STUCK")||getenv("RECOVER")))
+        if(!a && now>=1780279320 && now<=1780279350 && getenv("STUCK"))
             strcpy(data,"-437/-10000000");
         else snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
     }else assert(!"unexpected output");
@@ -55,14 +55,25 @@ io_host_interface_status_t __wrap_io_host_interface_request_i(
         if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
         r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
         if(index==1)fprintf(stderr,"READ %u I102\n",(unsigned)(now-1780279200));
-        const int moving=index==1 && now>=1780279320 &&
-            (getenv("STUCK") || (getenv("RECOVER") && now<1780279360) || (getenv("HOME_DELAY") && now<1780279350));
-        strcpy(r->data,moving?"RUNNING":"STOPPED");
+        strcpy(r->data,"STOPPED");
         return status;
     }
     fprintf(stderr,"full %d at %u %u %u %u\n",index,*id,host->entries[0].state,host->entries[1].state,host->entries[2].state);abort();
 }
 '''+src[e:]+r'''
+static void input(unsigned index,unsigned event){
+  fprintf(stderr,"EVENT %u I%u-%u\n",(unsigned)(now-1780279200),index,event);
+  assert(io_service_runtime_context_push_input_event(
+      &svc.runtime_context,index,0,event,"STOPPED")==IO_RUNTIME_STATUS_OK);
+}
+static void go_home(void){
+  if(!getenv("HOME_CLOSED")&&!getenv("EARLY"))pos[0]=0;
+  if(getenv("NOISE"))other_at=now+1;
+  if(getenv("EARLY"))input(102,1);  // Inject before W registers, while GOHOME is still being sent.
+  else if(getenv("HOME_CLOSED"))immediate=1;
+  else if(!getenv("STUCK"))
+    home_at=now+(getenv("HOME_DELAY")?29:getenv("LATE_HOME")?31:getenv("NOISE")?6:1);
+}
 int main(void){
  if(getenv("START_POS"))pos[0]=66;
  start(); scan(1);
@@ -70,7 +81,19 @@ int main(void){
  while(fgets(buf,sizeof(buf),stdin)){
    buf[strcspn(buf,"\r\n")]=0;
    if(!buf[0])continue;
-   if(buf[0]=='!'){int sec=atoi(buf+1);while(sec-->0){scan(1000);now++;}continue;}
+   if(buf[0]=='!'){int sec=atoi(buf+1);while(sec-->0){
+     if(other_at && now>=other_at){
+       input(101,1);input(102,2);other_at=0;
+     }
+     if(home_at && now>=home_at){
+       input(102,1);home_at=0;
+     }
+     for(int ms=0;ms<1000;ms+=10){
+       if(immediate){input(102,1);immediate=0;}
+       scan(10);
+     }
+     now++;
+   }continue;}
    if(buf[0]=='+'){scan(atoi(buf+1));continue;}
    if(!strcmp(buf,"@POWER")){
      scan(1000);
@@ -90,6 +113,9 @@ int main(void){
 src=r"""
 #include <stdlib.h>
 static int outputs[1][3],pos[1]={2000};
+static long home_at,other_at;
+static int immediate;
+static void go_home(void);
 """+src+r"""
 io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t*,io_u16_t,io_u8_t,const char*);
 io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t *host,io_u16_t index,io_u8_t sub,const char *payload){
@@ -97,7 +123,7 @@ io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t *h
  fprintf(stderr,"BUS %u %u.%u=%s\n",(unsigned)(now-1780279200),index+101,sub,payload);
  if(index==0 && sub<=2)outputs[0][sub]=atoi(payload);
  else if(index==1){
-    if(!strcmp(payload,"GOHOME")){if(index!=1 || !getenv("HOME_CLOSED"))pos[0]=0;}
+    if(!strcmp(payload,"GOHOME"))go_home();
     else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[0]=atoi(payload);
  }else abort();
  return IO_HOST_INTERFACE_STATUS_OK;
@@ -137,6 +163,7 @@ def instructions(case):
     seq+=['#1009=0901','#1001=17,60,70,120,1,32460,36000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
     if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,32460,36000,2000','!155','#101.2']
     if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','N3,"RESUME"','!129','#101.2']
+    if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
     if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
     if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,32460,36000,2755','!138','#1001','#1009']
     if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,32460,36000,2777','!20','N6,2,85,0','!135','#1001']
@@ -160,9 +187,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     build(tmp)
     installed=restore()
     assert all(len(c.encode())<792 for c in installed)
+    n5=next(c for c in installed if c.startswith('N5='))
+    assert "W30I102-1[#100>0]" in n5 and 'L30(' not in n5,n5
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('1345678')
     assert 'N3^' in installed and 'N6^' in installed and 'N8:2' in installed
-    cases='normal FRESH FARM ONE STUCK HOME_CLOSED HOME_DELAY STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH FARM ONE STUCK HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -171,6 +200,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         if os.getenv('SHOW'):print(bus[-2300:],triggers,calls[:1])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert 'READ U267' not in bus
+        assert not re.search(r'READ \d+ I102',bus),bus
+        reads=re.findall(r'READ (\d+) O102',bus)
+        assert reads==(['150'] if case in ('STUCK','LATE_HOME','EARLY') else []),reads
         assert all(v in ('101','102') for v in re.findall(r'BUS \d+ (\d+)',bus))
         assert any(b.get('ready')=='MINI2' and 'down' in b and 'rev' not in b for u,b,h in calls if u=='/api'),calls[:2]
         motors=[tuple(map(int,r)) for r in re.findall(r'BUS (\d+) 101\.([12])=(\d+)',bus) if int(r[0])>5]
@@ -195,6 +227,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='PAUSE':
             check_motors(cycle(60,5)+cycle(180))
             assert '73 #101.2 -> 0' in bus and '202 #101.2 -> 1' in bus
+        elif case=='STOP_WAIT':
+            assert not triggers and 'BUS 121 102.0=2000' in bus and '#101 -> TAM DUNG' in bus,bus
+            assert not any(when>=180 for when,*_ in motors)
         elif case=='LIMITS':
             assert bus.count(' -> HOLD')==2 and '#1001 -> 17,' in bus
         elif case=='LATE':
@@ -206,14 +241,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             if case=='DURING':assert 'BUS 261 102.0=2777' in bus and ' -> HOLD' in bus
             assert any(b.get('feed')==52 and b.get('scatter')==68 and b.get('down') in (2755,2777) for u,b,h in calls if u=='/api')
         else:
-            timeout=case in ('STUCK','HOME_CLOSED')
-            at=150 if timeout or case=='HOME_DELAY' else 121
+            timeout=case in ('STUCK','LATE_HOME','EARLY')
+            at=150 if timeout else {'HOME_DELAY':149,'NOISE':126,'HOME_CLOSED':120}.get(case,121)
             check_motors(cycle(60)+cycle(180,16))
             assert 'BUS 120 102.0=GOHOME' in bus
             assert f'BUS {at+20} 102.0=2000' in bus
             assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus
             if case=='STUCK':assert 'BUS 150 102.0=-437' in bus
             assert triggers==([] if case=='OFFLINE' else [{'c1':1780279200+at,'c2':17}]),triggers
-            if timeout:assert any(b.get('state')=='HOME TIMEOUT' and b.get('stop')=='OFF' for u,b,h in calls)
+            states=[b.get('state') for u,b,h in calls if u=='/api' and b.get('stop')=='OFF']
+            assert ('HOME TIMEOUT' in states)==timeout and ('CHUP' in states)!=timeout,states
         print(case,'OK',flush=True)
     server.shutdown()
