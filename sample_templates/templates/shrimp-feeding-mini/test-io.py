@@ -1,0 +1,213 @@
+"""IO262 template regression on the IOeasy host interpreter. Mock bus and HTTP, not AVR execution."""
+import json, os, re, shlex, subprocess, tempfile, threading, base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+fw=Path.home()/'IO-luckfox'
+client=Path.home()/'vsys-server-iot-control/ioeasy-server/server/core/vlogic-runtime.js'
+template=ROOT/'shrimp-feeding-mini.iodata'
+mode=os.environ.get('SHRIMP_TEST','normal')
+src=(fw/'tests/host/test_vlogic_avr.c').read_text().split('static void run(')[0]
+src=src.replace('char line[1024]', 'char line[8192]')
+w=src.index('    static const char *const expected[]')
+e=src.index('static void start',w)
+src=src[:w]+r'''
+    io_host_interface_status_t status=__real_io_host_interface_request_o(host,index,sub,payload,id);
+    if(status!=IO_HOST_INTERFACE_STATUS_OK)return status;
+
+    char data[80]="";
+    ++requests;
+    if(payload && *payload)fprintf(stderr,"BUS %u %u.%u=%s\n",(unsigned)(now-1780279200),index+101,sub,payload);
+    if(index==0 && sub<=2){
+        int a=0;
+        if(payload&&*payload)outputs[a][sub]=atoi(payload);
+        if(!payload || !*payload)fprintf(stderr,"READ U267 %u.%u\n",index+101,sub);
+        if(getenv("STALL"))strcpy(data,"NA,ADC_ERROR,NA");
+        else snprintf(data,sizeof(data),"%d,IDLE,12.04",outputs[a][sub]);
+    }else if(index==1){
+        int a=0;
+        if(payload&&*payload){
+            if(!strcmp(payload,"GOHOME")){if(a || !getenv("HOME_CLOSED"))pos[a]=0;}
+            else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
+        }
+        if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O102\n",(unsigned)(now-1780279200));
+        if(!a && now>=1780279320 && now<=1780279350 && (getenv("STUCK")||getenv("RECOVER")))
+            strcpy(data,"-437/-10000000");
+        else snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
+    }else assert(!"unexpected output");
+    for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
+        io_host_interface_entry_t *r=&host->entries[i];
+        if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
+        r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
+        strcpy(r->data,data);
+        return status;
+    }
+    fprintf(stderr,"full %d at %u %u %u %u\n",index,*id,host->entries[0].state,host->entries[1].state,host->entries[2].state);abort();
+}
+io_host_interface_status_t __real_io_host_interface_request_i(io_host_interface_t*,io_u16_t,io_u8_t,const char*,io_u16_t*);
+io_host_interface_status_t __wrap_io_host_interface_request_i(io_host_interface_t*,io_u16_t,io_u8_t,const char*,io_u16_t*);
+io_host_interface_status_t __wrap_io_host_interface_request_i(
+ io_host_interface_t *host,io_u16_t index,io_u8_t sub,const char *payload,io_u16_t *id){
+    io_host_interface_status_t status=__real_io_host_interface_request_i(host,index,sub,payload,id);
+    if(status!=IO_HOST_INTERFACE_STATUS_OK)return status;
+    for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
+        io_host_interface_entry_t *r=&host->entries[i];
+        if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
+        r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
+        if(index==1)fprintf(stderr,"READ %u I102\n",(unsigned)(now-1780279200));
+        const int moving=index==1 && now>=1780279320 &&
+            (getenv("STUCK") || (getenv("RECOVER") && now<1780279360) || (getenv("HOME_DELAY") && now<1780279350));
+        strcpy(r->data,moving?"RUNNING":"STOPPED");
+        return status;
+    }
+    fprintf(stderr,"full %d at %u %u %u %u\n",index,*id,host->entries[0].state,host->entries[1].state,host->entries[2].state);abort();
+}
+'''+src[e:]+r'''
+int main(void){
+ if(getenv("START_POS"))pos[0]=66;
+ start(); scan(1);
+ char buf[8192];
+ while(fgets(buf,sizeof(buf),stdin)){
+   buf[strcspn(buf,"\r\n")]=0;
+   if(!buf[0])continue;
+   if(buf[0]=='!'){int sec=atoi(buf+1);while(sec-->0){scan(1000);now++;}continue;}
+   if(buf[0]=='+'){scan(atoi(buf+1));continue;}
+   if(!strcmp(buf,"@POWER")){
+     scan(1000);
+     io_service_bootstrap_close(&svc);
+     start();
+     io_service_runtime_context_update_power_source_sample(&svc.runtime_context,12000u,1u);
+     continue;
+   }
+   command(buf,NULL);
+   for(int i=0;i<5000 && svc.core_runtime.delayed_response_flag;++i)scan(1);
+   assert(!svc.core_runtime.delayed_response_flag);
+   if(!strchr(buf,'='))fprintf(stderr,"%u %s -> %s\n",(unsigned)(now-1780279200),buf,reply);
+ }
+ return 0;
+}
+'''
+src=r"""
+#include <stdlib.h>
+static int outputs[1][3],pos[1]={2000};
+"""+src+r"""
+io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t*,io_u16_t,io_u8_t,const char*);
+io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t *host,io_u16_t index,io_u8_t sub,const char *payload){
+ (void)host;
+ fprintf(stderr,"BUS %u %u.%u=%s\n",(unsigned)(now-1780279200),index+101,sub,payload);
+ if(index==0 && sub<=2)outputs[0][sub]=atoi(payload);
+ else if(index==1){
+    if(!strcmp(payload,"GOHOME")){if(index!=1 || !getenv("HOME_CLOSED"))pos[0]=0;}
+    else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[0]=atoi(payload);
+ }else abort();
+ return IO_HOST_INTERFACE_STATUS_OK;
+}
+"""
+def run(cmd,**kw):return subprocess.run(cmd,check=True,text=True,**kw)
+def build(tmp):
+    make=['make','-f','Makefile.host']
+    run(make+['build/host/vlogic_avr'],cwd=fw,stdout=subprocess.DEVNULL)
+    lines=subprocess.check_output(make+['-n','-W','tests/host/test_vlogic_avr.c','run-vlogic-avr'],cwd=fw,text=True).replace('\\\n',' ').splitlines()
+    cc,ld=[shlex.split(x) for x in lines if 'test_vlogic_avr.' in x and x.startswith('cc ')]
+    (tmp/'test.c').write_text(src)
+    run(cc[:cc.index('-c')]+['-c',str(tmp/'test.c'),'-o',str(tmp/'test.o')],cwd=fw)
+    replacements={'build/host/vlogic_avr':str(tmp/'test'),'build/host/tests/host/test_vlogic_avr.o':str(tmp/'test.o')}
+    run([replacements.get(x,x) for x in ld]+['-Wl,--wrap=io_host_interface_request_i,--wrap=io_host_interface_set_o'],cwd=fw)
+# Use the IOeasy restore command builder, including mode and delayed response flags.
+def restore():
+    return subprocess.check_output(['node','-e',"""
+    const fs=require('fs'),vm=require('vm');
+    const compactVlogicRuntimeSource=require(process.argv[1]).compactVlogicRuntimeSource;
+    const src=fs.readFileSync(require('path').join(require('path').dirname(process.argv[1]),'restore-runner.js'),'utf8');
+    const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+    const build=vm.runInNewContext(src.slice(src.indexOf('const normalizeText ='),src.indexOf('const extractHardwareResponse ='))+';buildWriteCommands',{compactVlogicRuntimeSource});
+    const {commands,values}=build(data);
+    for(const spec of [...commands,...values])console.log(spec.command);
+    """,str(client),str(template)],text=True).splitlines()
+
+
+def instructions(case):
+    seq=[f'#801=http://127.0.0.1:{port}/api' if c.startswith('#801=') else c for c in installed]
+    assert all('https:' not in cmd for cmd in seq)
+    if case!='OFFLINE':seq.append(f'#802=http://127.0.0.1:{port}/bw/IO262test/nha-01')
+    if case=='FRESH':
+        return seq+['@POWER','!7','#1001','#1002','N2','!3','#101']
+    if case=='FARM':
+        return seq+['@POWER','!7','N3,"RESUME",1','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP",3','!6','@POWER','!7','#1001']
+    seq+=['#1001=1,17,60,70,120,1,32460,36000,2000,OFF','#1002=0,22,1,8,6000','@POWER','!7']
+    if case=='SHORT':return seq+['N3,"SET",1,17,60,70,60,1,32460,36000,2000','!155','#101.2']
+    if case=='PAUSE':return seq+['!58','N3,"STOP",1','!8','#101.2','N3,"RESUME",2','!129','#101.2']
+    if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
+    if case=='SET':return seq+['!59','N3,"SET",1,15,52,68,120,1,32460,36000,2755','!138','#1001']
+    if case=='DURING':return seq+['!118','N3,"SET",1,15,52,68,120,1,32460,36000,2777','!20','N6,2,85,0','!135','#1001']
+    if case=='ONE':return seq+['N3,"SET",1,1,58,68,120,1,32460,36000,2000','!58','#101.2']
+    if case=='ZERO':return seq+['N3,"SET",1,0,60,70,120,1,32460,36000,2000','!200','#101.2']
+    if case=='LATE':return seq+['!181','N6,2,85,0','!130','#1001']
+    return seq+['!166','N6,2,85,0','!35','#101','#1001']
+calls=[]
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def do_POST(self):
+        b=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        calls.append((self.path,b,self.headers.get('Authorization')))
+        self.send_response(202 if self.path.startswith('/bw') else 200)
+        self.end_headers()
+        self.wfile.write(b'{"c1":"OK"}')
+with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryDirectory(prefix='shrimp-io-') as d:
+    port=server.server_port
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    tmp=Path(d)
+    build(tmp)
+    installed=restore()
+    assert all(len(c.encode())<792 for c in installed)
+    assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('12345678')
+    assert 'N3^' in installed and 'N6^' in installed and 'N8:2' in installed
+    cases='normal FRESH FARM ONE STUCK HOME_CLOSED HOME_DELAY STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    for case in (cases if mode=='all' else [mode]):
+        work=tmp/case;work.mkdir();calls.clear()
+        p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
+        bus=p.stderr
+        triggers=[b for u,b,h in calls if u=='/bw/IO262test/nha-01']
+        if os.getenv('SHOW'):print(bus[-2300:],triggers,calls[:1])
+        assert p.returncode==0,(p.stderr[-400:],p.returncode)
+        assert 'READ U267' not in bus
+        assert all(v in ('101','102') for v in re.findall(r'BUS \d+ (\d+)',bus))
+        assert any(b.get('ready')=='MINI1' and 'down' in b and 'rev' in b for u,b,h in calls if u=='/api'),calls[:2]
+        motors=[tuple(map(int,r)) for r in re.findall(r'BUS (\d+) 101\.([12])=(\d+)',bus) if int(r[0])>5]
+        def cycle(at,seconds=17,feed=60,disc=70):
+            return [(at,2,disc),(at,1,feed),(at+seconds,1,0),(at+seconds,2,0)]
+        if case=='FRESH':
+            assert '7 #1001 -> 1,17,60,70,300,4,21600,64800,2000,ON' in bus
+            assert '10 #101 -> TAM DUNG' in bus and 'BUS ' not in bus
+        elif case=='FARM':
+            for when in (300,600,900,1200,1500):
+                assert all(x in motors for x in cycle(when,18 if when==1500 else 17))
+            assert '1439 #101.2 -> 4' in bus and 'BUS 1440 102.0=GOHOME' in bus and bus.count('GOHOME')==1
+            assert 'BUS 1461 102.0=2000' in bus and triggers==[{'c1':1780280641,'c2':17}]
+            assert '1538 #1001 -> 4,18,60,70,300,4,21600,64800,2000,ON' in bus
+        elif case=='ONE':assert motors==cycle(60,1,58,68)
+        elif case=='ZERO':assert not motors and not triggers
+        elif case=='SHORT':assert motors==cycle(60)+cycle(120) and not triggers
+        elif case=='PAUSE':
+            assert motors==cycle(60,5)+cycle(180) and '73 #101.2 -> 0' in bus and '202 #101.2 -> 1' in bus
+        elif case=='LIMITS':
+            assert bus.count(' -> HOLD')==2 and '#1001 -> 3,17,' in bus
+        elif case=='LATE':
+            assert motors==cycle(60)+cycle(180)+cycle(300,16)
+        elif case in ('SET','DURING'):
+            assert motors==cycle(60)+cycle(180,15,52,68)
+            assert 'BUS 141 102.0='+('2755' if case=='SET' else '2000') in bus
+            if case=='DURING':assert 'BUS 261 102.0=2777' in bus and ' -> HOLD' in bus
+            assert any(b.get('feed')==52 and b.get('scatter')==68 and b.get('down') in (2755,2777) for u,b,h in calls if u=='/api')
+        else:
+            timeout=case in ('STUCK','HOME_CLOSED')
+            at=150 if timeout or case=='HOME_DELAY' else 121
+            assert motors==cycle(60)+cycle(180,16),motors
+            assert 'BUS 120 102.0=GOHOME' in bus
+            assert f'BUS {at+20} 102.0=2000' in bus
+            assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus
+            if case=='STUCK':assert 'BUS 150 102.0=-437' in bus
+            assert triggers==([] if case=='OFFLINE' else [{'c1':1780279200+at,'c2':17}]),triggers
+            if timeout:assert any(b.get('state')=='HOME TIMEOUT' and b.get('stop')=='OFF' for u,b,h in calls)
+        print(case,'OK',flush=True)
+    server.shutdown()

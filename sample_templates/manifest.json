@@ -682,108 +682,54 @@
       ]
     },
     {
-      "id": "shrimp-feeding-vision",
-      "name": "Cho tôm ăn · AI Vision",
-      "description": "Bốn ao trên một IO Pro. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
-      "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
+      "id": "shrimp-feeding-mini",
+      "name": "Cho tôm ăn · IO Mini",
+      "description": "Mỗi ao dùng một IO Mini IO262. Thêm nhiều ao trên cùng dashboard. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
+      "html": "/sample_dashboards/shrimp-feeding-mini/dashboard_vi.html",
       "setup": {
-        "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
+        "page": "/sample_dashboards/shrimp-feeding-mini/setup_vi.html"
       },
-      "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
+      "sampleDatabase": "/sample_dashboards/shrimp-feeding-mini/sample.sqlite",
       "default-fields": [
         {
-          "field": "P1_T",
+          "field": "T",
           "kind": "number",
           "min": 17,
           "max": 17
         },
         {
-          "field": "P1_count",
+          "field": "count",
           "kind": "number",
           "min": 1,
           "max": 1
         },
         {
-          "field": "P1_N",
+          "field": "N",
           "kind": "number",
           "min": 4,
           "max": 4
-        },
-        {
-          "field": "P2_T",
-          "kind": "number",
-          "min": 17,
-          "max": 17
-        },
-        {
-          "field": "P2_count",
-          "kind": "number",
-          "min": 1,
-          "max": 1
-        },
-        {
-          "field": "P2_N",
-          "kind": "number",
-          "min": 4,
-          "max": 4
-        },
-        {
-          "field": "P3_T",
-          "kind": "number",
-          "min": 19,
-          "max": 19
-        },
-        {
-          "field": "P3_count",
-          "kind": "number",
-          "min": 1,
-          "max": 1
-        },
-        {
-          "field": "P3_N",
-          "kind": "number",
-          "min": 8,
-          "max": 8
-        },
-        {
-          "field": "P4_T",
-          "kind": "number",
-          "min": 0,
-          "max": 0
-        },
-        {
-          "field": "P4_count",
-          "kind": "number",
-          "min": 0,
-          "max": 0
-        },
-        {
-          "field": "P4_N",
-          "kind": "number",
-          "min": 1,
-          "max": 1
         }
       ],
-      "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata",
-      "image": "/sample_dashboards/shrimp-feeding-vision/sample.png",
+      "sampleDevice": "/sample_dashboards/shrimp-feeding-mini/shrimp-feeding-mini.iodata",
+      "image": "/sample_dashboards/shrimp-feeding-mini/sample.png",
       "tags": [
         "ao tôm",
         "cho ăn",
         "Vision",
-        "IO Pro"
+        "IO Mini"
       ],
       "defaultLocale": "vi",
       "locales": {
         "vi": {
           "label": "Tiếng Việt",
-          "name": "Cho tôm ăn · AI Vision",
-          "description": "Bốn ao trên một IO Pro. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
-          "html": "/sample_dashboards/shrimp-feeding-vision/dashboard_vi.html",
+          "name": "Cho tôm ăn · IO Mini",
+          "description": "Mỗi ao dùng một IO Mini IO262. Thêm nhiều ao trên cùng dashboard. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
+          "html": "/sample_dashboards/shrimp-feeding-mini/dashboard_vi.html",
           "setup": {
-            "page": "/sample_dashboards/shrimp-feeding-vision/setup_vi.html"
+            "page": "/sample_dashboards/shrimp-feeding-mini/setup_vi.html"
           },
-          "sampleDatabase": "/sample_dashboards/shrimp-feeding-vision/sample.sqlite",
-          "sampleDevice": "/sample_dashboards/shrimp-feeding-vision/shrimp-feeding-vision.iodata"
+          "sampleDatabase": "/sample_dashboards/shrimp-feeding-mini/sample.sqlite",
+          "sampleDevice": "/sample_dashboards/shrimp-feeding-mini/shrimp-feeding-mini.iodata"
         }
       },
       "macro-examples": [
@@ -791,7 +737,7 @@
           "label": "Lịch sử nhá · Ao 01",
           "payload": {
             "macro": "shrimp-history",
-            "device": "IO123abcd",
+            "device": "IO2620001",
             "pond": 1,
             "camera": "CAM01"
           }
