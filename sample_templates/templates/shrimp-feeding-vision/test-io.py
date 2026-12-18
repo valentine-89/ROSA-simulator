@@ -138,7 +138,7 @@ def instructions(case):
     assert all('https:' not in cmd for cmd in seq)
     if case=='FRESH_RUN':
         seq+=['@POWER','!7','N63,1,"RESUME",1',f'#804=http://io:mock@127.0.0.1:{port}/bw/test/nha-01',
-            '!1452','#201.2','!11','N72,0,82,0','!55','#1101','N63,1,"STOP",3','!6','@POWER','!7','#1101']
+            '!1452','#201.2','!11','N72,1,0,82,0','!55','#1101','N63,1,"STOP",3','!6','@POWER','!7','#1101']
         return '\n'.join(seq)+'\n'
     if case in ['COLD','HOT']:
         seq+=['@POWER' if case=='COLD' else 'N61','!7','#1101','#1161','N61','!1','#1101','#1121','#1141','#1161',
@@ -153,13 +153,15 @@ def instructions(case):
     if case=='LIMITS':
         seq=[c.replace('=1,17,','=1,1,') if c.startswith('#1101=') else c.replace('=1,17,','=1,22,') if c.startswith('#1121=') else c for c in seq]
     seq+=['@POWER','!7']
+    if case=='TRUST':
+        return '\n'.join(seq+['!145','N72,1,2,86,0','N72,1,2,86,0','N72,2,1,85,0','N72,3,2,86,3','N72,5,2,86,0','N72,2,86,0','!2','#1101','#1121','#1141','#1161'])+'\n'
     if case=='LATE':
-        seq+=['!194','N72,2,85,0','N73,4,85,1','N74,1,86,0','!31','N75,0,87,0','#1101','#1121','#1141','#1161']
+        seq+=['!194','N72,1,2,85,0','N72,2,0,85,1','N72,3,1,86,0','!31','N72,4,0,87,0','#1101','#1121','#1141','#1161']
         return '\n'.join(seq)+'\n'
     if case=='OFFLINE':
         return '\n'.join(seq+['!205','#1101','#201'])+'\n'
     if case=='LIMITS':
-        return '\n'.join(seq+['!151','N72,3,85,0','N73,0,86,0','!53','#1101','#1121'])+'\n'
+        return '\n'.join(seq+['!151','N72,1,3,85,0','N72,2,0,86,0','!53','#1101','#1121'])+'\n'
     if case=='INVALID':
         return '\n'.join(seq+['N63,5,"STOP",1','N63,1,"SET",2,17,60,70,120,1,32460,36000,2000',
             'N63,1,"SET",1,17,44,70,120,1,32460,36000,2000','N63,1,"SET",1,17,60,70,120,1,32460,36000,6001','#1101'])+'\n'
@@ -174,7 +176,7 @@ def instructions(case):
         return '\n'.join(seq+['!123','N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!41','#201.9','!120','#201.9'])+'\n'
     if case not in ['normal','STUCK','STALL']:
         return '\n'.join(seq+['!173',*read])+'\n'
-    seq+=['N72,0,85,0','+200','#1101','!54',*read,'!78',*read,'!6',*read,'!28',*read,'N72,2,85,0','+100','N72,2,85,0','+100','N73,0,87,0','+100','N74,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N75,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
+    seq+=['#1101','!54',*read,'!78',*read,'!6',*read,'!28',*read,'N72,1,2,85,0','+100','N72,2,0,87,0','+100','N72,3,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N72,4,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
     return '\n'.join(seq)+'\n'
 
 calls=[]
@@ -192,7 +194,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     tmp=Path(d)
     build(tmp)
     installed=restore()
-    cases=['FRESH_RUN','COLD','HOT','OFFLINE','LATE','LIMITS','INVALID','normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
+    assert 'N72^' in installed and 'N72:2' not in installed and 'N92:2' in installed
+    assert not any(re.search(r'N(?:7[345]|9[3-9])\b',cmd) for cmd in installed)
+    cases=['FRESH_RUN','COLD','HOT','OFFLINE','LATE','TRUST','LIMITS','INVALID','normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
            'ADC_RUNNING','SET_RUNNING','PAUSE','STOP_FAIL','HOME_CLOSED','START_POS','ORIGIN','DOWN_FAIL','DEPTH']
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case
@@ -220,10 +224,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert 'BUS 9 131.0=T' in bus and bus.count('BUS ')==1
             assert '10 #1101 -> 3,18,53,64,300,4,21600,64800,2000,OFF' in bus
             assert not triggers
+        elif case=='TRUST':
+            # Inject two direct commands. Only ROSA filters duplicate jobs.
+            assert bus.count('152 N72,1,2,86,0 -> OK')==2 and '154 #1101 -> 3,15,' in bus
+            assert bus.count(' -> INVALID')==2 and bus.count(' -> HOLD')==2
+            assert all(f'154 #{addr} -> 1,17,' in bus for addr in (1121,1141,1161))
         elif case=='LATE':
-            assert '201 N72,2,85,0 -> OK' in bus and '201 N73,4,85,1 -> INVALID' in bus
-            assert '201 N74,1,86,0 -> HOLD' in bus and '232 N75,0,87,0 -> IGNORE' in bus
-            assert '232 #1101 -> 2,16,' in bus and all('232 #'+str(x)+' -> 1,17,' in bus for x in [1121,1141,1161])
+            assert '201 N72,1,2,85,0 -> OK' in bus and '201 N72,2,0,85,1 -> HOLD' in bus
+            assert '201 N72,3,1,86,0 -> HOLD' in bus and '232 N72,4,0,87,0 -> OK' in bus
+            assert '232 #1101 -> 2,16,' in bus and '232 #1161 -> 2,18,' in bus and all('232 #'+str(x)+' -> 1,17,' in bus for x in [1121,1141])
             assert 'BUS 180 121.2=70' in bus and 'BUS 199 121.1=0' in bus
         elif case=='OFFLINE':
             assert len(triggers)==3 and not any(url.endswith('01') for url,b,h in triggers)
@@ -273,6 +282,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert '182 #1121 -> 2,18,' in bus and '182 #1141 -> 1,17,' in bus
         assert '182 #1161 -> 2,20,62,71,120,1,32460,36000,2600,OFF' in bus
         if case=='normal':
+            assert '173 N72,4,2,85,0 -> HOLD' in bus
             assert '182 #1101 -> 2,16,' in bus
             for j in range(4):
                 motor=str(121+j)

@@ -166,3 +166,22 @@ test('missing flash or a missed capture window skips the reading but never block
     assert.equal(p.hoist,null);assert.equal(p.run.seconds,17);assert.equal(p.pending,null);
   }
 });
+
+test('N72 routes a sequential stream to four ponds without replay checks in IO',()=>{
+  const {accept}=require('./simulator.cjs'),state=L.seed();
+  state.live=true;
+  const send=command=>accept(state,{ioid:'IOPROA',command});
+  for(const p of state.ponds)p.cfg.seconds=17;
+  state.ponds[0].run={seconds:17};
+  for(const cmd of ['N72,1,2,85,0','N72,2,0,87,0','N72,3,0,84,2','N72,4,1,86,0'])assert(send(cmd));
+  assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,18,17,17]);
+  assert.equal(state.ponds[0].run.seconds,17);
+  state.now+=110;
+  assert(send('N72,1,2,85,0'));
+  assert.equal(state.ponds[0].cfg.seconds,15);
+  assert(!send('N72,5,0,85,0'));
+  assert(!send('N72,2,85,0'));
+  assert(send('N63,2,"SET",2,20,60,70,300,4,21600,64800,2100'));
+  assert(send('N72,2,3,85,0'));
+  assert.equal(state.ponds[1].cfg.seconds,20);
+});

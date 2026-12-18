@@ -1,23 +1,23 @@
 # Cho tôm ăn · AI Vision
 
-Bốn ao dùng chung **một IO Pro**. IO tự chạy lịch ban ngày, nâng hạ nhá và điều khiển hai động cơ từng ao. ROSA lưu ảnh, kết quả và lịch sử sửa. Mỗi bản sao trả về chỉ chứa cám dư, chiều dài tôm tính bằng mm và mức dấu hiệu bệnh.
+Bốn ao dùng chung **một IO Pro**. IO tự chạy lịch ban ngày, nâng hạ nhá và điều khiển hai động cơ từng ao. ROSA lưu ảnh, kết quả và lịch sử sửa. ROSA gửi số ao cùng ba giá trị gồm cám dư, chiều dài tôm tính bằng mm và mức dấu hiệu bệnh.
 
 ## Thử trong ROSA Simulator
 
 Tại thư mục gốc mã nguồn ROSA Simulator, dùng Node 24 có các phụ thuộc native của Simulator và chạy
 
 ```sh
-node --no-node-snapshot sample_templates/templates/shrimp-feeding-vision/preview.cjs
+node --no-node-snapshot sample_templates/templates/shrimp-feeding-vision/preview.cjs 4178
 ```
 
-Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình mắt. Lệnh tạo phiên thử riêng khi chưa có dữ liệu, dùng IO123abcd@simulate và SIM_SYNC. Có thể truyền một cổng trống khác sau preview.cjs để tạo phiên thử riêng. Ctrl+C dừng máy chủ và bộ phát cùng lúc. Khi khởi động lại, lịch mô phỏng bắt đầu lại buổi sáng, lịch sử SQLite được giữ.
+Mở http://127.0.0.1:4178/ → **Cho tôm ăn · AI Vision** → nút xem hình mắt. Lệnh tạo phiên thử riêng khi chưa có dữ liệu, dùng IO123abcd@simulate và SIM_SYNC. Có thể truyền một cổng trống khác sau preview.cjs để tạo phiên thử riêng. Ctrl+C dừng máy chủ và bộ phát cùng lúc. Khi khởi động lại, lịch mô phỏng bắt đầu lại buổi sáng, lịch sử SQLite được giữ.
 
 | Ao | U267 đẩy / đĩa | U567 STEP1 | Camera | Nhận số đo | Kịch bản mặc định khi chạy preview |
 |---|---|---|---|---|---|
-| 01 | O121.1 / .2 | I131 / O131 | CAM01 | N72 | Sau 4 lượt, dư cám, kết quả sau 5 giây |
-| 02 | O122.1 / .2 | I132 / O132 | CAM02 | N73 | Sau 4 lượt, mất kết quả |
-| 03 | O123.1 / .2 | I133 / O133 | CAM03 | N74 | Sau 8 lượt, không đo được cỡ tôm |
-| 04 | O124.1 / .2 | I134 / O134 | CAM04 | N75 | Mỗi lượt, hết cám, kết quả sau 60 giây |
+| 01 | O121.1 / .2 | I131 / O131 | CAM01 | `N72,1,…` | Sau 4 lượt, dư cám, kết quả sau 5 giây |
+| 02 | O122.1 / .2 | I132 / O132 | CAM02 | `N72,2,…` | Sau 4 lượt, mất kết quả |
+| 03 | O123.1 / .2 | I133 / O133 | CAM03 | `N72,3,…` | Sau 8 lượt, không đo được cỡ tôm |
+| 04 | O124.1 / .2 | I134 / O134 | CAM04 | `N72,4,…` | Mỗi lượt, hết cám, kết quả sau 60 giây |
 
 Đồng hồ thiết bị chạy nhanh khoảng 8 lần. Dữ liệu bắt đầu lúc 06:21. Khi hết giờ ban ngày, lịch nghỉ tới sáng. Ảnh là hình minh họa, lịch sử và lệnh đi qua chính ROSA Simulator. Trình mô phỏng dùng JavaScript thay IO và ngoại vi. Bộ thực thi V-logic được kiểm riêng bằng test-io.py.
 
@@ -34,10 +34,12 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 
 ## Nạp mẫu vào ứng dụng
 
+Dùng ứng dụng thử mới với database và chương trình IO cùng phiên bản. Gộp vào ứng dụng đã nạp mẫu cũ sẽ giữ lại các định nghĩa trùng tên.
+
 1. Dùng mẫu trong thư viện, chọn đúng IO và SyncID. Cài trang và database mẫu vào ứng dụng thử riêng. ZIP xuất từ Simulator cũng dùng được với **Import template ZIP**, trình nhập này chỉ nạp dashboard và giao diện thiết lập. Khi nhập ZIP, cần cài riêng sample.sqlite hoặc chạy install.sql sau khi thay `<<syncid>>` bằng SyncID đích. SQL dùng INSERT OR IGNORE, không nâng cấp các định nghĩa trùng tên. Kiểm tra xung đột trước khi gộp dữ liệu.
 2. Trong **Thiết lập** đặt tên trại, người ghi đè và tên ao. CAM01–CAM04 là các mã cố định của mẫu. Dùng **Hiện ao** để chọn thẻ hiển thị và **Bật camera** để cho phép chụp từng ao, độc lập với lịch rải. Chỉ nhập **Khóa API camera** khi thêm hoặc đổi khóa. Để trống để giữ khóa hiện có. Khi nạp mới, chọn **Database mẫu → Gộp** nếu ứng dụng đã có dữ liệu. ROSA lưu thay đổi camera sau khi nạp database. Khi chỉnh trang, dùng **Thiết lập** để đổi khóa hoặc bật tắt camera. Nếu thiếu dữ liệu camera, chọn **Gộp database mẫu** trong Thiết lập và kiểm tra IOID trước khi đồng ý. Mẫu xuất ra không có khóa. Trạng thái **Đã cài** chỉ xác nhận lưu khóa. Vision cần cung cấp đúng ba mã ở phần dưới, ảnh đã lưu và thời điểm chụp. Chưa xác nhận mô hình đo tôm theo thước 10 cm trên camera thực tế.
 3. Cấu hình và phát hành năm backend cùng IO và SyncID. Chỉ cho phép gọi ngoài nha-01…nha-04, dùng HTTPS, Basic và khóa riêng. gui-nha chỉ nhận công việc nội bộ của dịch vụ ai-count. Dùng khóa riêng từng đường /bw/ trong tủ. Không ghi khóa thật vào gói mẫu.
-4. Tạm dừng các ao, kiểm tra thiết bị và đối chiếu vùng địa chỉ trước khi chọn **Thiết bị mẫu → Gộp**. Gói `shrimp-feeding-vision.iodata` gồm 7 nhóm, 38 chương trình và 25 biến toàn cục. Chỉ #803 có giá trị do ROSA ghi khi nạp. Đặt riêng #804…807 tại IO theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Ô trống sẽ bỏ qua yêu cầu camera.
+4. Tạm dừng các ao, kiểm tra thiết bị và đối chiếu vùng địa chỉ trước khi chọn **Thiết bị mẫu → Gộp**. Gói `shrimp-feeding-vision.iodata` gồm 7 nhóm, 28 chương trình và 25 biến toàn cục. Chỉ #803 có giá trị do ROSA ghi khi nạp. Đặt riêng #804…807 tại IO theo mẫu `https://io:<BACKEND_KEY>@rosa.technology/bw/<IOID>/nha-01` đến nha-04. Ô trống sẽ bỏ qua yêu cầu camera.
 5. Khi vừa nạp và chưa có dữ liệu, bấm **Khởi tạo IO** hoặc chạy `N61` một lần trong IOeasy. Khi cấp nguồn, sự kiện `I99-1` gọi N60, sau 5 giây N60 tự gọi N61. Mỗi ao có một chương trình lịch. Gọi N61 lần nữa chỉ khởi tạo ao chưa chạy và yêu cầu các ao còn lại gửi trạng thái.
 6. Ao mới ở trạng thái **Tạm dừng**. Kiểm tra chiều quay, bảo vệ, vị trí hạ thực và giá trị **Độ sâu thả nhá** trước khi bấm **Tiếp tục**. Trước khi cho chạy, IO kiểm tra hai núm U267 ở 0 ± 1, U567 báo STOPPED và hai bộ đếm đúng vị trí hạ. Khi có điện lại, ao đã bật chỉ tiếp tục nếu đạt kiểm tra. Ao đã tạm dừng vẫn giữ nguyên.
 
@@ -50,17 +52,17 @@ Mở http://127.0.0.1:4177/ → **Cho tôm ăn · AI Vision** → nút xem hình
 | 80 | N80–83 | Mốc rải, kiểm tra động cơ và ngắt khi lỗi |
 | 84 | N84–87 | Kéo, chờ chụp và hạ nhá |
 | 88 | N88–91 | Đẩy cám và quay đĩa |
-| 72 | N72–75, N97–98 | Nhận ba số từ ROSA và chỉnh liều |
-| 92 | N92–96, N99 | Gửi trạng thái và yêu cầu chụp |
+| 72 | N72 | Nhận số ao và ba số đo, chỉnh liều tuần tự (chế độ 1) |
+| 92 | N92 | Gửi trạng thái hoặc yêu cầu chụp (chế độ 2) |
 
-Theo [tài liệu V-logic IOeasy](https://docs.google.com/document/d/1Rx0ulfijRX0DYgcNzH6gDwYnweCkM3DntK4FPTRVsXg/edit?usp=sharing), các biến cục bộ thuộc từng tiến trình. `D6,#20,N64,#1` lấy địa chỉ cho ao #1 vào #20…27. Ví dụ với ao 2, `##20.2` là số giây rải ở #1121.2, `O#25.2` là đĩa O122.2 và `O#26` là trục O132. Các chương trình dùng chung chạy ở chế độ 2. Chỉ N63 và N72–75 trả lời lệnh từ bên ngoài.
+Theo [tài liệu V-logic IOeasy](https://docs.google.com/document/d/1Rx0ulfijRX0DYgcNzH6gDwYnweCkM3DntK4FPTRVsXg/edit?usp=sharing), các biến cục bộ thuộc từng tiến trình. `D6,#20,N64,#1` lấy địa chỉ cho ao #1 vào #20…27. Ví dụ với ao 2, `##20.2` là số giây rải ở #1121.2, `O#25.2` là đĩa O122.2 và `O#26` là trục O132. Chỉ N63 và N72 trả lời lệnh từ bên ngoài.
 
 | Biến cục bộ | Ao 1 | Ao 2 | Ao 3 | Ao 4 | Nội dung theo thứ tự |
 |---|---|---|---|---|---|
 | #20 | #1101 | #1121 | #1141 | #1161 | Phiên bản, giây, đẩy, đĩa, chu kỳ, N, mở, đóng, độ sâu, tạm dừng |
 | #21 | #1102 | #1122 | #1142 | #1162 | Tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa |
 | #22 | #201 | #221 | #241 | #261 | Trạng thái, lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt tới, vị trí hạ |
-| #23 | #202 | #222 | #242 | #262 | Lúc chụp, phiên bản, đã nhận, lúc kéo |
+| #23 | #202 | #222 | #242 | #262 | Ưu tiên chỉnh tay đến lần chụp kế tiếp |
 | #24 | #203 | #223 | #243 | #263 | Mức đẩy, đĩa và kiểm tra dừng |
 | #25 | 121 | 122 | 123 | 124 | U267 |
 | #26 | 131 | 132 | 133 | 134 | U567 |
@@ -71,10 +73,10 @@ N62 chỉ đặt mặc định khi ô cấu hình còn trống. Ví dụ ao 1 c�
 ## Luồng hoạt động
 
 - N80–83 giữ đồng hồ riêng từng ao. N88–91 chạy đĩa, đợi ổn định và lấy đà 2 giây, đẩy cám trong thời lượng đã chốt, tắt đẩy rồi chạy vét 3 giây. Chỉ cộng lượt khi hoàn tất. Phản hồi U267 xác nhận vị trí núm, chưa đo lượng cám thực.
-- Đủ N lượt và đủ thời gian ăn, N84–87 phát GOHOME trước lượt kế 40 giây. Xác nhận STOPPED và 0/0, đợi yên 1 giây. N96 gọi D23 ở tiến trình riêng. Giữ 20 giây kể từ lúc gọi chụp rồi hạ về vị trí tuyệt đối đã chốt. Kẹt cơ cấu khóa riêng ao lỗi. Mất camera hoặc AI không khóa lịch.
+- Đủ N lượt và đủ thời gian ăn, N84–87 phát GOHOME trước lượt kế 40 giây. Xác nhận STOPPED và 0/0, đợi yên 1 giây. `D5N92,#1,#904,##22.4` gọi chụp ở tiến trình riêng. Giữ 20 giây kể từ lúc gọi chụp rồi hạ về vị trí tuyệt đối đã chốt. Kẹt cơ cấu khóa riêng ao lỗi. Mất camera hoặc AI không khóa lịch.
 - ROSA dùng rosa.page.command với đích ai-count. Macro shrimp-ai-result ghi lịch sử và hàng đợi trong một giao dịch. Sau khi ghi thành công, gui-nha lấy quyền gửi một lần bằng shrimp-claim rồi gọi rosa.iot.command. Trên Simulator, callback chạy đồng bộ, nên backend nha-0x thực hiện bước gửi sau callback giả. Không có dịch vụ ngoài mô phỏng được gọi.
-- ROSA kiểm tra đúng camera, phiên bản, lệnh flash và thời điểm ảnh từ khi sẵn sàng đến trước giây thứ 19 (chừa một giây trước khi hạ) và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. IO chỉ nhận một lần trong 90 giây kể từ lúc sẵn sàng, với phiên bản cấu hình chưa đổi. Vì không gửi mã yêu cầu xuống IO, cần tránh phát lại lệnh cũ ở cửa sổ mới.
-- Dư 0 tăng một bước sau lượt rải thành công, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Dashboard xác nhận thay đổi qua telemetry từ N92–95 qua N99.
+- ROSA kiểm tra đúng camera, phiên bản, lệnh flash và thời điểm ảnh từ khi sẵn sàng đến trước giây thứ 19 (chừa một giây trước khi hạ) và ba mã nguyên leftover_level 0–3, shrimp_length_mm 1–999, disease_level 0–3. Dữ liệu thiếu, cũ, đã sửa hoặc sai phạm vi không được tự áp dụng. ROSA loại kết quả trùng, quá hạn trước khi gửi. IO xử lý từng lệnh `N72,ao,dư,mm,bệnh` theo thứ tự nhận. Không gửi lại thủ công một kết quả đã dùng.
+- Ví dụ `N72,1,2,85,0` giảm một bước cho ao 1. Dư 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Dấu hiệu bệnh khác 0 giữ liều để kiểm tra. Giới hạn thời lượng theo hai mức đã cài. Lượt đang chạy giữ số giây đã chốt. Cài đặt tay được ưu tiên đến lần chụp mới. `D5N92,#1` gửi trạng thái để dashboard xác nhận.
 
 ## Kiểm tra ngoại vi trước khi chạy
 

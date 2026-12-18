@@ -127,18 +127,20 @@ function install(db,macro){
     db.prepare('INSERT INTO system_backends VALUES(?,?,?)').run(name,JSON.stringify(definition),1);
   };
   const integer=(min,max)=>({type:'integer',min,max,required:true});
-  const ids=[1,2,3,4],command=i=>'nhan-nha-'+i;
-  const devices={io:{ioid:'self',commands:ids.map(command)}};
+  const devices={io:{ioid:'self',commands:['nhan-nha']}};
+  db.prepare("INSERT INTO system_cmds VALUES('nhan-nha',?,0,0,?,?,1,0)").run(
+    'N72,<<ao>>,<<du>>,<<mm>>,<<benh>>',binding,
+    JSON.stringify({ao:integer(1,4),du:integer(0,3),mm:integer(1,999),benh:integer(0,3)}));
   const send=`const [row]=await rosa.db.macro("shrimp-claim",{capture});
     if(!row?.pond)return {sent:false};
     const {pond,du,mm,benh}=row;
-    const delivery=await rosa.iot.command("io","nhan-nha-"+pond,{du,mm,benh});
+    const delivery=await rosa.iot.command("io","nhan-nha",{ao:pond,du,mm,benh});
     return {sent:delivery.accepted===true};`;
   def('gui-nha',`export default async function main(input,rosa){
     const capture=input.capture;
     ${send}
   }`,{capture:{type:'string',minLength:36,maxLength:36}},{services:{'ai-count':['shrimp-ai-result']},macros:['shrimp-claim'],devices});
-  for(const i of ids){
+  for(const i of [1,2,3,4]){
     const cam='CAM0'+i, name='nha-0'+i, cmd='chup-0'+i;
     const api={context:{camera_id:cam},commandTarget:{type:'ai-count',cameraParam:'camera_id',callbackMacro:'shrimp-ai-result',queueSeconds:2},
       allowedCommands:[cmd],backendCommands:{[cmd]:[name]}};
@@ -148,8 +150,6 @@ function install(db,macro){
       .run(cam,'Ao 0'+i,binding,JSON.stringify(metrics.map(code=>({code}))),"shrimp-ai-result");
     const params={camera_id:{type:'string',required:true,enum:[cam]},request_id:{type:'string',required:true,maxLength:36,pattern:'^[0-9a-fA-F-]{36}$'}};
     db.prepare("INSERT INTO system_cmds VALUES(?,'ai-count',0,1,?,?,1,1)").run(cmd,binding,JSON.stringify(params));
-    db.prepare("INSERT INTO system_cmds VALUES(?,?,0,0,?,?,1,0)").run(command(i),'N'+(71+i)+',<<du>>,<<mm>>,<<benh>>',binding,
-      JSON.stringify({du:integer(0,3),mm:integer(1,999),benh:integer(0,3)}));
     def(name,`export default async function main(input,rosa){
       const [session]=await rosa.db.macro("shrimp-open",{pond:${i},camera:"${cam}",ready:input.c1,seconds:input.c2});
       if(!session?.tray)return {accepted:false};
@@ -162,7 +162,7 @@ function install(db,macro){
       // Only Simulator calls the callback synchronously and lacks the service dispatcher.
       ${send}
     }`,{c1:{type:'integer',minimum:1},c2:{type:'integer',minimum:1,maximum:600}},
-      {macros:['shrimp-open','shrimp-bind','shrimp-claim'],pages:{[name]:[cmd]},devices:{io:{ioid:'self',commands:[command(i)]}}});
+      {macros:['shrimp-open','shrimp-bind','shrimp-claim'],pages:{[name]:[cmd]},devices});
   }
 }
 module.exports={install};

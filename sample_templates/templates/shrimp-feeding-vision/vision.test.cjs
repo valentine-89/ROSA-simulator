@@ -108,7 +108,8 @@ test('four callbacks on the same IO save first, then emit one compact copy per p
   const calls=[];
   const rosa={db:{macro},iot:{command(alias,command,values){
     assert.equal(alias,'io');
-    assert.deepEqual(Object.keys(values),['du','mm','benh']);
+    assert.equal(command,'nhan-nha');
+    assert.deepEqual(Object.keys(values),['ao','du','mm','benh']);
     const {command_template}=db.prepare('SELECT command_template FROM system_cmds WHERE cmd_id=? AND page_only=0').get(command);
     calls.push(command_template.replace(/<<(\w+)>>/g,(_,k)=>values[k]));
     return {accepted:true};
@@ -123,7 +124,7 @@ test('four callbacks on the same IO save first, then emit one compact copy per p
     assert.deepEqual(await deliver(input,rosa),{sent:true});
     assert.deepEqual(await deliver(input,rosa),{sent:false});
   }
-  assert.deepEqual(calls,['N75,3,85,0','N74,2,85,0','N73,1,85,0','N72,0,85,0']);
+  assert.deepEqual(calls,['N72,4,3,85,0','N72,3,2,85,0','N72,2,1,85,0','N72,1,0,85,0']);
 });
 test('manual review, new camera revision and expiry invalidate a pending copy without erasing history',t=>{
   const {db,macro,open}=create(t);

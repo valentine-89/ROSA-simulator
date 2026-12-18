@@ -37,17 +37,16 @@ function payload(state,io){
 function accept(state,entry){
   const match=entry.ioid===(state.ioid||'IOPROA');
   if(!match)return false;
-  const survey=/^N(7[2-5]),([0-3]),([1-9]\d{0,2}),([0-3])$/.exec(entry.command);
+  const survey=/^N72,([1-4]),(\d+),(\d+),(\d+)$/.exec(entry.command);
   if(survey){
-    const p=state.ponds[Number(survey[1])-72], r=p.last;
-    if(!r||r.status!=='ok'||r.edited||r.used||!r.awaiting||state.now-(r.ready??r.at)>=90||r.base!==p.rev)return false;
-    r.awaiting=false;
-    const readings=lab.metrics(...survey.slice(2).map(Number));
-    const seconds=lab.propose(state,p,readings);
+    const p=state.ponds[Number(survey[1])-1];
+    if(p.stopped||p.manual)return true;
+    const seconds=lab.dose(p.cfg,lab.metrics(...survey.slice(2).map(Number)));
     if(seconds!==null){
-      lab.queue(state,p,{...p.cfg,seconds},'auto');
-      if(state.live)commit(p);
-    }else r.used=true;
+      p.cfg.seconds=seconds;
+      if(!seconds)p.count=0;
+      p.rev++;
+    }
     return true;
   }
   const [fn,slot,verb,rev,...args]=String(entry.command).split(',');
@@ -150,13 +149,12 @@ async function fixture(port=4177,live=false){
     for(const {p,r} of received.splice(0)){
       if(r.status==='lost'||r.edited||p.last!==r)continue;
       bridge.scene(p.id,r.raw);
-      r.awaiting=true;
       // The simulator returns one synchronous callback. The lab supplies the delay before this call.
       bridge.trigger(p.id,r.feedSeconds).then(async ()=>{
         const scope={device:state.ioid,pond:p.id,camera:'CAM0'+p.id};
         const [row]=await db({macro:'shrimp-history',...scope});
         if(row?.id&&p.last===r)await db({macro:'shrimp-sim-photo',...scope,tray:row.id,image:samplePicture(p,r)});
-      }).catch(e=>{r.awaiting=false;console.error(e.message);});
+      }).catch(e=>{console.error(e.message);});
     }
     await sync();
   }

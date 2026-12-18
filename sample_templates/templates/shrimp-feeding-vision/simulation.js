@@ -81,16 +81,21 @@
     const v=effective(p.last);
     return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
   }
-  function propose(s,p,copy) {
-    const r=p.last, c=p.cfg, v=copy||effective(r);
+  function dose(c,v) {
+    if(!c.seconds||v.disease_level!==0||v.leftover_level===1)return null;
+    const step=v.leftover_level===0?c.step:-c.step;
+    const n=Math.max(c.min,Math.min(c.max,c.seconds+step));
+    return n===c.seconds?null:n;
+  }
+  // Standalone scenarios simulate ROSA checking a camera reading before issuing N72.
+  function propose(s,p) {
+    const r=p.last, c=p.cfg, v=effective(r);
     if(!r||!active(p)||p.run?.at===s.now||r.used||r.base!==p.rev||
       s.now-(r.ready??r.at)>=90||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
       p.pending) return null;
     // In the lab, successful feed and a reliable tray are the evidence for increasing.
     if(v.leftover_level===0 && (!p.completed || !p.lastEnd)) return null;
-    const diff=v.leftover_level===0?1:v.leftover_level===1?0:-1;
-    const n=Math.max(c.min,Math.min(c.max,c.seconds+diff*c.step));
-    return n===c.seconds?null:n;
+    return dose(c,v);
   }
   function queue(s,p,cfg,source='tay') {
     validate(cfg);
@@ -101,6 +106,7 @@
     if(p.pending) log(s,p,'Hủy bản chờ cũ','ROSA');
     const at=slot(cfg,s.now);
     if(source!=='tay' && Math.floor(at/DAY)!==Math.floor(s.now/DAY)) return;
+    if(source==='tay')p.manual=true;
     const version=++p.rev;
     p.pending={cfg:{...cfg},source,at,version,survey:source==='tay'?null:p.last.id};
     p.next=at;
@@ -133,6 +139,7 @@
     if(!p.stopped){
       cancel(s,p); p.run=null;
     }
+    p.manual=true;
     p.rev++;p.stopped=!p.stopped;p.next=slot(p.pending?.cfg||p.cfg,s.now);
     log(s,p,p.stopped?'Đã dừng hai động cơ':'Đã tiếp tục lịch rải','Người nuôi');
   }
@@ -143,6 +150,7 @@
     p.last=survey(p,s.now,null,'waiting');
     p.last.offline=mode==='offline';
     p.last.ready=s.now;
+    p.manual=false;
     // A real exposure can start several seconds after IO asks ROSA.
     const canShoot=!p.last.offline&&p.hasFlash&&Number.isInteger(p.cameraDelay)&&p.cameraDelay>=0&&p.cameraDelay<19;
     if(canShoot)p.exposure={record:p.last,at:s.now+p.cameraDelay,residue:p.example.leftover_level,obscured:mode==='unclear'};
@@ -244,7 +252,7 @@
     }
     return payload;
   }
-  const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,propose,effective,needsReview,
+  const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,dose,propose,effective,needsReview,
     advance,queue,cancel,stop,override,telemetry,log};
   if(typeof module!=='undefined')module.exports=api;
   else root.ShrimpLab=api;

@@ -14,7 +14,7 @@ for(const pond of ponds){
   v(1101,'Cài đặt','Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng');
   v(1102,'Giới hạn','Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa');
   v(201,'Vận hành','Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ');
-  v(202,'Đọc nhá','Thời điểm chụp, phiên bản, đã nhận, lúc kéo');
+  v(202,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần chụp kế');
   v(203,'Động cơ','Mức đẩy, mức đĩa, đang kiểm tra dừng');
   variable(803+pond,'Ao '+pond+' · Gọi chụp','Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-0'+pond);
 }
@@ -23,15 +23,17 @@ function group(io_group_id,io_group,io_group_desc){
   current={io_group_id,io_group,io_group_desc,io_n_list:[]};
   data.io_programs.push(current);
 }
-const pointers=['Địa chỉ cài đặt','Địa chỉ giới hạn','Địa chỉ vận hành','Địa chỉ đọc nhá',
+const pointers=['Địa chỉ cài đặt','Địa chỉ giới hạn','Địa chỉ vận hành','Địa chỉ ưu tiên tay',
   'Địa chỉ động cơ','Số U267','Số U567','Địa chỉ gọi chụp'];
 const map='D6,#20,N64,#1';
 const checkPond='[#1<1|#1>4|#1%1<>0](D9,"INVALID")';
-const openPond=checkPond+'\n'+map;
+const entry=checkPond+'\n'+map;
 function add(id,n_name,code,locals=[],single=false,reply=false){
   const n_content=code.trim().split('\n').map(x=>x.trimEnd()).join('\n');
   const names=['Số ao',...locals];
+  // Include named inputs even when a measurement is informational (N72, #3).
   const used=new Set(Array.from(n_content.matchAll(/#(\d+)/g),m=>+m[1]).filter(x=>x<100));
+  locals.forEach((_,i)=>used.add(i+2));
   if(n_content.includes(map))pointers.forEach((name,i)=>{names[19+i]=name;used.add(20+i);});
   const n_local_def=Array.from(used).sort((a,b)=>a-b).map(k=>{
     const l_natural=names[k-1];
@@ -46,23 +48,23 @@ group(60,'Cho ăn · Khởi động','Cấp nguồn hoặc chạy N61 khi mới 
 add(60,'Khi IO có điện','I99-1\nW5\nD5N61',[],true);
 add(61,'Khởi tạo bốn ao',`D4#2,68
 L4(
-  [N#2<>"RUNNING"](D5N#2)(D4#3,#2+24 D5N#3)
+  [N#2<>"RUNNING"](D5N#2)(D5N92,#2-67)
   D4#2,#2+1
   W0.15
-)`,['Chương trình ao','Chương trình gửi'],true);
+)`,['Chương trình ao'],true);
 for(const i of ponds)add(67+i,'Ao '+i+' · Chạy lịch',`D6N62,${i}
 D6N80,${i}`,[],true);
 add(64,'Địa chỉ theo số ao',`${checkPond}
 D4#2,(#1-1)*20
 D9,#2+1101,#2+1102,#2+201,#2+202,#2+203,#1+120,#1+130,#1+803`,['Độ dời ô nhớ']);
-add(62,'Khởi tạo và kiểm tra',`${openPond}
+add(62,'Khởi tạo và kiểm tra',`${map}
 [##20=""](
   D4#2,1900+#1*100
   D4##20,"1,17,60,70,300,4,21600,64800,"#2",ON"
 )
 [##21=""](D4##21,"0,22,1,180,6000")
 D4##22,"TAM DUNG,0,0,0,0,1,0,0,0"
-D4##23,"0,0,1,0"
+D4##23,0
 D4##24,"0,0,0"
 D6,#3,N76,#1,##20.2,##20.3,##20.4,##20.5,##20.6,##20.7,##20.8,##20.9
 [#3<>1|##20.1<1|##20.10<>"ON"&##20.10<>"OFF"](D4##22.7,1 D4##22.1,"LOI" D8)
@@ -73,31 +75,31 @@ D6,#3,N76,#1,##20.2,##20.3,##20.4,##20.5,##20.6,##20.7,##20.8,##20.9
 
 group(63,'Cho ăn · Điều khiển','N63 nhận lệnh từ dashboard');
 const settings=['Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở','Đóng','Độ sâu'];
-add(63,'Lệnh từ ROSA',`${openPond}
+add(63,'Lệnh từ ROSA',`${entry}
 [#2="STOP"](D6N79,#1 D9,"OK")
 [##22.1=""|##22.7<>0](D9,"LOCK")
 [#3<>##20.1](D9,"STALE")
 [#2="SET"](D6,#12,N65,#1,#4,#5,#6,#7,#8,#9,#10,#11,#3 D9,#12)
 [#2="RESUME"](D6,#12,N78,#1,#3 D9,#12)
 D9,"INVALID"`,['Lệnh','Phiên bản',...settings,'Kết quả'],false,true);
-add(65,'Lưu cài đặt',`${openPond}
+add(65,'Lưu cài đặt',`${map}
 D6,#11,N76,#1,#2,#3,#4,#5,#6,#7,#8,#9
 [#11<>1](D9,"INVALID")
 [#10<>##20.1](D9,"STALE")
 D4#11,#10+1
 D4##20,#11","#2","#3","#4","#5","#6","#7","#8","#9","##20.10
-D4##23.3,1
+D4##23,1
 [#2=0](D4##22.2,0)
 D4##22.6,1
 D9,"OK"`,[...settings,'Phiên bản','Kiểm tra, phiên bản mới']);
-add(76,'Kiểm tra giới hạn',`${openPond}
+add(76,'Kiểm tra giới hạn',`${map}
 [##21.1=""|##21.1<0|##21.2<##21.1|##21.2>600|##21.3<1|##21.4<0|##21.5<1|##21.5>999999](D9,0)
 [#2=""|#2<##21.1|#2>##21.2|#3<45|#3>100|#4<45|#4>100](D9,0)
 [#5<60|#5>86400|#5%60<>0|#5<##21.2+##21.4+42|#5<##21.2+45](D9,0)
-[#6<1|#6>1440|#7=""|#7<0|#8<=#7|#8>86400|#7%60<>0|#8%60<>0](D9,0)
-[#9<1|#9>##21.5|#2%1<>0|#3%1<>0|#4%1<>0|#6%1<>0|#9%1<>0](D9,0)
+[#6<1|#7<0|#8<=#7|#8>86400|#7%60<>0|#8%60<>0](D9,0)
+[#9<1|#9>##21.5|#9%1<>0|#2%1<>0](D9,0)
 D9,1`,settings);
-add(77,'Kiểm tra trước khi chạy',`${openPond}
+add(77,'Kiểm tra trước khi chạy',`${map}
 D6,#2,N88,#1,0,0
 [#2<>1](D9,0)
 D4#3,##22.9
@@ -108,7 +110,7 @@ D1O#26'T'
 D4##22.9,#3
 D4##22.1,"SAN SANG"
 D9,1`,['Kết quả kiểm tra','Vị trí hạ cần kiểm tra']);
-add(78,'Tiếp tục',`${openPond}
+add(78,'Tiếp tục',`${map}
 [##22.5<>0|##24.3<>0|##20.2=0|##22.7<>0|##20.10<>"ON"](D9,"LOCK")
 D6,#3,N77,#1
 [#3<>1](D9,"LOCK")
@@ -117,39 +119,38 @@ D4##20.10,"OFF"
 D4##20.1,#2+1
 D4##22.6,1
 D9,"OK"`,['Phiên bản','Đã kiểm tra']);
-add(79,'Dừng hai động cơ',`${openPond}
+add(79,'Dừng hai động cơ',`${map}
 D4##20.10,"ON"
 D1O#25.1'0'O#25.2'0'
 D4##24,"0,0,1"
 [##22.7=0](D4##22.1,"TAM DUNG")
-D4##23.3,1
+D4##23,1
 D4##20.1,##20.1+1
 D4##22.6,1`);
 
 group(80,'Cho ăn · Lịch và bảo vệ','Tính mốc rải và kiểm tra động cơ độc lập với HTTP');
 // N76 requires whole-minute boundaries. Only those boundaries and T−40 need a scheduling task.
-add(80,'Đồng hồ từng ao',`${openPond}
-D4#2,#1+91
+add(80,'Đồng hồ từng ao',`${map}
 L(
   W0.2
-  [##24.3>0|##24.1>0&#3<>#904](D6N82,#1)
-  [#3<>#904|##22.6=1](
-    D4#3,#904
-    D4#4,#911*3600+#912*60+#913
-    D4#5,##20.7
-    [#4>=#5&##20.5>0](D4#5,#4+##20.5-((#4-##20.7)%##20.5))
-    [#5>=##20.8](D4#5,##20.7)
-    D4##22.8,#5
-    [#6<>#3&##22.7=0&##22.5=0&##20.10="OFF"&##20.2>0](
-      D4#6,#3
-      [#4%60=0|#5-#4=40](D6N81,#1,#4,#5)
+  [##24.3>0|##24.1>0&#2<>#904](D6N82,#1)
+  [#2<>#904|##22.6=1](
+    D4#2,#904
+    D4#3,#911*3600+#912*60+#913
+    D4#4,##20.7
+    [#3>=#4&##20.5>0](D4#4,#3+##20.5-((#3-##20.7)%##20.5))
+    [#4>=##20.8](D4#4,##20.7)
+    D4##22.8,#4
+    [#5<>#2&##22.7=0&##22.5=0&##20.10="OFF"&##20.2>0](
+      D4#5,#2
+      [#3%60=0|#4-#3=40](D6N81,#1,#3,#4)
     )
   )
-  [##22.6=1|#904-#7>=40](
-    [N#2<>"RUNNING"](D4#7,#904 D4##22.6,0 D5N#2)
+  [##22.6=1|#904-#6>=40](
+    D4#6,#904 D4##22.6,0 D5N92,#1
   )
-)`,['Chương trình gửi','Giây kiểm tra','Giờ hiện tại','Mốc rải kế','Giây xét lịch','Lần gửi cuối']);
-add(81,'Chọn rải hoặc kéo nhá',`${openPond}
+)`,['Giây kiểm tra','Giờ hiện tại','Mốc rải kế','Giây xét lịch','Lần gửi cuối']);
+add(81,'Chọn rải hoặc kéo nhá',`${map}
 [##22.5<>0|##22.7<>0|##20.10<>"OFF"|##20.2<1](D8)
 [#2>=##20.7&#2<##20.8&(#2-##20.7)%##20.5=0](
   D4##22.5,1
@@ -159,10 +160,9 @@ add(81,'Chọn rải hoặc kéo nhá',`${openPond}
 [#3-#2=40&##22.2>=##20.6&##22.3>0&#904-##22.3>=##21.4](
   D4##22.2,0
   D4##22.5,1
-  D4##23.4,#904
   D5N84,#1,##20.9,##20.1
 )`,['Giây trong ngày','Mốc kế']);
-add(82,'Giám sát khi chạy và khi dừng',`${openPond}
+add(82,'Giám sát khi chạy và khi dừng',`${map}
 [##24.3>0](
   D6,#2,N88,#1,0,0
   [#2=1](D4##24.3,0 D8)
@@ -172,36 +172,35 @@ add(82,'Giám sát khi chạy và khi dừng',`${openPond}
 )
 D6,#2,N88,#1,##24.1,##24.2
 [##24.1>0&##20.10="OFF"&#2<>1](D6N83,#1)`,['Kết quả U267']);
-add(83,'Ngắt và khóa ao lỗi',`${openPond}
+add(83,'Ngắt và khóa ao lỗi',`${map}
 D1O#25.1'0'O#25.2'0'
 D4##24,"0,0,0"
-D4##23.3,1
 D4##22.7,1
 D4##22.1,"LOI"
 D4##22.6,1`);
 
 group(84,'Cho ăn · Kéo nhá U567','STEP1 lên HOME và hạ về vị trí cài đặt');
 const trayFail='D6N87,#1 D8';
-add(84,'Kéo, giữ chụp và hạ',`${openPond}
+add(84,'Kéo, giữ chụp và hạ',`${map}
 [##22.5<>1|##22.7<>0](D8)
 [#2<>##20.9](D4##22.5,0 D8)
 D6,#4,N85,#26,##22.9
 [#4<>1|##22.9<1](${trayFail})
 [##20.10<>"OFF"|#3<>##20.1](D4##22.5,0 D8)
-D4##23.3,1
+D4#5,#904
 D4##22.1,"GOHOME"
 D4##22.6,1
 D1O#26'GOHOME'
-D6,#4,N86,#26,0,32,##23.4+9
+D6,#4,N86,#26,0,32,#5+9
 [#4<>1](${trayFail})
 W1
 D6,#4,N85,#26,0
 [#4<>1](${trayFail})
-[##20.10="OFF"&#3=##20.1&#904-##23.4<=11](
+[##20.10="OFF"&#3=##20.1&#904-#5<=11](
   D4##22.1,"CHUP"
   D4##22.6,1
-  D4##23,#904","#3",0,"##23.4
-  D5N96,#1,##23.1,##22.4
+  D4##23,0
+  D5N92,#1,#904,##22.4
   W20
 )
 D6,#4,N85,#26,0
@@ -209,12 +208,12 @@ D6,#4,N85,#26,0
 D4##22.1,"HA NHA"
 D4##22.6,1
 D4O#26,#2
-D6,#4,N86,#26,#2,24,##23.4+39
+D6,#4,N86,#26,#2,24,#5+39
 [#4<>1](${trayFail})
 D4##22.9,#2
 D4##22.1,"SAN SANG"
 D4##22.5,0
-D4##22.6,1`,['Vị trí hạ','Phiên bản','Đã tới vị trí']);
+D4##22.6,1`,['Vị trí hạ','Phiên bản','Đã tới vị trí','Lúc kéo nhá']);
 add(85,'Đã dừng đúng vị trí',`D4#3,I#1
 D4#4,O#1
 [#3="STOPPED"&#4=#2"/"#2](D9,1)
@@ -226,19 +225,19 @@ add(86,'Đợi hành trình có giới hạn',`L#3(
   [#904>=#4](D9,0)
 )
 D9,0`,['Vị trí','Số lần thử','Hạn cuối','Đã tới vị trí'])[0].l_natural='Số U567';
-add(87,'Dừng do lỗi hành trình',`${openPond}
+add(87,'Dừng do lỗi hành trình',`${map}
 D1O#26'STOP'
 D6N83,#1`);
 
 group(88,'Cho ăn · Rải U267','Kênh 1 đẩy cám, kênh 2 đĩa rải');
-add(88,'Kiểm tra hai kênh',`${openPond}
+add(88,'Kiểm tra hai kênh',`${map}
 D6,#4,N91,#25,1,#2
 D6,#5,N91,#25,2,#3
 [#4<0|#5<0](D9,-1)
 [#4=1&#5=1](D9,1)
 D9,0`,['Mức đẩy','Mức đĩa','Đẩy đã đạt','Đĩa đã đạt']);
 // D7,2 leaves the test and the single-pass block. A manual pause has its own stop check.
-add(89,'Lấy đà, đẩy cám và rải vét',`${openPond}
+add(89,'Lấy đà, đẩy cám và rải vét',`${map}
 [##22.5<>1|##22.7<>0](D8)
 [#2<1|#2<>##20.2|#3<>##20.3|#4<>##20.4](D4##22.5,0 D8)
 L1(
@@ -277,7 +276,7 @@ L1(
 )
 [##20.10="OFF"&##22.7=0](D6N83,#1)
 D4##22.5,0`,['Giây rải','Mức đẩy','Mức đĩa','Kết quả U267']);
-add(90,'Đặt mức và chờ ổn định',`${openPond}
+add(90,'Đặt mức và chờ ổn định',`${map}
 [##22.5<>1|##20.10<>"OFF"|##22.7<>0](D9,0)
 [#2<>1&#2<>2|#3<>0&#3<45|#3>100](D9,0)
 D4O#25.#2,#3
@@ -293,45 +292,31 @@ add(91,'Đọc núm, sai số một mức',`D4#4,O#1.#2
 [#4.2="IDLE"&#4.1>=#3-1&#4.1<=#3+1](D9,1)
 D9,0`,['Kênh','Mức đặt','Phản hồi núm'])[0].l_natural='Số U267';
 
-group(72,'Cho ăn · Kết quả Vision','ROSA lưu lịch sử rồi gửi dư, kích thước và bệnh');
-for(const i of ponds){
-  const defs=add(71+i,'Ao '+i+' · Nhận ba số',`[#1=""|#2=""|#3=""|#4<>""](D9,"IGNORE")
-D6,#4,N97,${i},#1,#2,#3
-D9,#4`,['Kích thước','Bệnh','Kết quả'],true,true);
-  defs[0].l_natural='Thức ăn dư';
-}
-add(97,'Lọc kết quả trùng và quá hạn',`${openPond}
-[##22.7<>0|##23.3<>0|##23.1<=0|##20.10<>"OFF"|##23.2<>##20.1](D9,"IGNORE")
-[#904<##23.1|#904-##23.1>=90](D9,"IGNORE")
-[#2<0|#2>3|#3<1|#3>999|#4<0|#4>3|#2%1<>0|#3%1<>0|#4%1<>0](D9,"INVALID")
-D4##23.3,1
-[#4<>0|#2=1|##20.2=0|##22.3<=0](D9,"HOLD")
-D6,#5,N98,#1,#2
-D9,#5`,['Thức ăn dư','Kích thước','Bệnh','Kết quả']);
-add(98,'Tăng hoặc giảm một bước',`${openPond}
-D4#3,##20.2
-[#2=0](D4#3,#3+##21.3)(D4#3,#3-##21.3)
-[#3<##21.1](D4#3,##21.1)
-[#3>##21.2](D4#3,##21.2)
-[#3=##20.2|##23.2<>##20.1|##20.10<>"OFF"](D9,"HOLD")
-D4##20.2,#3
+group(72,'Cho ăn · Kết quả Vision','N72 nhận số ao, thức ăn dư, kích thước và bệnh');
+add(72,'Chỉnh liều theo kết quả',`[#4=""](D9,"INVALID")
+${entry}
+[##20.10<>"OFF"|##22.7=1|##23=1|##20.2=0|#4<>0|#2=1](D9,"HOLD")
+[#2=0](D4#5,##20.2+##21.3)(D4#5,##20.2-##21.3)
+[#5<##21.1](D4#5,##21.1)
+[#5>##21.2](D4#5,##21.2)
+[#5=##20.2](D9,"HOLD")
+D4##20.2,#5
 D4##20.1,##20.1+1
-[#3=0](D4##22.2,0)
+[#5=0](D4##22.2,0)
 D4##22.6,1
-D9,"OK"`,['Thức ăn dư','Giây mới']);
+D9,"OK"`,['Thức ăn dư','Kích thước','Bệnh','Giây mới'],true,true);
 
-group(92,'Cho ăn · Kết nối ROSA','Gửi độc lập với lịch rải');
-for(const i of ponds)add(91+i,'Ao '+i+' · Gửi trạng thái','D6N99,'+i,[],true);
-add(96,'Yêu cầu chụp một lần',`${openPond}
-[##23.3=0&#2=##23.1&#904-#2<3&##27<>""](
-  D23,##27,,#2,#3
-)`,['Lúc chụp','Giây đã rải']);
+group(92,'Cho ăn · Kết nối ROSA','N92 gửi trạng thái hoặc gọi chụp theo ao');
 const fields={T:'20.2',feed:'20.3',scatter:'20.4',period:'20.5',N:'20.6',start:'20.7',end:'20.8',down:'20.9',
   downMax:'21.5',min:'21.1',max:'21.2',step:'21.3',rest:'21.4',count:'22.2',next:'22.8',state:'22.1',stop:'20.10',rev:'20.1'};
 const payload=Object.entries(fields).map(([key,ref])=>'"P"#1"_'+key+'="##'+ref).join(',');
-add(99,'Trạng thái và cài đặt',`${openPond}
+add(92,'Gửi trạng thái hoặc gọi chụp',`${map}
+[#2>0](
+  [##27<>""](D23,##27,,#2,#3)
+  D8
+)
 [#803=""](D8)
-D4#2,"FEED1"
-[##22.7=1](D4#2,"FAULT")
-D23,#803,,"telemetry",${payload},"P"#1"_ready="#2`,['Trạng thái IO']);
+D4#4,"FEED1"
+[##22.7=1](D4#4,"FAULT")
+D23,#803,,"telemetry",${payload},"P"#1"_ready="#4`,['Lúc chụp','Giây đã rải','Trạng thái IO']);
 fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n');
