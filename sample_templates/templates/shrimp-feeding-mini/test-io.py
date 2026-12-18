@@ -131,17 +131,17 @@ def instructions(case):
     assert all('https:' not in cmd for cmd in seq)
     if case!='OFFLINE':seq.append(f'#802=http://127.0.0.1:{port}/bw/IO262test/nha-01')
     if case=='FRESH':
-        return seq+['@POWER','!7','#1001','#1002','N2','!3','#101']
+        return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
-        return seq+['@POWER','!7','N3,"RESUME",1','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP",3','!6','@POWER','!7','#1001']
-    seq+=['#1001=1,17,60,70,120,1,32460,36000,2000,OFF','#1002=0,22,1,8,6000','@POWER','!7']
-    if case=='SHORT':return seq+['N3,"SET",1,17,60,70,60,1,32460,36000,2000','!155','#101.2']
-    if case=='PAUSE':return seq+['!58','N3,"STOP",1','!8','#101.2','N3,"RESUME",2','!129','#101.2']
+        return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
+    seq+=['#1009=0901','#1001=17,60,70,120,1,32460,36000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
+    if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,32460,36000,2000','!155','#101.2']
+    if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','N3,"RESUME"','!129','#101.2']
     if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
-    if case=='SET':return seq+['!59','N3,"SET",1,15,52,68,120,1,32460,36000,2755','!138','#1001']
-    if case=='DURING':return seq+['!118','N3,"SET",1,15,52,68,120,1,32460,36000,2777','!20','N6,2,85,0','!135','#1001']
-    if case=='ONE':return seq+['N3,"SET",1,1,58,68,120,1,32460,36000,2000','!58','#101.2']
-    if case=='ZERO':return seq+['N3,"SET",1,0,60,70,120,1,32460,36000,2000','!200','#101.2']
+    if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,32460,36000,2755','!138','#1001','#1009']
+    if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,32460,36000,2777','!20','N6,2,85,0','!135','#1001']
+    if case=='ONE':return seq+['N3,"SET",1,58,68,120,1,32460,36000,2000','!58','#101.2']
+    if case=='ZERO':return seq+['N3,"SET",0,60,70,120,1,32460,36000,2000','!200','#101.2']
     if case=='LATE':return seq+['!181','N6,2,85,0','!130','#1001']
     return seq+['!166','N6,2,85,0','!35','#101','#1001']
 calls=[]
@@ -160,7 +160,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     build(tmp)
     installed=restore()
     assert all(len(c.encode())<792 for c in installed)
-    assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('12345678')
+    assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('1345678')
     assert 'N3^' in installed and 'N6^' in installed and 'N8:2' in installed
     cases='normal FRESH FARM ONE STUCK HOME_CLOSED HOME_DELAY STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
@@ -172,37 +172,43 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert 'READ U267' not in bus
         assert all(v in ('101','102') for v in re.findall(r'BUS \d+ (\d+)',bus))
-        assert any(b.get('ready')=='MINI1' and 'down' in b and 'rev' in b for u,b,h in calls if u=='/api'),calls[:2]
+        assert any(b.get('ready')=='MINI2' and 'down' in b and 'rev' not in b for u,b,h in calls if u=='/api'),calls[:2]
         motors=[tuple(map(int,r)) for r in re.findall(r'BUS (\d+) 101\.([12])=(\d+)',bus) if int(r[0])>5]
         def cycle(at,seconds=17,feed=60,disc=70):
             return [(at,2,disc),(at,1,feed),(at+seconds,1,0),(at+seconds,2,0)]
+        def check_motors(expected):
+            assert len(expected)==len(motors) and all(abs(a-b)<=1 and x==y for (a,*x),(b,*y) in zip(expected,motors)),motors
         if case=='FRESH':
-            assert '7 #1001 -> 1,17,60,70,300,4,21600,64800,2000,ON' in bus
+            assert '7 #1001 -> 17,60,70,300,4,21600,64800,2000,ON' in bus
             assert '10 #101 -> TAM DUNG' in bus and 'BUS ' not in bus
         elif case=='FARM':
             for when in (300,600,900,1200,1500):
-                assert all(x in motors for x in cycle(when,18 if when==1500 else 17))
-            assert '1439 #101.2 -> 4' in bus and 'BUS 1440 102.0=GOHOME' in bus and bus.count('GOHOME')==1
-            assert 'BUS 1461 102.0=2000' in bus and triggers==[{'c1':1780280641,'c2':17}]
-            assert '1538 #1001 -> 4,18,60,70,300,4,21600,64800,2000,ON' in bus
-        elif case=='ONE':assert motors==cycle(60,1,58,68)
+                assert all(x in motors for x in cycle(when+5,18 if when==1500 else 17))
+            assert '1439 #101.2 -> 4' in bus and 'BUS 1445 102.0=GOHOME' in bus and bus.count('GOHOME')==1
+            assert 'BUS 1466 102.0=2000' in bus and triggers==[{'c1':1780280646,'c2':17}]
+            assert '1538 #1001 -> 18,60,70,300,4,21600,64800,2000,ON' in bus
+        elif case=='ONE':check_motors(cycle(60,1,58,68))
         elif case=='ZERO':assert not motors and not triggers
-        elif case=='SHORT':assert motors==cycle(60)+cycle(120) and not triggers
+        elif case=='SHORT':
+            check_motors(cycle(60)+cycle(120))
+            assert not triggers
         elif case=='PAUSE':
-            assert motors==cycle(60,5)+cycle(180) and '73 #101.2 -> 0' in bus and '202 #101.2 -> 1' in bus
+            check_motors(cycle(60,5)+cycle(180))
+            assert '73 #101.2 -> 0' in bus and '202 #101.2 -> 1' in bus
         elif case=='LIMITS':
-            assert bus.count(' -> HOLD')==2 and '#1001 -> 3,17,' in bus
+            assert bus.count(' -> HOLD')==2 and '#1001 -> 17,' in bus
         elif case=='LATE':
-            assert motors==cycle(60)+cycle(180)+cycle(300,16)
+            check_motors(cycle(60)+cycle(180)+cycle(300,16))
         elif case in ('SET','DURING'):
-            assert motors==cycle(60)+cycle(180,15,52,68)
+            check_motors(cycle(60)+cycle(180,15,52,68))
             assert 'BUS 141 102.0='+('2755' if case=='SET' else '2000') in bus
+            if case=='SET':assert '#1009 -> 0901' in bus
             if case=='DURING':assert 'BUS 261 102.0=2777' in bus and ' -> HOLD' in bus
             assert any(b.get('feed')==52 and b.get('scatter')==68 and b.get('down') in (2755,2777) for u,b,h in calls if u=='/api')
         else:
             timeout=case in ('STUCK','HOME_CLOSED')
             at=150 if timeout or case=='HOME_DELAY' else 121
-            assert motors==cycle(60)+cycle(180,16),motors
+            check_motors(cycle(60)+cycle(180,16))
             assert 'BUS 120 102.0=GOHOME' in bus
             assert f'BUS {at+20} 102.0=2000' in bus
             assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus

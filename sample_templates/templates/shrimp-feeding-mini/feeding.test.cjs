@@ -7,7 +7,7 @@ const f=require('./feeding.js'),lab=require('./simulation.js'),sim=require('./si
 function sample(id=1){
   const s=lab.seed(),p={id},data=sim.payload(s,s.ponds[id-1].io);
   f.observe(p,data,true);
-  return {s,p,data,base:{cfg:p.cfg,rev:p.rev,stopped:p.stopped}};
+  return {s,p,data,base:{cfg:p.cfg,stopped:p.stopped}};
 }
 test('four Mini controllers report independent channels, including zero',()=>{
   const {p,data}=sample();
@@ -22,7 +22,7 @@ test('four Mini controllers report independent channels, including zero',()=>{
 });
 test('stale, incomplete, uncommissioned or changed device cannot accept a draft',()=>{
   const {p,data,base}=sample();
-  for(const changes of [{ready:''},{feed:undefined},{Link:'OFF'},{T:'2.7'},{rev:'foo'},{T:23}]){
+  for(const changes of [{ready:''},{feed:undefined},{Link:'OFF'},{T:'2.7'},{T:23}]){
     f.observe(p,{...data,...changes},true);
     assert.equal(p.ready,false);
     assert.throws(()=>f.command(p,'STOP',base));
@@ -47,13 +47,13 @@ test('pause can preempt SET, even if the original timeout or acknowledgement arr
   const {p,data,base}=sample(),cfg={...p.cfg,down:2777};
   f.waitForIO(p,'SET',cfg,assert.fail);
   t.mock.timers.tick(1000);
-  assert.equal(f.command(p,'STOP',base),'N3,"STOP",1');
+  assert.equal(f.command(p,'STOP',base),'N3,"STOP"');
   const pause=f.waitForIO(p,'STOP',null,assert.fail);
   assert.throws(()=>f.command(p,'STOP',base));
-  f.observe(p,{...data,rev:2,down:2777},true);
+  f.observe(p,{...data,down:2777},true);
   t.mock.timers.tick(11000);
   assert.equal(p.request,pause);assert.equal(p.result,undefined);
-  f.observe(p,{...data,rev:3,stop:'ON',down:2777},true);
+  f.observe(p,{...data,stop:'ON',down:2777},true);
   t.mock.timers.tick(1000);
   assert.equal(p.request,null);assert.equal(p.result,'IO đã áp dụng');
 });
@@ -65,13 +65,13 @@ test('camera edits skip empty fields and preserve a stored key on disable',()=>{
   inputs[2].value='demo-one';
   assert.throws(()=>f.cameras.edits(inputs),/khóa riêng/);
 });
-test('a SET requires newer matching IO telemetry before being shown as applied',()=>{
+test('a SET requires matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",1,18,60,70,300,8,20400,64800,2200');
+  assert.equal(command,'N3,"SET",18,60,70,300,8,20400,64800,2200');
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),false);
-  p.request={rev:1,action:'SET',cfg};
+  p.request={action:'SET',cfg};
   f.observe(p,data,true);assert.ok(p.request);assert.equal(p.cfg.seconds,19);
   lab.advance(s,300);f.observe(p,sim.payload(s,'C'),true);
   assert.equal(p.cfg.seconds,18);assert.equal(p.request,null);
@@ -151,7 +151,7 @@ test('each pond has its own device, with no dashboard slot encoded in the IO com
   f.checkDevices(sessions);
   assert.throws(()=>f.checkDevices([...sessions,{title:'Ao X',sessionId:'io2620001@other'}]),/IO riêng/);
   const {p,base}=sample();p.id=8;
-  assert.equal(f.command(p,'STOP',base),'N3,"STOP",1');
+  assert.equal(f.command(p,'STOP',base),'N3,"STOP"');
 });
 
 test('setup offers a per-device merge only for a missing simulator database or missing macro',async t=>{

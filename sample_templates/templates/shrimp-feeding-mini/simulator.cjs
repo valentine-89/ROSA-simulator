@@ -27,9 +27,8 @@ function payload(state,io){
   for(const p of state.ponds.filter(p=>p.io===io)){
     for(const [key,name] of Object.entries(feeding.fields))result[name]=p.cfg[key];
     result['next']=p.next%86400;
-    result['rev']=p.pending?p.pending.version-1:p.rev;
     result['stop']=p.stopped?'ON':'OFF';
-    result['ready']='MINI1';
+    result['ready']='MINI2';
   }
   return result;
 }
@@ -43,14 +42,13 @@ function accept(state,entry){
     if(seconds!==null){
       p.cfg.seconds=seconds;
       if(!seconds)p.count=0;
-      p.rev++;
     }
     return true;
   }
-  const [fn,verb,rev,...args]=String(entry.command).split(',');
+  const [fn,verb,...args]=String(entry.command).split(',');
   if(fn!=='N3')return false;
   if(verb==='"STOP"'&&!args.length&&!p.stopped){lab.stop(state,p);return true;}
-  if(Number(rev)!==p.rev||p.pending)return false;
+  if(p.pending)return false;
   if(verb==='"SET"'&&args.length===8){
     const [seconds,feed,scatter,period,every,start,end,down]=args.map(Number);
     lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});

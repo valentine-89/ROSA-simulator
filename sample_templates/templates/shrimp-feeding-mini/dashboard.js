@@ -161,8 +161,8 @@ async function startIO(){
   const p=current();
   if(!canStartIO(p)){close();return;}
   const url=commandUrl(sessions[p.io]);
-  const cmd=await window.AIBridgeCommandTemplate.resolveCommandTemplate('N2');
-  if(cmd!=='N2'||!canStartIO(p)){close();return;}
+  const cmd=await window.AIBridgeCommandTemplate.resolveCommandTemplate('N1');
+  if(cmd!=='N1'||!canStartIO(p)){close();return;}
   close();
   await sendCommand(url,cmd);
   message('Đã gửi khởi tạo · Chờ dữ liệu IO');
@@ -260,7 +260,7 @@ function events(rows,details=false) {
     (details&&e.details?.before?'<div class="diff">'+diff(e.details.before,e.details.after)+'</div>':'')).join('')||'<p class="empty">Chưa có hoạt động.</p>';
 }
 function diff(a,b) {
-  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',rest:'Chờ ăn',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá'};
+  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá'};
   const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
   return Object.keys(b).filter(k=>k!=='mode' && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
@@ -300,7 +300,7 @@ function modal(view,id=focusId,recordId=null){
   if(view==='readings')panel.innerHTML=trayLog(p);
   if(view==='config'||view==='quick'){
     if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
-    if(!draft)base={rev:p.rev,cfg:{...c},stopped:p.stopped};
+    if(!draft)base={cfg:{...c},stopped:p.stopped};
   }
   if(view==='config'){
     const d=draft?.id===id?draft.cfg:c;draft=null;

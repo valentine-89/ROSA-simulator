@@ -14,15 +14,15 @@
     return next < base+c.end ? next : start + DAY;
   }
   function validate(c) {
-    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest','down','downMax'];
+    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','down','downMax'];
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
     if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
-    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
-      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
+    if (c.step<1 || c.every<1 || c.every>1440 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
+      throw Error('Kiểm tra bước, N và hai mức động cơ (45–100).');
   }
   function log(s,p,text,source='IO Mini',details=null) {
     s.log.unshift({at:s.now,id:p.id,text,source, details});
@@ -37,7 +37,7 @@
     return null;
   }
   function survey(p,at,raw,status) {
-    return {id:++p.serial,at,feedSeconds:p.cfg.seconds,raw,status,patch:{},edited:false,used:false,base:p.rev,edits:[]};
+    return {id:++p.serial,at,feedSeconds:p.cfg.seconds,raw,status,patch:{},edited:false,used:false,edits:[]};
   }
   function readings(p) {
     return [p.last,...p.history].filter(Boolean).sort((a,b)=>b.at-a.at || b.id-a.id);
@@ -47,8 +47,8 @@
     const values=[metrics(2,84,0),null,metrics(2,null,0),null];
     for(let i=0;i<4;i++){
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
-        every:[4,4,8,1][i],feed:60,scatter:70,rest:180,down:2000+i*100,downMax:6000};
-      const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
+        every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
+      const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
@@ -88,7 +88,7 @@
   // Standalone scenarios simulate ROSA checking a camera reading before issuing N6.
   function propose(s,p) {
     const r=p.last, c=p.cfg, v=effective(r);
-    if(!r||!active(p)||p.run?.at===s.now||r.used||r.base!==p.rev||
+    if(!r||!active(p)||p.run?.at===s.now||r.used||p.manual||
       s.now-(r.ready??r.at)>=90||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
       p.pending) return null;
     // In the lab, successful feed and a reliable tray are the evidence for increasing.
@@ -102,19 +102,18 @@
     if(cfg.min!==p.cfg.min || cfg.max!==p.cfg.max)throw Error('Không được đổi giới hạn thời gian rải.');
     if(source!=='tay' && cfg.seconds!==propose(s,p)) throw Error('Đề xuất đã thay đổi hoặc hết hạn.');
     if(p.pending) log(s,p,'Hủy bản chờ cũ','ROSA');
-    const at=slot(cfg,s.now);
+    const at=p.next;
     if(source!=='tay' && Math.floor(at/DAY)!==Math.floor(s.now/DAY)) return;
     if(source==='tay')p.manual=true;
-    const version=++p.rev;
-    p.pending={cfg:{...cfg},source,at,version,survey:source==='tay'?null:p.last.id};
+    p.pending={cfg:{...cfg},source,at,survey:source==='tay'?null:p.last.id};
     p.next=at;
     log(s,p,'Đã nhận '+cfg.seconds+' s · Chờ '+time(at),source==='tay'?'Người nuôi':'ROSA',
-      {before:{...p.cfg},after:{...cfg},version});
+      {before:{...p.cfg},after:{...cfg}});
   }
   function cancel(s,p) {
     if(!p.pending)return;
     if(!s.links[p.io])throw Error('IO chưa xác nhận hủy.');
-    p.pending=null;p.rev++;p.next=slot(p.cfg,s.now);
+    p.pending=null;
     log(s,p,'Đã hủy thay đổi đang chờ','IO Mini');
   }
   function override(s,p,patch,reason,by) {
@@ -123,7 +122,7 @@
     if(!Object.keys(patch).every(k=>keys.includes(k)&&validMetric(k,patch[k])))throw Error('Chỉ số không hợp lệ.');
     if(JSON.stringify(r.patch)===JSON.stringify(patch))throw Error('Chưa thay đổi chỉ số nào.');
     const before=effective(r);
-    if(p.pending?.survey===r.id && s.links[p.io]) {cancel(s,p);r.base=p.rev;}
+    if(p.pending?.survey===r.id && s.links[p.io]) {cancel(s,p);}
     const pendingOffline=p.pending?.survey===r.id;
     r.patch={...patch};r.edited=true;
     const entry={at:s.now,by,reason:reason.trim(),before,after:effective(r)};
@@ -138,7 +137,7 @@
       cancel(s,p); p.run=null;
     }
     p.manual=true;
-    p.rev++;p.stopped=!p.stopped;p.next=slot(p.pending?.cfg||p.cfg,s.now);
+    p.stopped=!p.stopped;
     log(s,p,p.stopped?'Đã dừng hai động cơ':'Đã tiếp tục lịch rải','Người nuôi');
   }
   function readTray(s,p) {
@@ -198,10 +197,10 @@
       }
     }
     if(n===p.next-60 && p.cfg.period>60 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
-      if(!p.run && p.lastEnd!==null && n-p.lastEnd>=(p.pending?.cfg.rest??p.cfg.rest)){
+      if(!p.run){
         log(s,p,'GOHOME · Kéo nhá sau '+p.count+' lượt');
         p.homeWait=p.homeTimeout?30:10;p.homeMissed=false;p.hoistTarget=p.cfg.down;p.hoist=n;p.count=0;p.manual=false;
-      }else log(s,p,'Bỏ khảo sát · Chưa đủ thời gian ăn');
+      }
     }
     if(n===p.next) {
       if(p.pending){
@@ -210,9 +209,11 @@
         if(p.last && q.survey===p.last.id) p.last.used=true;
         if(!p.cfg.seconds)p.count=0;
         p.pending=null;
-        log(s,p,'Đã áp '+p.cfg.seconds+' s · Phiên bản '+q.version);
+        log(s,p,'Đã áp '+p.cfg.seconds+' s');
       }
-      p.next=slot(p.cfg,n);
+      const day=n-n%DAY;
+      p.next=n+p.cfg.period;
+      if(p.next>=day+p.cfg.end)p.next=day+DAY+p.cfg.start;
       if(active(p) && !p.hoist && !p.run) {
         p.run={at:n,seconds:p.cfg.seconds,feed:p.cfg.feed,scatter:p.cfg.scatter,end:n+p.cfg.seconds};
         log(s,p,'Rải '+p.cfg.seconds+' s');
