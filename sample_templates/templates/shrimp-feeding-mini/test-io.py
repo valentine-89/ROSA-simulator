@@ -70,7 +70,7 @@ static void go_home(void){
   if(getenv("NOISE"))other_at=now+1;
   if(getenv("EARLY"))input(102,1);  // Inject before W registers, while GOHOME is still being sent.
   else if(getenv("HOME_CLOSED"))immediate=1;
-  else if(!getenv("STUCK")&&!getenv("NO_U567")&&!getenv("REPEAT"))
+  else if(!getenv("STUCK")&&!getenv("TIMEOUT_SET")&&!getenv("NO_U567")&&!getenv("REPEAT"))
     home_at=now+(getenv("HOME_DELAY")?29:getenv("LATE_HOME")?31:getenv("NOISE")?6:1);
 }
 int main(void){
@@ -161,6 +161,9 @@ def instructions(case):
     if case=='FARM':
         return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
     seq+=['#1001=17,60,70,120,1,0901,1000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
+    if case=='ROLLOVER':return seq+['N3,"SET",17,60,70,3900,4,"0901","1200",2000','!82','#101.5']
+    if case=='MID_FEED':return seq+['!60','N3,"SET",15,52,68,120,1,"0901","1000",2000','!80','#101.3','!70']
+    if case=='TIMEOUT_SET':return seq+['!158','N3,"SET",17,60,70,120,1,"0901","1000",2790','!42']
     if case=='HHMM':return seq+['N3,"SET",17,60,70,3600,4,"0902","1100",2000','!140','#1001.6','#101.5']
     if case=='CLOSE':return seq+['N3,"SET",17,60,70,120,1,"0901","0903",2000','!210','#101.5']
     if case=='MISSING':return seq+['!140','N6,0,85','#1001.1']
@@ -199,11 +202,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert not re.search(r'#(?:10|1009)\b',' '.join(installed))
     n5=next(c for c in installed if c.startswith('N5='))
     assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
-    assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1' in n5,n5
+    assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
+    assert not re.search(r'#1(?![0-9])',n5),n5
+    programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:3,6:4,7:1}
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
-    cases='normal FRESH HHMM CLOSE MISSING MANUAL_OFF MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH HHMM ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -231,6 +237,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             check_motors(cycle(120))
             assert '#1001.6 -> 0902' in bus and '#101.5 -> 1002' in bus,bus
             assert any(int(b.get('start',0))==902 and int(b.get('next',0))==1002 for _,b,_ in calls)
+        elif case=='ROLLOVER':
+            check_motors(cycle(60))
+            assert '#101.5 -> 1006' in bus,bus
+        elif case=='MID_FEED':
+            check_motors(cycle(60)+cycle(180,15,52,68))
+            assert '#101.3 -> 17' in bus and triggers==[exposure(121)],(bus,triggers)
+        elif case=='TIMEOUT_SET':
+            check_motors(cycle(60)+cycle(180))
+            assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(170,'2790')],(bus,triggers)
         elif case=='CLOSE':
             check_motors(cycle(60))
             assert not triggers and '#101.5 -> 0901' in bus,bus
@@ -285,7 +300,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             check_motors(cycle(60)+cycle(180)+cycle(300,16))
         elif case in ('SET','DURING'):
             check_motors(cycle(60)+cycle(180,15,52,68))
-            assert 'BUS 141 102.0='+('2755' if case=='SET' else '2000') in bus
+            assert 'BUS 141 102.0='+('2755' if case=='SET' else '2777') in bus
             if case=='SET':assert '#1001.6 -> 0901' in bus
             if case=='DURING':assert 'BUS 261 102.0=2777' in bus and ' -> HOLD' in bus
             assert any(b.get('feed')==52 and b.get('scatter')==68 and b.get('down') in (2755,2777) for u,b,h in calls if u=='/api')

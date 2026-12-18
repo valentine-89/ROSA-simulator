@@ -39,11 +39,11 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 8 | Tự đọc `#101.3`, `#904` và gọi `ai-count` qua #801 |
 | 9 | Gửi telemetry và trạng thái N4 qua #801 |
 
-N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi lệnh hạ tới độ sâu đã chốt. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
+N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi `D4O102,#1001.8`. Nếu đổi độ sâu trong lúc kéo hoặc chờ chụp, ngay lần hạ này sẽ dùng giá trị mới. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
 
 **Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
 
-N4 hẹn trực tiếp theo `#1001.6`, so sánh giờ hiện tại với giờ đóng `#1001.7` và tính lượt kế `#101.5` theo HHMM. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Thời gian rải nằm trong chu kỳ. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+N4 hẹn trực tiếp theo `#1001.6`, so sánh giờ hiện tại với giờ đóng `#1001.7` và tính lượt kế `#101.5` theo HHMM. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. N7 giữ thời lượng của lượt đang chạy trong `#1` và ghi vào `#101.3` khi rải xong. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 
 `#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở và đóng dạng HHMM (giữ đủ 4 chữ số), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 

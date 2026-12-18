@@ -146,7 +146,7 @@
   function lift(s,p,manual=false){
     if(p.hoist||p.run||!s.links[p.io]&&manual)return false;
     log(s,p,manual?'Đọc nhá bằng tay':'GOHOME · Kéo nhá sau '+p.count+' lượt');
-    p.homeWait=p.homeTimeout?30:10;p.homeMissed=false;p.hoistTarget=p.cfg.down;
+    p.homeWait=p.homeTimeout?30:10;p.homeMissed=false;
     p.hoist=s.now;p.manualTray=manual;p.manual=false;
     if(!manual)p.count=0;
     return true;
@@ -202,6 +202,7 @@
         p.exposure=null;
       }
       if(elapsed===p.homeWait+20){
+        p.hoistTarget=p.cfg.down;
         log(s,p,'Gửi lệnh hạ nhá · '+p.hoistTarget);
         p.hoist=null;p.manualTray=false;
       }
