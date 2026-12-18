@@ -29,7 +29,7 @@
     if (s.log.length>120) s.log.length=120;
   }
   const startFeed=[17,17,19,0], firstSurveyAt=22790;
-  // A reading is tied to the dose in use when the tray was photographed.
+  // N8 sends the IO setting at request time, before the camera or AI responds.
   // The opening readings in the demo belong to the fixed, pre-simulated morning.
   function feedAt(p,r) {
     if(Number.isFinite(r.feedSeconds))return r.feedSeconds;
@@ -37,7 +37,7 @@
     return null;
   }
   function survey(p,at,raw,status) {
-    return {id:++p.serial,at,feedSeconds:p.feedSeconds,raw,status,patch:{},edited:false,used:false,edits:[]};
+    return {id:++p.serial,at,feedSeconds:p.cfg.seconds,raw,status,patch:{},edited:false,used:false,edits:[]};
   }
   function readings(p) {
     return [p.last,...p.history].filter(Boolean).sort((a,b)=>b.at-a.at || b.id-a.id);

@@ -82,7 +82,7 @@ test('only setup supplies camera changes, bound to one dashboard load and curren
 });
 test('one backend saves each observation, sends N6 only once, honours flash, time, revision and operator edits',async t=>{
   for (const [delay,flash,state,age,rev,expected,seconds=17] of [
-    [5,true,'succeeded',60,1,'ok'],[2,true,'succeeded',8,1,'ok',0],[18,true,'succeeded',19,1,'ok'],
+    [5,true,'succeeded',60,1,'ok',19],[2,true,'succeeded',8,1,'ok',0],[18,true,'succeeded',19,1,'ok'],
     [19,true,'succeeded',20,1,'unclear'],[4,false,'succeeded',6,1,'unclear'],
     [3,true,'failed',7,1,'lost'],[3,true,'partial',8,1,'unclear'],
     [3,true,'succeeded',91,1,'ok'],[3,true,'succeeded',10,2,'ok']

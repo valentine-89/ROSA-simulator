@@ -36,7 +36,7 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,bệnh` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
-| 8 | Tự đọc `#101.3`, `#904` và gọi `ai-count` qua #801 |
+| 8 | Tự đọc `#1001.1`, `#904` và gọi `ai-count` qua #801 |
 | 9 | Gửi telemetry và trạng thái N4 qua #801 |
 
 N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi `D4O102,#1001.8`. Nếu đổi độ sâu trong lúc kéo hoặc chờ chụp, ngay lần hạ này sẽ dùng giá trị mới. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
@@ -55,9 +55,9 @@ ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính I
 
 ## Nhận kết quả
 
-`D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#2,#1`
+`D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#1001.1,#904`
 
-`c4=1` yêu cầu flash. `c5` giữ thời lượng đã đặt khi bắt đầu lượt rải gần nhất, kể cả khi bấm OFF giữa lượt. Trước lượt đầu tiên giá trị này bằng 0. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
+`c4=1` yêu cầu flash. `c5` lấy số giây rải đang lưu ở `#1001.1` khi N8 yêu cầu chụp, kể cả khi đọc tay trước lượt đầu hoặc khi OFF. Lịch sử giữ mức này dù đổi cài đặt trong lúc chờ AI. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
 
 ## ROSA Simulator
 

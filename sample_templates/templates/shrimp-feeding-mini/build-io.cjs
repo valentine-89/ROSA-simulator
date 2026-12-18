@@ -130,7 +130,7 @@ D4#101.4,0 D5N9`);
 
 group(8,'ROSA','Đọc nhá và trạng thái');
 add(8,'Yêu cầu chụp có flash',`[#801=""|#101.4>=0](D8)
-D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#101.3,#904`);
+D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#1001.1,#904`);
 
 const fields={T:'1001.1',feed:'1001.2',scatter:'1001.3',period:'1001.4',N:'1001.5',start:'1001.6',end:'1001.7',down:'1001.8',
   downMax:'1002.4',min:'1002.1',max:'1002.2',step:'1002.3',count:'101.2',next:'101.5',state:'101.1',stop:'1001.9'};

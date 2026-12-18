@@ -59,7 +59,7 @@ test('N counts completed feeds, links do not block scheduling, stop never credit
   L.advance(s,900);assert.equal(a.checks,1);assert.equal(a.cfg.seconds,17);
   assert.equal(b.completed,8);assert.equal(d.completed,0);
 });
-test('N7 keeps the dose set at motor start through SET, STOP and a manual tray reading',()=>{
+test('N7 keeps its running dose while N8 records the current IO setting after SET and STOP',()=>{
   const [s,p]=setup();s.live=true;
   const send=command=>require('./simulator.cjs').accept(s,{ioid:p.ioid,command});
   assert.equal(p.feedSeconds,17);
@@ -69,7 +69,21 @@ test('N7 keeps the dose set at motor start through SET, STOP and a manual tray r
   assert.equal(p.cfg.seconds,15);assert.equal(p.run.seconds,16);
   assert.ok(send('N3,"STOP"'));assert.equal(p.run,null);
   assert.ok(send('N3,"READ"'));L.advance(s,11);
-  assert.equal(p.last.feedSeconds,16);
+  assert.equal(p.feedSeconds,16);
+  assert.equal(p.last.feedSeconds,15);
+});
+test('N8 snapshots the setting before the first feed, independently of a later SET and slow AI',()=>{
+  const s=L.seed(),p=s.ponds[3];s.live=true;
+  const send=command=>require('./simulator.cjs').accept(s,{ioid:p.ioid,command});
+  assert.ok(send('N3,"STOP"'));
+  assert.ok(send('N3,"SET",19,60,70,300,4,"0600",1780311600,2000'));
+  assert.ok(send('N3,"READ"'));L.advance(s,11);
+  assert.equal(p.feedSeconds,0);
+  assert.equal(p.last.feedSeconds,19);
+  assert.ok(send('N3,"SET",13,60,70,300,4,"0600",1780311600,2000'));
+  L.advance(s,70);
+  assert.equal(p.cfg.seconds,13);assert.equal(p.completed,0);
+  assert.equal(p.last.status,'ok');assert.equal(L.feedAt(p,p.last),19);
 });
 test('new configuration waits until next slot and preserves original duration',()=>{
   const [s,p]=setup('slow');L.advance(s,245);

@@ -266,7 +266,7 @@
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#801=\"\"|#101.4>=0](D8)\nD23,#801,,\"ai-count\",\"CAM01\",\"ket-qua-nha\",1,#101.3,#904",
+          "n_content": "[#801=\"\"|#101.4>=0](D8)\nD23,#801,,\"ai-count\",\"CAM01\",\"ket-qua-nha\",1,#1001.1,#904",
           "n_natural": "",
           "n_local_def": []
         },
