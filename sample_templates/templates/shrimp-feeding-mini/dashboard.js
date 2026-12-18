@@ -161,12 +161,11 @@ async function issue(action,settings){
   const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
   if(L.command(p,action,base,settings)!==cmd)throw Error('Kiểm tra lại lệnh.');
   const pending=L.waitForIO(p,action,settings,()=>{
-    report(p,'Chưa nhận xác nhận từ IO · Kiểm tra lại');
+    report(p,'Chưa có phản hồi từ IO');
     render();
     void snapshot(p.io);
   });
   close();render();
-  message(cfg.names[p.id-1]+' · Chờ IO xác nhận');
   // Leave the other ponds and the pause button available while HTTP is in flight.
   void dispatch(p,pending,target,resolved);
 }
@@ -216,13 +215,13 @@ function measurements({leftover_level:food,shrimp_length_mm:size,disease_level:d
 }
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
-  const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
+  const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ IO':
     p.trayBusy?p.phase:p.stopped?'':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
     p.program==='POLLING'?'Chờ giờ ăn':p.program&&p.program!=='RUNNING'?'Lịch đã dừng':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&phase==='Theo lịch';
   const on=p.ready&&!p.stopped;
   const switchLabel=(on?'Tắt':'Bật')+' cho ăn · '+pondName(p.id);
-  const toggle=btn('quick','<span>'+(p.ready?(on?'ON':'OFF'):'—')+'</span><i></i>','feed-switch',
+  const toggle=btn('toggle','<span>'+(p.ready?(on?'ON':'OFF'):'—')+'</span><i></i>','feed-switch',
     'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
     (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
   const period=c.period!=null?' / '+c.period/60+' phút':'';
@@ -267,16 +266,14 @@ const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
   '<label>'+label+'<span class="field"><input type="number" inputmode="decimal" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(v)+'" required>'+unit+'</span></label>';
 const select=(label,name,choices,active)=>'<label>'+label+'<select name="'+name+'">'+Object.entries(choices).map(([k,v])=>option(k,v,active)).join('')+'</select></label>';
 const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+(t==null?'':L.time(t))+'" required></label>';
-const h=t=>'<h3>'+t+'</h3>';
 function close(){ $('drawer').close(); }
 function footer(html){$('actions').innerHTML=html;}
 function modal(view,id=focusId,recordId=null){
   focusId=id;$('error').hidden=true;
-  const p=current(),c=p.cfg,dlg=$('drawer'),panel=$('panel');
+  const p=current(),dlg=$('drawer'),panel=$('panel');
   const titles={all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
-  dlg.classList.toggle('centered',view==='config'||view==='vision');
   footer('');
   if(view==='readings')panel.innerHTML=trayLog(p);
   if(view==='config'){
@@ -292,12 +289,6 @@ function modal(view,id=focusId,recordId=null){
     panel.innerHTML=select('Ao nuôi','logpond',Object.fromEntries([['','Tất cả ao'],...ponds.map(a=>[a.id,cfg.names[a.id-1]])]),'')+'<div id="all-events"></div>';
     const picker=panel.querySelector('select');
     picker.id='logpond';picker.onchange=showHistory;showHistory();
-  }
-  if(view==='quick'){
-    if(!L.canIssue(p,'RESUME'))throw Error('Chưa nhận đủ dữ liệu IO.');
-    base={cfg:{...c},stopped:p.stopped};
-    panel.innerHTML=h('Bật lịch cho ăn?')+'<div class="box">'+pondName(p.id)+' · '+c.seconds+' s/lượt</div>';
-    footer(btn('close','Quay lại')+btn('toggle','Bật cho ăn','primary'));
   }
   panel.scrollTop=0;
   $('actions').hidden=!$('actions').childElementCount;
@@ -331,7 +322,7 @@ function syncSettings(p){
   const conflict=changed&&base.dirty;
   const status=$('settings-state');
   status.textContent=!p.ready?(base.loaded?'Thông số gần nhất · Chờ IO kết nối':'Đang chờ thông số IO'):
-    p.request?'Chờ IO xác nhận':conflict?'Thông số IO đã đổi. Mở lại để kiểm tra.':'';
+    p.request?'Chờ IO phản hồi':conflict?'Thông số IO đã đổi. Mở lại để kiểm tra.':'';
   status.hidden=!status.textContent;
   $('actions').querySelector('[data-do="save"]').disabled=!!conflict||!L.canIssue(p,'SET');
 }
@@ -469,13 +460,11 @@ async function handle(a,v,id){
       return updateControls();
     }
     case 'save':return saveSettings();
-    case 'read-tray':case 'quick':{
+    case 'read-tray':case 'toggle':{
       const p=state.ponds[id-1];
-      if(a==='quick'&&p.stopped)return modal('quick',id);
       focusId=id;base={cfg:{...p.cfg},stopped:p.stopped};
-      return issue(a==='read-tray'?'READ':'STOP');
+      return issue(a==='read-tray'?'READ':p.stopped?'RESUME':'STOP');
     }
-    case 'toggle':return issue('RESUME');
     case 'readings':{
       const target=state.ponds[id-1];
       await fetchHistory(target);render();break;

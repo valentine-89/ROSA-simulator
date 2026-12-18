@@ -162,13 +162,13 @@ def instructions(case):
         return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
     seq+=['#1001=17,60,70,120,1,0901,1000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
     if case=='ROLLOVER':return seq+['N3,"SET",17,60,70,3900,4,"0901","1200",2000','!82','#101.5']
-    if case=='MID_FEED':return seq+['!60','N3,"SET",15,52,68,120,1,"0901","1000",2000','!80','#101.3','!70']
+    if case=='MID_FEED':return seq+['!60','#101.3','N3,"SET",15,52,68,120,1,"0901","1000",2000','!80','#101.3','!70']
     if case=='TIMEOUT_SET':return seq+['!158','N3,"SET",17,60,70,120,1,"0901","1000",2790','!42']
     if case=='HHMM':return seq+['N3,"SET",17,60,70,3600,4,"0902","1100",2000','!140','#1001.6','#101.5']
     if case=='CLOSE':return seq+['N3,"SET",17,60,70,120,1,"0901","0903",2000','!210','#101.5']
     if case=='MISSING':return seq+['!140','N6,0,85','#1001.1']
     if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,"0901","1000",2000','!155','#101.2']
-    if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','N3,"RESUME"','!139','#101.2']
+    if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','#101.3','N3,"RESUME"','!139','#101.2']
     if case=='MANUAL_ON':return seq+['!59','N3,"READ"','!25','N3,"READ"','!28','#101.2','!70','#101']
     if case=='STOP_PHOTO':return seq+['!119','N3,"STOP"','!175','#101','#1001']
     if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
@@ -205,7 +205,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
-    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:3,6:4,7:1}
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:3,6:4}
+    n7=next(c for c in installed if c.startswith('N7='))
+    assert n7.index('D4#101.3,#1001.1')<n7.index('D4O101.2')<n7.index('W#101.3')<n7.index('D1O101.1')
+    assert not re.search(r'#1(?![0-9])',n7),n7
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
@@ -242,7 +245,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '#101.5 -> 1006' in bus,bus
         elif case=='MID_FEED':
             check_motors(cycle(60)+cycle(180,15,52,68))
-            assert '#101.3 -> 17' in bus and triggers==[exposure(121)],(bus,triggers)
+            assert '67 #101.3 -> 17' in bus and bus.count('#101.3 -> 17')==2 and triggers==[exposure(121)],(bus,triggers)
         elif case=='TIMEOUT_SET':
             check_motors(cycle(60)+cycle(180))
             assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(170,'2790')],(bus,triggers)
@@ -290,7 +293,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert not triggers
         elif case=='PAUSE':
             check_motors(cycle(60,5)+cycle(193))
-            assert '73 #101.2 -> 0' in bus and '212 #101.2 -> 1' in bus
+            assert '73 #101.3 -> 17' in bus and '73 #101.2 -> 0' in bus and '212 #101.2 -> 1' in bus
         elif case=='STOP_WAIT':
             assert not triggers and tray_bus==[(120,'GOHOME'),(120,'2000')] and '#101 -> TAM DUNG' in bus,bus
             assert not any(when>=180 for when,*_ in motors)

@@ -35,7 +35,7 @@
       "ob_type": "variable",
       "ob_content": "#101",
       "ob_value": "TAM DUNG,0,0,0,0600",
-      "ob_desc": "Trạng thái, số lượt, giây đã rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM",
+      "ob_desc": "Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM",
       "ob_state": 1
     },
     {
@@ -261,16 +261,9 @@
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#101.4<>1|#1001.9=\"ON\"](D8)\nD4#1,#1001.1\nD4#101.1,\"DANG RAI\" D5N9\nD4O101.2,#1001.3\nD4O101.1,#1001.2\nW#1\nD1O101.1'0'O101.2'0'\nD4#101.3,#1\nD4#101.2,#101.2+1\nD4#101.1,\"SAN SANG\"\nD4#101.4,0 D5N9",
+          "n_content": "[#101.4<>1|#1001.9=\"ON\"](D8)\nD4#101.3,#1001.1\nD4#101.1,\"DANG RAI\" D5N9\nD4O101.2,#1001.3\nD4O101.1,#1001.2\nW#101.3\nD1O101.1'0'O101.2'0'\nD4#101.2,#101.2+1\nD4#101.1,\"SAN SANG\"\nD4#101.4,0 D5N9",
           "n_natural": "",
-          "n_local_def": [
-            {
-              "l_id": 1,
-              "l_type": "variable",
-              "l_cm": "#1",
-              "l_natural": "Giây rải của lượt này"
-            }
-          ]
+          "n_local_def": []
         }
       ]
     },

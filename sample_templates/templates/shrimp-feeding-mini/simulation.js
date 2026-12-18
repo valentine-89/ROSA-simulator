@@ -37,7 +37,7 @@
     return null;
   }
   function survey(p,at,raw,status) {
-    return {id:++p.serial,at,feedSeconds:p.cfg.seconds,raw,status,patch:{},edited:false,used:false,edits:[]};
+    return {id:++p.serial,at,feedSeconds:p.feedSeconds,raw,status,patch:{},edited:false,used:false,edits:[]};
   }
   function readings(p) {
     return [p.last,...p.history].filter(Boolean).sort((a,b)=>b.at-a.at || b.id-a.id);
@@ -49,7 +49,7 @@
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
         every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
       const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
-        count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
+        count:i===3?0:1,feedSeconds:i===3?0:cfg.seconds,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
       if(i!==3){
@@ -223,7 +223,8 @@
       p.next=n+p.cfg.period;
       if(p.next>=day+p.cfg.end)p.next=day+DAY+p.cfg.start;
       if(active(p) && !p.hoist && !p.run) {
-        p.run={at:n,seconds:p.cfg.seconds,feed:p.cfg.feed,scatter:p.cfg.scatter,end:n+p.cfg.seconds};
+        p.feedSeconds=p.cfg.seconds; // #101.3 is captured before either motor starts.
+        p.run={at:n,seconds:p.feedSeconds,feed:p.cfg.feed,scatter:p.cfg.scatter,end:n+p.feedSeconds};
         log(s,p,'Rải '+p.cfg.seconds+' s');
       }else if(p.hoist||p.run)log(s,p,'Bỏ lượt · Cơ cấu chưa sẵn sàng');
     }

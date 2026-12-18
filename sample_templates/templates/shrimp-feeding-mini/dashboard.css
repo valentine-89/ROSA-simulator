@@ -157,10 +157,14 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 @media(max-width:530px){.mast h1{font-size:18px}}
 @media(max-width:390px){.mast .logo{display:none}}
 /* Per-pond controls */
-dialog{inset:0 0 0 auto;margin:0;width:min(460px,100%);height:100dvh;max-width:100%;max-height:100dvh;padding:0;border:none;background:var(--panel);color:var(--ink);box-shadow:-16px 0 72px #102b3a24}
+dialog{
+  inset:0;margin:auto;width:min(460px,calc(100% - 20px));height:fit-content;max-height:92dvh;
+  padding:0;border:none;border-radius:var(--curve);background:var(--panel);color:var(--ink);box-shadow:0 18px 60px #102b3a36
+}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#102c3d66}
 .dialoghead{padding:17px 22px 10px}.dialoghead h2{overflow-wrap:anywhere}
-#panel{padding:16px 22px 24px;overflow:auto;min-height:0;flex:1}
+.dialoghead,#actions{flex-shrink:0}
+#panel{padding:16px 22px 24px;overflow:auto;min-height:0;flex:0 1 auto}
 #actions{padding:14px 22px;border-top:1px solid var(--line);justify-content:space-between;flex-wrap:wrap}
 #actions button{min-height:41px}
 .summary,.box{background:var(--dim);padding:14px;border-radius:var(--small)}
@@ -204,18 +208,13 @@ summary{padding-block:14px;font-size:14px;list-style-position:inside}
 .zoom{width:min(100%,48dvh);margin:auto}
 .zoom .ic{width:30px;height:30px;padding:6px;bottom:8px;right:8px}
 .detail-photo>span{position:absolute;top:8px;left:9px;color:white;background:#132c32c9;padding:3px 7px;font-size:11px;border-radius:5px;pointer-events:none}
-dialog.reading-history,dialog.centered,#photo-viewer{
-  inset:0;margin:auto;border-radius:var(--curve);width:min(800px,calc(100% - 26px));height:fit-content;max-height:92dvh;
-}
-dialog.centered{width:min(460px,calc(100% - 20px));box-shadow:0 18px 60px #102b3a36}
-.centered #panel{flex:0 1 auto}
-.centered .dialoghead,.centered #actions{flex-shrink:0}
+dialog.reading-history{width:min(800px,calc(100% - 26px))}
 #photo-viewer{width:min(1060px,calc(100% - 20px),155dvh)}
 #photo-viewer::backdrop{background:#040c18bf}
 #photo-frame{min-height:0;width:min(100%,calc((92dvh - 100px)*4/3));aspect-ratio:4/3;margin:auto;background:#234948}
 #photo-frame .tray{object-fit:contain}
 .dialoghead .square{flex:none}
-.reading-history #panel{padding:0 18px 12px;flex:0 1 auto}
+.reading-history #panel{padding:0 18px 12px}
 .readings{width:100%;border-spacing:0;table-layout:fixed;text-align:center;font-size:15px}
 .readings th{position:sticky;top:0;z-index:1;padding:9px 2px;font-size:13px;font-weight:600;line-height:1.25;color:var(--muted);background:var(--panel);border-bottom:1px solid var(--line)}
 .readings th:first-child{width:17%;text-align:left;padding-left:8px}

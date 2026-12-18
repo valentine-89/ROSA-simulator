@@ -58,7 +58,7 @@ function addPond({title,sessionId}){
   p.device.onchange=()=>load(p);
   p.merge.onclick=async()=>{
     const id=p.device.value.trim();
-    if(saving||p.loaded!==id||!confirm('Gộp database cho tôm ăn vào '+id.split('@')[0]+'?'))return;
+    if(saving||p.loaded!==id||p.merge.disabled)return;
     p.merge.disabled=true;p.device.disabled=true;
     try{await C.client(target(id)).merge();await load(p);}
     catch(e){p.info.textContent=e.message;}

@@ -22,7 +22,7 @@ Bật **Trả kết quả khi gọi** cho N3 (lệnh dashboard) và N6 (nhận s
 
 Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI3` (giờ HHMM). Cập nhật chương trình IO và giờ mở, đóng trên từng ao trước khi chỉnh lịch. Chỉ dùng HHMM.
 
-`N3,"SET",17,60,70,300,4,"0600","1800",2000` đặt thông số trực tiếp. Công tắc ON/OFF gửi `N3,"RESUME"` sau xác nhận bật hoặc `N3,"STOP"` để tắt ngay. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
+`N3,"SET",17,60,70,300,4,"0600","1800",2000` đặt thông số trực tiếp. Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
 
 Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Hai mốc giờ gửi trong dấu ngoặc kép, ví dụ `"0600"`. Thời lượng rải và chu kỳ vẫn tính bằng giây.
 
@@ -43,7 +43,7 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 **Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
 
-N4 hẹn trực tiếp theo `#1001.6`, so sánh giờ hiện tại với giờ đóng `#1001.7` và tính lượt kế `#101.5` theo HHMM. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. N7 giữ thời lượng của lượt đang chạy trong `#1` và ghi vào `#101.3` khi rải xong. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+N4 hẹn trực tiếp theo `#1001.6`, so sánh giờ hiện tại với giờ đóng `#1001.7` và tính lượt kế `#101.5` theo HHMM. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Trước khi bật hai động cơ, N7 ghi `D4#101.3,#1001.1` rồi chờ `W#101.3` sau khi bật. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 
 `#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở và đóng dạng HHMM (giữ đủ 4 chữ số), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 
@@ -55,7 +55,7 @@ ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính I
 
 `D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#2,#1`
 
-`c4=1` yêu cầu flash. `c5` giữ số giây rải thực tế, bằng 0 trước lượt đầu tiên. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
+`c4=1` yêu cầu flash. `c5` giữ thời lượng đã đặt khi bắt đầu lượt rải gần nhất, kể cả khi bấm OFF giữa lượt. Trước lượt đầu tiên giá trị này bằng 0. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
 
 ## ROSA Simulator
 

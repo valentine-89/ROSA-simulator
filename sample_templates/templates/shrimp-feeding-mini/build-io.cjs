@@ -8,7 +8,7 @@ function variable(addr,ob_name,ob_desc,ob_value=''){
 variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
 variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng HHMM, độ sâu, tạm dừng','17,60,70,300,4,0600,1800,2000,ON');
 variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa','0,22,1,6000');
-variable(101,'Vận hành','Trạng thái, số lượt, giây đã rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM','TAM DUNG,0,0,0,0600');
+variable(101,'Vận hành','Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM','TAM DUNG,0,0,0,0600');
 variable(102,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần kéo nhá','0');
 let current;
 function group(io_group_id,io_group,io_group_desc){
@@ -119,16 +119,15 @@ D9,"OK"`,['Thức ăn dư','Kích thước','Bệnh','Giây mới']);
 
 group(7,'Rải · U267','O101.1 đẩy cám, O101.2 quay đĩa');
 add(7,'Bật hai kênh, chờ và tắt',`[#101.4<>1|#1001.9="ON"](D8)
-D4#1,#1001.1
+D4#101.3,#1001.1
 D4#101.1,"DANG RAI" D5N9
 D4O101.2,#1001.3
 D4O101.1,#1001.2
-W#1
+W#101.3
 ${off}
-D4#101.3,#1
 D4#101.2,#101.2+1
 D4#101.1,"SAN SANG"
-D4#101.4,0 D5N9`,['Giây rải của lượt này']);
+D4#101.4,0 D5N9`);
 
 group(8,'ROSA','Đọc nhá và trạng thái');
 add(8,'Yêu cầu chụp có flash',`[#801=""|#101.4>=0](D8)

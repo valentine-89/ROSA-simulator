@@ -59,6 +59,18 @@ test('N counts completed feeds, links do not block scheduling, stop never credit
   L.advance(s,900);assert.equal(a.checks,1);assert.equal(a.cfg.seconds,17);
   assert.equal(b.completed,8);assert.equal(d.completed,0);
 });
+test('N7 keeps the dose set at motor start through SET, STOP and a manual tray reading',()=>{
+  const [s,p]=setup();s.live=true;
+  const send=command=>require('./simulator.cjs').accept(s,{ioid:p.ioid,command});
+  assert.equal(p.feedSeconds,17);
+  L.seek(s,'run'); // The first AI reading reduces the next feed to 16 seconds.
+  assert.equal(p.feedSeconds,16);
+  assert.ok(send('N3,"SET",15,60,70,300,4,"0600","1800",2000'));
+  assert.equal(p.cfg.seconds,15);assert.equal(p.run.seconds,16);
+  assert.ok(send('N3,"STOP"'));assert.equal(p.run,null);
+  assert.ok(send('N3,"READ"'));L.advance(s,11);
+  assert.equal(p.last.feedSeconds,16);
+});
 test('new configuration waits until next slot and preserves original duration',()=>{
   const [s,p]=setup('slow');L.advance(s,245);
   L.queue(s,p,{...p.cfg,seconds:21,feed:50,scatter:63});
