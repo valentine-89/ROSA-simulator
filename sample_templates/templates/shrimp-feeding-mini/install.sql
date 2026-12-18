@@ -58,7 +58,7 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
   INSERT INTO shrimp_edits(tray,revision,ts,operator,reason,before_json,after_json)
     SELECT id,revision+1,unixepoch(),trim(:operator),trim(:reason),json_patch(raw,patch),json_patch(raw,:patch)
     FROM shrimp_trays WHERE sync_id=:sync_id AND device=:device AND pond=CAST(:pond AS INTEGER) AND camera=:camera AND id=CAST(:tray AS INTEGER) AND revision=CAST(:expected AS INTEGER)
-      AND length(trim(:reason)) BETWEEN 1 AND 150 AND length(trim(:operator)) BETWEEN 1 AND 64
+      AND length(trim(:reason)) <= 150 AND length(trim(:operator)) BETWEEN 1 AND 64
       AND json_type(:patch)=''object'' AND NOT EXISTS (
   SELECT 1 FROM json_each(:patch) WHERE
     CASE WHEN key IN (''leftover_level'',''disease_level'') THEN NOT (type=''integer'' AND value BETWEEN 0 AND 3 OR type=''null'')

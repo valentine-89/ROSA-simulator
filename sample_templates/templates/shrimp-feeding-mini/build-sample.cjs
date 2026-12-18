@@ -66,7 +66,7 @@ macro('shrimp-correct',`
   INSERT INTO shrimp_edits(tray,revision,ts,operator,reason,before_json,after_json)
     SELECT id,revision+1,unixepoch(),trim(:operator),trim(:reason),json_patch(raw,patch),json_patch(raw,:patch)
     FROM shrimp_trays WHERE ${scope} AND id=CAST(:tray AS INTEGER) AND revision=CAST(:expected AS INTEGER)
-      AND length(trim(:reason)) BETWEEN 1 AND 150 AND length(trim(:operator)) BETWEEN 1 AND 64
+      AND length(trim(:reason)) <= 150 AND length(trim(:operator)) BETWEEN 1 AND 64
       AND ${metrics(':patch')} AND NOT EXISTS(SELECT 1 FROM json_each(:patch) WHERE type='null')
       AND json(patch)<>json(:patch);
   UPDATE shrimp_trays SET patch=json(:patch),revision=revision+1

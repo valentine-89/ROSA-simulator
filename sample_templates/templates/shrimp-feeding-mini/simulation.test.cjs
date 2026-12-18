@@ -24,7 +24,8 @@ for(const [mode,atFirst,atSecond] of [
 }
 test('manual override before callback protects zero and does not drive a motor',()=>{
   const [s,p]=setup('slow');L.advance(s,231);
-  L.override(s,p,{leftover_level:0},'Đã kiểm','A');
+  L.override(s,p,{leftover_level:0},'','A');
+  assert.equal(p.last.edits.at(-1).reason,'');
   L.advance(s,60);
   assert.equal(p.last.raw.leftover_level,2);
   assert.equal(L.effective(p.last).leftover_level,0);

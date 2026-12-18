@@ -12,7 +12,7 @@ const path={
  camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
  clock:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M12 6v6l4 2',
  chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3',
- back:'M14 6l-6 6 6 6', arrow:'M5 12H19 M13 6l6 6-6 6',
+ back:'M14 6l-6 6 6 6',
  expand:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',check:'M4 13l5 5L20 6',
  list:'M8 5h13 M8 12h13 M8 19h13 M3 5h.2 M3 12h.2 M3 19h.2'
 };
@@ -36,7 +36,7 @@ const state={ponds:cfg.names.map((name,i)=>({
 })),log:[],links:{}};
 const ponds=state.ponds.filter(p=>p.enabled);
 const sources=[...new Set(ponds.map(p=>p.io))];
-let focusId=1,busy=false,draft,base,selected,toastTimer;
+let focusId=1,busy=false,base,selected,toastTimer;
 const current=()=>state.ponds[focusId-1];
 const scope=p=>({pond:1,device:sessions[p.io].split('@')[0],camera:p.camera});
 function message(text){
@@ -168,12 +168,12 @@ async function startIO(){
   message('Đã gửi khởi tạo · Chờ dữ liệu IO');
   setTimeout(()=>snapshot(p.io),1800);
 }
-async function issue(action){
+async function issue(action,settings){
   const p=current(),target=commandUrl(sessions[p.io]);
-  const cmd=L.command(p,action,base,draft?.cfg);
+  const cmd=L.command(p,action,base,settings);
   const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
-  if(L.command(p,action,base,draft?.cfg)!==cmd)throw Error('Kiểm tra lại lệnh.');
-  const pending=L.waitForIO(p,action,draft?.cfg,()=>{
+  if(L.command(p,action,base,settings)!==cmd)throw Error('Kiểm tra lại lệnh.');
+  const pending=L.waitForIO(p,action,settings,()=>{
     report(p,'Chưa nhận xác nhận từ IO · Kiểm tra lại');
     render();
     void snapshot(p.io);
@@ -226,10 +226,17 @@ function tray(p,r=p.last){
   if(!r?.image)return '<span class="noimage">'+icon('camera')+'</span>';
   return '<img class="tray" referrerpolicy="no-referrer" loading="lazy" src="'+esc(r.image)+'" alt="Nhá '+pondName(p.id)+'">';
 }
+function measurements({leftover_level:food,shrimp_length_mm:size,disease_level:disease}) {
+  const amount=['Hết','Ít','Vừa','Nhiều'][food];
+  const residue=amount?amount+' <small>'+food+'/3</small>':'—';
+  return '<span class="residue"><small>Cám dư</small><b class="'+(food>=2?'hot':'')+'">'+residue+'</b></span>'+
+    '<span><small>Cỡ tôm</small><b>'+value('shrimp_length_mm',size)+'</b></span>'+
+    '<span><small>Nghi bệnh</small><b class="'+(disease>0?'hot':'')+'">'+value('disease_level',disease)+'</b></span>';
+}
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
   const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
-    p.trayBusy?p.phase:p.stopped?'Đã tắt':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
+    p.trayBusy?p.phase:p.stopped?'':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
     p.program==='POLLING'?'Chờ giờ ăn':p.program&&p.program!=='RUNNING'?'Lịch đã dừng':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&phase==='Theo lịch';
   const on=p.ready&&!p.stopped;
@@ -237,21 +244,20 @@ function card(p) {
   const toggle=btn('quick','<span>'+(p.ready?(on?'ON':'OFF'):'—')+'</span><i></i>','feed-switch',
     'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
     (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
-  const result=v.leftover_level==null?'':['Hết cám','Dư ít','Còn cám','Dư nhiều'][v.leftover_level];
-  const warning=v.disease_level>0?'Nghi bệnh · mức '+v.disease_level:'';
-  const note=(!r&&p.historyError?'Chưa có dữ liệu nhá':'') || warning || (r?.status==='waiting'&&!r.edited?'Đang đọc nhá':
-    r?.offline&&!r.edited?'Camera mất kết nối':result || (r?'Chưa rõ lượng dư':'Chưa đọc nhá'));
+  const period=c.period!=null?' / '+c.period/60+' phút':'';
+  const result=r?(r.edited||r.status!=='ok'?status(p):''):p.historyError?'Chưa có dữ liệu nhá':'Chưa đọc nhá';
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
       '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
       toggle+'</div>'+
-    '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
-    '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
-        '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div></div>'+
-    '<button class="reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
-      '<span class="photo">'+tray(p)+'</span><span class="reading-info"><b class="'+(warning?'hot':'')+'">'+note+'</b>'+
-        (r && !(r.status==='waiting'&&!r.edited) && !(r.offline&&!r.edited)?status(p):'')+'</span>'+(r?icon('edit'):'')+'</button>'+
+    '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt'+period+'</div>'+
+    (phase?'<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
+        '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div>':'')+'</div>'+
+    '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
+      '<span class="photo">'+tray(p)+'</span>'+
+      '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+
+      (result?'<span class="reading-state">'+result+'</span>':'')+'</button>'+
     '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'" '+(L.canIssue(p,'READ')?'':'disabled'))+
     btn('readings',icon('clock')+'Lịch sử<span class="tray-suffix">đọc nhá</span>','open-readings','title="Lịch sử đọc nhá" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
     (canStartIO(p)?btn('init-io','Khởi tạo IO','primary'):btn('config',icon('settings')+'Chỉnh cho ăn','primary',p.ready&&!p.request?'':'disabled'))+'</div></article>';
@@ -281,7 +287,7 @@ const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
 const select=(label,name,choices,active)=>'<label>'+label+'<select name="'+name+'">'+Object.entries(choices).map(([k,v])=>option(k,v,active)).join('')+'</select></label>';
 const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+L.time(t)+'" required></label>';
 const h=t=>'<h3>'+t+'</h3>';
-function close(){ $('drawer').close();draft=null; }
+function close(){ $('drawer').close(); }
 function footer(html){$('actions').innerHTML=html;}
 function modal(view,id=focusId,recordId=null){
   focusId=id;$('error').hidden=true;
@@ -289,6 +295,7 @@ function modal(view,id=focusId,recordId=null){
   const titles={all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
+  dlg.classList.toggle('centered',view==='config'||view==='vision');
   footer('');
   if(view==='init-io'){
     $('heading').textContent='Khởi tạo IO Mini';
@@ -296,30 +303,22 @@ function modal(view,id=focusId,recordId=null){
     footer(btn('close','Hủy')+btn('start-io','Khởi tạo IO','primary'));
   }
   if(view==='readings')panel.innerHTML=trayLog(p);
-  if(view==='read-tray'){
-    if(!L.canIssue(p,'READ'))throw Error('IO đang bận hoặc chưa sẵn sàng.');
-    base={cfg:{...c},stopped:p.stopped};
-    panel.innerHTML=h('Kéo nhá và chụp ngay?')+
-      '<div class="box">'+(p.stopped?'Giữ OFF · Không đổi liều':'Đọc nhá ngoài lịch')+' · 1 lượt AI</div>';
-    footer(btn('close','Hủy')+btn('read-now',icon('camera')+'Đọc nhá','primary'));
-  }
   if(view==='config'||view==='quick'){
     if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
-    if(!draft)base={cfg:{...c},stopped:p.stopped};
+    base={cfg:{...c},stopped:p.stopped};
   }
   if(view==='config'){
-    const d=draft?.id===id?draft.cfg:c;draft=null;
     panel.innerHTML='<form id="edit"><div class="seconds"><label for="seconds">Thời gian rải mỗi lượt</label>'+
       '<div class="stepper">'+btn('less','−','square','aria-label="Giảm một giây"')+
-      '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+d.seconds+'" required><span>giây</span>'+
+      '<input id="seconds" name="seconds" aria-label="Thời gian rải mỗi lượt" type="number" inputmode="numeric" min="'+c.min+'" max="'+c.max+'" value="'+c.seconds+'" required><span>giây</span>'+
       btn('more','+','square','aria-label="Tăng một giây"')+'</div></div>'+
-      slider('Đẩy cám','feed',d.feed)+slider('Đĩa rải','scatter',d.scatter)+
-      '<label>Độ sâu thả nhá<input type="text" inputmode="numeric" pattern="[0-9]+" name="down" value="'+esc(d.down)+'" required></label>'+
+      slider('Đẩy cám','feed',c.feed)+slider('Đĩa rải','scatter',c.scatter)+
+      '<label>Độ sâu thả nhá<input type="text" inputmode="numeric" pattern="[0-9]+" name="down" value="'+esc(c.down)+'" required></label>'+
       '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
-        when('Bắt đầu','start',d.start)+when('Kết thúc','end',d.end)+
-        field('Rải mỗi','period',d.period/60,1,1440,'phút')+field('Đọc nhá sau','every',d.every,1,1440,'lượt')+
+        when('Bắt đầu','start',c.start)+when('Kết thúc','end',c.end)+
+        field('Rải mỗi','period',c.period/60,1,1440,'phút')+field('Đọc nhá sau','every',c.every,1,1440,'lượt')+
       '</div><small id="estimate"></small></details></form>';
-    footer(btn('close','Hủy')+btn('preview','Xem thay đổi '+icon('arrow'),'primary',state.links[p.io]?'':'disabled'));
+    footer(btn('close','Hủy')+btn('save','Lưu thay đổi','primary',state.links[p.io]?'':'disabled'));
     $('edit').oninput=updateControls;
     $('edit').addEventListener('invalid',e=>{
       if(e.target.closest('details'))e.target.closest('details').open=true;
@@ -333,11 +332,9 @@ function modal(view,id=focusId,recordId=null){
     const picker=panel.querySelector('select');
     picker.id='logpond';picker.onchange=showHistory;showHistory();
   }
-  if(view==='quick'||view==='confirm'){
-    const save=view==='confirm';
-    panel.innerHTML=h(save?'Xác nhận thay đổi':p.stopped?'Bật lịch cho ăn?':'Tắt cho ăn và hạ nhá?')+
-      '<div class="box">'+(save?diff(base.cfg,draft.cfg):pondName(p.id)+' · '+c.seconds+' s/lượt')+'</div>';
-    footer(btn(save?'back':'close','Quay lại')+btn(save?'save':'toggle',save?'Xác nhận thay đổi':p.stopped?'Bật cho ăn':'Tắt ngay',!save&&!p.stopped?'danger solid':'primary'));
+  if(view==='quick'){
+    panel.innerHTML=h('Bật lịch cho ăn?')+'<div class="box">'+pondName(p.id)+' · '+c.seconds+' s/lượt</div>';
+    footer(btn('close','Quay lại')+btn('toggle','Bật cho ăn','primary'));
   }
   panel.scrollTop=0;
   $('actions').hidden=!$('actions').childElementCount;
@@ -372,7 +369,7 @@ function estimate(){
   const calls=Number(e.seconds.value)>0?Math.floor(Math.max(0,total-1)/n):0;
   $('estimate').textContent=Number.isFinite(calls)?'Dự kiến '+calls+' lần đọc nhá / ngày':'';
 }
-function preview(){
+function saveSettings(){
   const data=formData();if(!data)return;
   const c={...base.cfg};
   for(const k of ['seconds','start','end','period','every','feed','scatter','down']){
@@ -381,7 +378,7 @@ function preview(){
   }
   L.validate(c);
   if(!diff(base.cfg,c))throw Error('Chưa thay đổi tham số.');
-  draft={id:focusId,cfg:c};modal('confirm');
+  return issue('SET',c);
 }
 function feedText(p,r) {
   const seconds=L.feedAt(p,r);
@@ -442,15 +439,15 @@ function vision(recordId){
     (!r.image?'':'<div class="detail-photo">'+photoButton(p,r,true)+'<span>Thước 10 cm</span></div>')+
     (recordId!==null?'<div class="line">Mức rải <b>'+feedText(p,r)+'/lượt</b></div>':'')+
     '<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
-    (editable?'<label>Lý do sửa<input required name="reason" maxlength="150"></label>':'')+'</form>'+
-    (r.edits.length?'<details><summary>Lịch sử chỉnh sửa</summary>'+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+'<br>'+esc(e.reason)+'<div>'+diff(e.before,e.after)+'</div></div>').join('')+'</details>':'');
+    (editable?'<label>Ghi chú (tùy chọn)<input name="reason" maxlength="150"></label>':'')+'</form>'+
+    (r.edits.length?'<details><summary>Lịch sử chỉnh sửa</summary>'+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+(e.reason?'<br>'+esc(e.reason):'')+'<div>'+diff(e.before,e.after)+'</div></div>').join('')+'</details>':'');
   const back=recordId!==null?btn('readings',icon('back')+'Lịch sử'):btn('close','Hủy');
   footer(editable?back+(revised?btn('undo','Bỏ ghi đè'):'')+btn('override','Lưu kết quả','primary'):back);
 }
 async function setOverride(undo){
   const p=current(),r=selected;
   if(undo)for(const k of L.keys)$('edit').elements[k].value='';
-  const d=formData();if(!d||!d.reason.trim())throw Error('Nhập lý do sửa.');
+  const d=formData();if(!d)return;
   const patch={};
   for(const k of L.keys)if(d[k]!=='')patch[k]=Number(d[k]);
   if(JSON.stringify(patch)===JSON.stringify(r.patch))throw Error('Chưa thay đổi chỉ số nào.');
@@ -464,26 +461,23 @@ async function handle(a,v,id){
   $('error').hidden=true;
   switch(a){
     case 'close':return close();
-    case 'back':return modal('config');
     case 'details':return modal('log',id);
     case 'reading-detail':return modal('vision',focusId,Number(v));
     case 'enlarge':return enlargePhoto(current(),v);
     case 'override':case 'undo':return setOverride(a==='undo');
-    case 'preview':return preview();
     case 'more':case 'less':{
       const number=$('seconds');if(a==='more')number.stepUp();else number.stepDown();
       return updateControls();
     }
     case 'start-io':return startIO();
-    case 'save':return issue('SET');
-    case 'quick':{
-      const p=ponds[id-1];
-      if(p.stopped)return modal('quick',id);
-      focusId=id;base={cfg:{...p.cfg},stopped:false};
-      return issue('STOP');
+    case 'save':return saveSettings();
+    case 'read-tray':case 'quick':{
+      const p=state.ponds[id-1];
+      if(a==='quick'&&p.stopped)return modal('quick',id);
+      focusId=id;base={cfg:{...p.cfg},stopped:p.stopped};
+      return issue(a==='read-tray'?'READ':'STOP');
     }
-    case 'read-now':return issue('READ');
-    case 'toggle':return issue(base.stopped?'RESUME':'STOP');
+    case 'toggle':return issue('RESUME');
     case 'readings':{
       const target=state.ponds[id-1];
       await fetchHistory(target);render();break;
@@ -540,7 +534,6 @@ function init(){
   $('close-photo').innerHTML=icon('close');
   $('close-photo').onclick=()=>viewer.close();
   viewer.onclick=e=>{if(e.target===viewer)viewer.close();};
-  $('drawer').onclose=()=>{draft=null;};
   document.addEventListener('submit',e=>e.preventDefault());
   document.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-do]');

@@ -22,7 +22,7 @@ Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI2`.
 
 `N3,"SET",17,60,70,300,4,21600,64800,2000` đặt thông số trực tiếp. Công tắc ON/OFF gửi `N3,"RESUME"` sau xác nhận bật hoặc `N3,"STOP"` để tắt ngay. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
 
-Bấm **Đọc nhá** rồi xác nhận để gửi `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
+Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Bấm **Lưu thay đổi** để gửi ngay cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
 
 
 | N | Công việc |
@@ -47,7 +47,7 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 `#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
-ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính IO đó. Dư mức 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Có dấu hiệu bệnh hoặc ảnh thiếu dữ liệu thì giữ liều. Mất camera vẫn chạy lịch. Trong **Lịch sử đọc nhá**, chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Mọi ảnh đều vừa khung 4:3. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính IO đó. Dư mức 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Có dấu hiệu bệnh hoặc ảnh thiếu dữ liệu thì giữ liều. Mất camera vẫn chạy lịch. Trong **Lịch sử đọc nhá**, chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 

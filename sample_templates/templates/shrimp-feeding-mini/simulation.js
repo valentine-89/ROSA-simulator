@@ -113,16 +113,18 @@
   }
   function override(s,p,patch,reason,by) {
     const r=p.last;
-    if(!r||!reason.trim())throw Error('Nhập lý do sửa kết quả.');
+    if(!r)throw Error('Chưa có lần đọc nhá.');
+    reason=(reason??'').trim();
+    if(reason.length>150)throw Error('Ghi chú tối đa 150 ký tự.');
     if(!Object.keys(patch).every(k=>keys.includes(k)&&validMetric(k,patch[k])))throw Error('Chỉ số không hợp lệ.');
     if(JSON.stringify(r.patch)===JSON.stringify(patch))throw Error('Chưa thay đổi chỉ số nào.');
     const before=effective(r);
     if(p.pending?.survey===r.id && s.links[p.io]) {cancel(s,p);}
     const pendingOffline=p.pending?.survey===r.id;
     r.patch={...patch};r.edited=true;
-    const entry={at:s.now,by,reason:reason.trim(),before,after:effective(r)};
+    const entry={at:s.now,by,reason,before,after:effective(r)};
     r.edits.push(entry);
-    log(s,p,(Object.keys(patch).length?'Ghi đè':'Bỏ ghi đè')+' · '+reason.trim(),by,entry);
+    log(s,p,(Object.keys(patch).length?'Ghi đè':'Bỏ ghi đè')+(reason?' · '+reason:''),by,entry);
     if(pendingOffline)log(s,p,'Chưa xác nhận hủy · IO đang ngoại tuyến','ROSA');
   }
   function stop(s,p) {
