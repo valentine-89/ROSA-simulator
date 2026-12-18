@@ -110,7 +110,15 @@ test('camera observations, correction, late AI, scoped history and non-destructi
   for(const other of [{pond:2},{sync_id:'other'},{camera:'CAM03'},{device:'IO2620002'}])assert.equal(run('shrimp-history',other).length,0);
   for(let i=1;i<=15;i++)run('shrimp-observe',{...first,taken:1200+i,capture:String(i)});
   assert.equal(run('shrimp-history').length,13);
-  assert.equal(run('shrimp-correct',{...edit,expected:2,patch:'{}'})[0].saved,0);
+  const previous={...edit,expected:2,patch:'{}'};
+  assert.equal(run('shrimp-correct',{...previous,device:'IO2620002'})[0].saved,0);
+  assert.equal(run('shrimp-correct',previous)[0].saved,1);
+  assert.equal(run('shrimp-correct',previous)[0].saved,0);
+  const earlier=run('shrimp-history')[1];
+  assert.equal(run('shrimp-correct',{...edit,tray:earlier.id,expected:earlier.revision})[0].saved,1);
+  const [recent,changed]=run('shrimp-history');
+  assert.equal(recent.revision,0);assert.equal(changed.revision,1);
+  assert.equal(JSON.parse(changed.patch).leftover_level,0);
   assert.equal(run('shrimp-latest',{bindings:JSON.stringify([scope])})[0].at,1215);
   db.close();
 });

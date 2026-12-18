@@ -74,11 +74,6 @@
     return v===null || (k===keys[1] ? Number.isFinite(v)&&v>0 :
       Number.isInteger(v)&&v>=0&&v<=3);
   }
-  function needsReview(p) {
-    if(!p.last) return false;
-    const v=effective(p.last);
-    return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
-  }
   function dose(c,v) {
     if(!c.seconds||v.disease_level!==0||v.leftover_level===1)return null;
     const step=v.leftover_level===0?c.step:-c.step;
@@ -265,7 +260,7 @@
     }
     return payload;
   }
-  const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,dose,propose,effective,needsReview,
+  const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,dose,propose,effective,
     advance,queue,cancel,stop,lift,override,telemetry,log};
   if(typeof module!=='undefined')module.exports=api;
   else root.ShrimpLab=api;

@@ -36,7 +36,7 @@ const state={ponds:cfg.names.map((name,i)=>({
 })),log:[],links:{}};
 const ponds=state.ponds.filter(p=>p.enabled);
 const sources=[...new Set(ponds.map(p=>p.io))];
-let filter='all',focusId=1,busy=false,draft,base,selected,toastTimer;
+let focusId=1,busy=false,draft,base,selected,toastTimer;
 const current=()=>state.ponds[focusId-1];
 const scope=p=>({pond:1,device:sessions[p.io].split('@')[0],camera:p.camera});
 function message(text){
@@ -220,8 +220,6 @@ function status(p,r=p.last){
   if(r.offline)return pill('Mất camera','warn');
   if(r.status==='lost')return pill('AI thất bại','warn');
   if(r.status==='unclear')return pill('Chưa rõ','warn');
-  if(r.raw?.disease_level>0)return pill('Cần kiểm tra','warn');
-  if(r.raw?.leftover_level===3)return pill('Dư nhiều','warn');
   return pill('Đã đọc');
 }
 function tray(p,r=p.last){
@@ -239,7 +237,6 @@ function card(p) {
   const toggle=btn('quick','<span>'+(p.ready?(on?'ON':'OFF'):'—')+'</span><i></i>','feed-switch',
     'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
     (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
-  const progress=c.every?Math.min(100,p.count*100/c.every):0;
   const result=v.leftover_level==null?'':['Hết cám','Dư ít','Còn cám','Dư nhiều'][v.leftover_level];
   const warning=v.disease_level>0?'Nghi bệnh · mức '+v.disease_level:'';
   const note=(!r&&p.historyError?'Chưa có dữ liệu nhá':'') || warning || (r?.status==='waiting'&&!r.edited?'Đang đọc nhá':
@@ -252,7 +249,6 @@ function card(p) {
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
     '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div></div>'+
-    '<div class="progress"><span>Lượt rải</span><div class="track" style="--n:'+Math.min(c.every||1,14)+'"><div style="width:'+progress+'%"></div></div><b>'+(p.count??'—')+'/'+(c.every??'—')+'</b></div>'+
     '<button class="reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+'</span><span class="reading-info"><b class="'+(warning?'hot':'')+'">'+note+'</b>'+
         (r && !(r.status==='waiting'&&!r.edited) && !(r.offline&&!r.edited)?status(p):'')+'</span>'+(r?icon('edit'):'')+'</button>'+
@@ -276,12 +272,8 @@ function showHistory(){
 }
 function render(){
   $('work').hidden=false;
-  const list=ponds;
-  const filters={all:()=>true,review:p=>L.needsReview(p)&&p.last?.status!=='waiting',off:p=>p.live&&!L.active(p)};
-  $('filters').innerHTML=Object.entries({all:'Tất cả',review:'Cần duyệt',off:'Đang nghỉ'}).map(([k,v])=>
-    btn('filter',v+' <span>'+list.filter(filters[k]).length+'</span>',filter===k?'selected':'','data-value="'+k+'" aria-pressed="'+(filter===k)+'"')).join('');
-  $('devices').textContent=ponds.filter(p=>p.live).length+'/'+ponds.length+' IO Mini';
-  $('ponds').innerHTML=list.filter(filters[filter]).map(card).join('')||'<div class="empty">Không có ao phù hợp.</div>';
+  $('farm').textContent=cfg.title+' · '+ponds.filter(p=>p.live).length+'/'+ponds.length+' IO Mini';
+  $('ponds').innerHTML=ponds.map(card).join('')||'<div class="empty">Chưa có ao.</div>';
 
 }
 const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
@@ -436,7 +428,7 @@ function vision(recordId){
   const r=recordId==null?p.last:L.readings(p).find(x=>x.id===recordId);
   if(!r){panel.innerHTML='<p class="empty">Chưa có lần đọc nhá.</p>';footer(btn('close','Đóng'));return;}
   selected=r;
-  const v=L.effective(r),editable=r===p.last&&!p.historyError;
+  const v=L.effective(r),editable=!p.historyError;
   const revised=Object.keys(r.patch).length>0;
   const controls=L.keys.map((k,i)=>{
     const val=r.patch[k]??'';
@@ -471,8 +463,6 @@ async function setOverride(undo){
 async function handle(a,v,id){
   $('error').hidden=true;
   switch(a){
-    case 'filter':filter=v;return render();
-
     case 'close':return close();
     case 'back':return modal('config');
     case 'details':return modal('log',id);
@@ -540,7 +530,7 @@ function initThemePicker(){
 }
 function init(){
   initThemePicker();
-  $('farm').textContent=cfg.title;
+  $('filters')?.closest('.toolbar')?.remove();
   $('logo').innerHTML=icon('shrimp');
   $('close').innerHTML=icon('close');
   $('history').innerHTML=icon('list')+'<span>Nhật ký</span>';

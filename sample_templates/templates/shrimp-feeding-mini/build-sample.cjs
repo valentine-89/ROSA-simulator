@@ -61,12 +61,11 @@ macro('shrimp-latest',`
 macro('shrimp-history',`
   SELECT ${columns} FROM shrimp_trays t WHERE ${scope} ORDER BY taken DESC,id DESC LIMIT 13
 `);
-// Compare-and-swap the latest reading only. A late result cannot displace an operator edit.
+// Check the revision of the selected reading, independently of newer captures.
 macro('shrimp-correct',`
   INSERT INTO shrimp_edits(tray,revision,ts,operator,reason,before_json,after_json)
     SELECT id,revision+1,unixepoch(),trim(:operator),trim(:reason),json_patch(raw,patch),json_patch(raw,:patch)
     FROM shrimp_trays WHERE ${scope} AND id=CAST(:tray AS INTEGER) AND revision=CAST(:expected AS INTEGER)
-      AND id=(SELECT id FROM shrimp_trays WHERE ${scope} ORDER BY taken DESC,id DESC LIMIT 1)
       AND length(trim(:reason)) BETWEEN 1 AND 150 AND length(trim(:operator)) BETWEEN 1 AND 64
       AND ${metrics(':patch')} AND NOT EXISTS(SELECT 1 FROM json_each(:patch) WHERE type='null')
       AND json(patch)<>json(:patch);

@@ -8,15 +8,15 @@ function tray(p,r=p.last) {
   const count=[0,7,25,51][r.photo?.residue??r.raw?.leftover_level??1];
   let pellets='',scale='',shrimp='';
   const f=(n,m)=>Math.abs(Math.floor(Math.sin(n*37+p.id+r.id*53)*1e5))%m;
-  for(let k=0;k<count;k++)pellets+='<ellipse cx="'+(f(k,254)+22)+'" cy="'+(f(k+101,102)+22)+'" rx="3.2" ry="1.9" fill="#d99141" stroke="#79461e" stroke-width=".7"/>';
-  for(let k=0;k<=20;k++)scale+='<path d="M'+(72+k*8)+' 143v'+(k%2?5:9)+'" stroke="#274649" stroke-width="1.6"/>';
-  for(const [x,y,angle] of [[32,48,8],[263,92,168],[132,83,160]]){
+  for(let k=0;k<count;k++)pellets+='<ellipse cx="'+(f(k,254)+22)+'" cy="'+(f(k+101,161)+22)+'" rx="3.2" ry="1.9" fill="#d99141" stroke="#79461e" stroke-width=".7"/>';
+  for(let k=0;k<=20;k++)scale+='<path d="M'+(72+k*8)+' 201v'+(k%2?5:9)+'" stroke="#274649" stroke-width="1.6"/>';
+  for(const [x,y,angle] of [[42,47,8],[257,112,168],[145,133,158]]){
     const offset=f(x+1,13)-6;
     shrimp+='<g transform="translate('+(x+offset)+' '+(y+offset)+') rotate('+(angle+offset)+') scale(.92)" stroke="#233d3f" stroke-width="1.4" fill="#b7c5ab"><path d="M0 0Q56 -24 97 10Q110 22 112 29L123 26L120 41L104 35Q81 5 32 13Z"/><path d="M15 2 Q-15 -22 -38 1 M15 5 Q-23 -5 -43 12 M35 -7l-4 19m20-19l-3 19m19-16l-4 18m19-13l-8 15m20-8l-8 12m18-2l-10 8M32 12l-14 12m25-12L31 27m22-14L42 27" fill="none"/><circle cx="13" cy="1" r="2.8" fill="#173331"/></g>';
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="tray" viewBox="0 0 304 170" role="img" aria-label="'+label+'"><rect width="304" height="170" rx="9" fill="#3a6765"/><rect x="7" y="7" width="290" height="156" rx="9" fill="#234948" stroke="#88a7a0" stroke-width="4"/>'+pellets+shrimp+
-    '<rect x="65" y="141" width="175" height="16" rx="2" fill="#e9e7d8"/>'+scale+
-    ((r.photo?r.photo.obscured:r.status==='unclear')?'<path fill="#5e887e" d="M170 132l100-17 9 44H154z"/>':'')+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="tray" viewBox="0 0 304 228" role="img" aria-label="'+label+'"><rect width="304" height="228" rx="9" fill="#3a6765"/><rect x="7" y="7" width="290" height="214" rx="9" fill="#234948" stroke="#88a7a0" stroke-width="4"/>'+pellets+shrimp+
+    '<rect x="65" y="199" width="175" height="16" rx="2" fill="#e9e7d8"/>'+scale+
+    ((r.photo?r.photo.obscured:r.status==='unclear')?'<path fill="#5e887e" d="M170 190l100-17 9 44H154z"/>':'')+'</svg>';
 }
 
 function samplePicture(p,r){

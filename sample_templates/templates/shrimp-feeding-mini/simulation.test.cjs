@@ -68,7 +68,7 @@ test('new configuration waits until next slot and preserves original duration',(
 test('disease or missing reference blocks automatic changes',()=>{
   for(const v of [L.metrics(2,75,2),L.metrics(0,null,0)]){
     const [s,p]=setup();p.example=v;L.advance(s,245);
-    assert.equal(p.cfg.seconds,17);assert.ok(L.needsReview(p));
+    assert.equal(p.cfg.seconds,17);assert.deepEqual(L.effective(p.last),v);
   }
 });
 test('one simulated day includes 144 slots and 35 reads for N=4',()=>{

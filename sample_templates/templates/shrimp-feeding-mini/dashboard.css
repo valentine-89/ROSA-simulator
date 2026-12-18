@@ -98,8 +98,8 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 .reading-info{display:grid;gap:5px;min-width:0;justify-items:start}
 .reading>.ic{margin-left:auto;color:var(--accent);width:16px}
 .reading b{font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;font-weight:630}
-.photo{width:32%;max-width:105px;height:56px;overflow:hidden;border-radius:min(7px,var(--theme-radius));flex:none;display:grid;place-items:center}
-.tray{display:block;width:100%;height:100%}.photo .tray{object-fit:cover;width:100%;height:auto;border-radius:inherit}
+.photo{width:32%;max-width:105px;aspect-ratio:4/3;overflow:hidden;border-radius:min(7px,var(--theme-radius));flex:none;display:grid;place-items:center}
+.tray{display:block;width:100%;height:100%}.photo .tray{object-fit:contain;min-height:0;border-radius:inherit}
 .noimage{display:grid;width:100%;height:100%;place-content:center;background:var(--dim);color:var(--muted);min-height:54px}
 .noimage .ic{width:22px;height:22px}
 .pill{font-size:12px;font-weight:550;display:inline-flex;border-radius:min(6px,var(--theme-radius));white-space:nowrap;color:var(--ok)}
@@ -160,14 +160,13 @@ summary{padding-block:14px;font-size:14px;list-style-position:inside}
 .danger{color:var(--red)}.solid.danger{background:#a32d25;color:white;border-color:transparent}
 /* Reading details and photos */
 .thumb,.zoom{position:relative;overflow:hidden;padding:0;min-height:0;border:0}
-.thumb .tray,.zoom .tray{height:auto}
-.thumb .tray{aspect-ratio:16/9;object-fit:cover}
-.zoom .tray{max-height:36dvh;object-fit:contain}
+.thumb,.zoom{aspect-ratio:4/3}
+.thumb .tray,.zoom .tray{object-fit:contain}
 .phase{white-space:normal;overflow-wrap:anywhere}
 .schedule{max-width:48%}
 .thumb .ic,.zoom .ic{position:absolute;right:4px;bottom:4px;width:20px;height:20px;padding:3px;background:#0c242ccc;color:white;border-radius:5px}
 .detail-photo{position:relative;margin:12px auto}
-.zoom{width:100%}
+.zoom{width:min(100%,48dvh);margin:auto}
 .zoom .ic{width:30px;height:30px;padding:6px;bottom:8px;right:8px}
 .detail-photo>span{position:absolute;top:8px;left:9px;color:white;background:#132c32c9;padding:3px 7px;font-size:11px;border-radius:5px;pointer-events:none}
 dialog.reading-history,#photo-viewer{
@@ -175,8 +174,8 @@ dialog.reading-history,#photo-viewer{
 }
 #photo-viewer{width:min(1060px,calc(100% - 20px),155dvh)}
 #photo-viewer::backdrop{background:#040c18bf}
-#photo-frame{min-height:0;background:#234948}
-#photo-frame .tray{height:auto;object-fit:contain;max-height:calc(92dvh - 100px)}
+#photo-frame{min-height:0;width:min(100%,calc((92dvh - 100px)*4/3));aspect-ratio:4/3;margin:auto;background:#234948}
+#photo-frame .tray{object-fit:contain}
 .dialoghead .square{flex:none}
 .reading-history #panel{padding:0 18px 12px;flex:0 1 auto}
 .readings{width:100%;border-spacing:0;table-layout:fixed;text-align:center;font-size:15px}
@@ -188,7 +187,7 @@ dialog.reading-history,#photo-viewer{
 .readings tr+tr td{border-top:1px solid var(--line)}
 .readings tbody tr:hover{background:var(--dim)}
 .readings .thumb,.readings .noimage{width:min(98px,100%);margin:auto}
-.readings .noimage{height:auto;border-radius:var(--small)}
+.readings .noimage{height:auto;aspect-ratio:4/3;border-radius:var(--small)}
 .record-time{flex-direction:column;gap:1px;align-items:flex-start;border:0;font-size:14px;line-height:1.35;color:var(--accent);padding:3px 6px;min-height:42px}
 .record-time:hover time{text-decoration:underline}
 .record-time small{font-size:12px}
@@ -226,7 +225,6 @@ dialog.reading-history,#photo-viewer{
  .dialoghead,#panel,#actions{padding:14px}
  .field input,input{padding-inline:7px}#toast{width:85%;text-align:center}.matrix{font-size:12px}
  .schedule b{font-size:17px}.pond{gap:11px}.reading{min-height:66px;padding:7px}
- .photo{height:51px}
 }
 @media(max-width:365px){
  #history span{display:none}.toolbar button{padding-inline:4px;font-size:11px}
@@ -246,7 +244,7 @@ dialog.reading-history,#photo-viewer{
  .readings td{padding:6px 1px}
  .record-time{font-size:13px;padding:2px 3px}
  .record-time small{font-size:11px}
- .readings .thumb,.readings .noimage{min-height:42px}
+ .readings .thumb,.readings .noimage{min-height:0}
  .thumb .ic{width:15px;height:15px;bottom:5px;right:1px;padding:2px}
 }
 @media(max-width:375px){

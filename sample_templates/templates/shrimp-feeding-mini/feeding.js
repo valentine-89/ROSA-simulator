@@ -22,11 +22,6 @@
 
   function effective(r) {return {...metrics(null,null,null),...r?.raw,...r?.patch};}
 
-  function needsReview(p) {
-    if(!p.last) return false;
-    const v=effective(p.last);
-    return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
-  }
 
   const readings=p=>p.records;
   const feedAt=(_p,r)=>r.feedSeconds;
@@ -222,7 +217,7 @@
       ids.add(io);names.add(title);
     }
   }
-  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
+  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

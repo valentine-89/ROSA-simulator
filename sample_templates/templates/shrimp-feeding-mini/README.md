@@ -14,7 +14,7 @@
 2. Trong **Thiết lập** nhập tên ao, Device key dạng `IOID@APIKEY` và khóa API camera. Để trống khóa camera nếu muốn giữ khóa hiện có. **Thêm ao** tạo một card mới. Mỗi ao dùng Device key riêng và cùng SyncID của dashboard. Nếu IO mới chưa có database, bấm **Gộp database mẫu** ở dòng của ao đó. Xóa dòng chỉ gỡ card, lịch trên IO vẫn chạy. Nếu kết thúc vụ, tạm dừng ao trước.
 3. Trên từng IO, nạp `shrimp-feeding-mini.iodata` bằng ROSA. Biến `#801` dùng chung cho telemetry và đọc nhá. Kiểm tra Device key, SyncID và giờ IO.
 4. Trong mục Backend của IO, chọn `ket-qua-nha`, bật và phát hành với cùng SyncID. Tắt truy cập ngoài. Khóa CAM01 chỉ lưu trên ROSA.
-5. Nạp cả giá trị biến mẫu. Chạy `N1` hoặc **Khởi tạo IO** trên card. Khi cấp điện, `N1` tự khởi tạo sau 5 giây. Ao mới **Tạm dừng**. Kiểm tra chiều quay, công tắc HOME, cữ hành trình và độ sâu thả trước khi **Tiếp tục**.
+5. Nạp cả giá trị biến mẫu. Chạy `N1` hoặc **Khởi tạo IO** trên card. Khi cấp điện, `N1` tự khởi tạo sau 5 giây. Ao mới ở trạng thái **OFF**. Kiểm tra chiều quay, công tắc HOME, cữ hành trình và độ sâu thả trước khi bật **ON**.
 
 ## V-Logic
 
@@ -47,7 +47,7 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 `#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
-ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính IO đó. Dư mức 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Có dấu hiệu bệnh hoặc ảnh thiếu dữ liệu thì giữ liều. Mất camera vẫn chạy lịch. **Lịch sử đọc nhá** mở bảng và ảnh phóng to. Sửa kết quả chỉ đổi bản ghi. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính IO đó. Dư mức 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Có dấu hiệu bệnh hoặc ảnh thiếu dữ liệu thì giữ liều. Mất camera vẫn chạy lịch. Trong **Lịch sử đọc nhá**, chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Mọi ảnh đều vừa khung 4:3. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 
