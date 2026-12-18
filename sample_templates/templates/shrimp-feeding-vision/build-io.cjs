@@ -13,7 +13,7 @@ for(const pond of ponds){
   const v=(base,name,desc)=>variable(base+offset,'Ao '+pond+' · '+name,desc);
   v(1101,'Cài đặt','Phiên bản, giây, đẩy, đĩa, chu kỳ, số lượt, mở, đóng, độ sâu, tạm dừng');
   v(1102,'Giới hạn','Giây tối thiểu, tối đa, bước, chờ ăn, độ sâu tối đa');
-  v(201,'Vận hành','Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ');
+  v(201,'Vận hành','Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế');
   v(202,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần chụp kế');
   v(203,'Lượt đang rải','Thời điểm bật hai kênh, 0 khi đã tắt');
   variable(803+pond,'Ao '+pond+' · Gọi chụp','Cài tại IO với khóa backend riêng cho /bw/<IOID>/nha-0'+pond);
@@ -62,7 +62,7 @@ add(62,'Khởi tạo và kiểm tra',`${map}
   D4##20,"1,17,60,70,300,4,21600,64800,"#2",ON"
 )
 [##21=""](D4##21,"0,22,1,180,6000")
-D4##22,"TAM DUNG,0,0,0,0,1,0,0,0"
+D4##22,"TAM DUNG,0,0,0,0,1,0,0"
 D4##23,0
 D4##24,0
 [##20.10="OFF"](
@@ -97,14 +97,9 @@ D9,"OK"`,['Lệnh','Phiên bản',...settings,'Phiên bản mới hoặc kết q
 add(77,'Kiểm tra trước khi chạy',`${map}
 D6,#2,N88,#1,0,0
 [#2<>1](D9,0)
-D4#3,##22.9
-[#3<1](D4#3,##20.9)
-D6,#2,N85,#26,#3
-[#2<>1](D9,0)
 D1O#26'T'
-D4##22.9,#3
 D4##22.1,"SAN SANG"
-D9,1`,['Kết quả kiểm tra','Vị trí hạ cần kiểm tra']);
+D9,1`,['Kết quả U267']);
 add(79,'Tạm dừng',`${map}
 D4##20.10,"ON"
 D4##23,1
@@ -131,7 +126,7 @@ L(
       [##20.10="OFF"&##20.2>0&##22.5=0&##22.7=0](
         [#4=0](D4##22.5,1 D5N89,#1,##20.2,##20.3,##20.4)
         [##22.8-#3=40&##22.2>=##20.6&#2-##22.3>=##21.4](
-          D4##22.2,0 D4##22.5,1 D5N84,#1,##20.9,##20.1
+          D4##22.2,0 D4##22.5,1 D5N84,#1
         )
       )
     )
@@ -153,54 +148,27 @@ D4##22.1,"LOI"
 D4##22.6,1`);
 
 group(84,'Cho ăn · Kéo nhá U567','STEP1 lên HOME và hạ về vị trí cài đặt');
-const trayFail='D6N87,#1 D8';
-add(84,'Kéo, giữ chụp và hạ',`${map}
-[##22.5<>1|##22.7<>0](D8)
-[#2<>##20.9](D4##22.5,0 D8)
-D6,#4,N85,#26,##22.9
-[#4<>1|##22.9<1](${trayFail})
-[##20.10<>"OFF"|#3<>##20.1](D4##22.5,0 D8)
-D4#5,#904
-D4##22.1,"GOHOME"
-D4##22.6,1
+add(84,'Kéo nhá, chụp và hạ',`${map}
+D4#2,##20.9
+D4##23,0
+D4##22.1,"GOHOME" D4##22.6,1
 D1O#26'GOHOME'
-D6,#4,N86,#26,0,32,#5+9
-[#4<>1](${trayFail})
-W1
-D6,#4,N85,#26,0
-[#4<>1](${trayFail})
-[##20.10="OFF"&#3=##20.1&#904-#5<=11](
-  D4##22.1,"CHUP"
-  D4##22.6,1
-  D4##23,0
-  D5N92,#1,#904,##22.4
-  W20
+L10(
+  W1
+  [I#26="STOPPED"&O#26="0/0"](
+    [##20.10="OFF"](
+      D4##22.1,"CHUP" D4##22.6,1
+      D5N92,#1,#904,##22.4
+      W20
+    )
+    D4O#26,#2
+    D4##22.5,0
+    D4##22.1,"SAN SANG" D4##22.6,1
+    D8
+  )
 )
-D6,#4,N85,#26,0
-[#4<>1](${trayFail})
-D4##22.1,"HA NHA"
-D4##22.6,1
-D4O#26,#2
-D6,#4,N86,#26,#2,24,#5+39
-[#4<>1](${trayFail})
-D4##22.9,#2
-D4##22.1,"SAN SANG"
-D4##22.5,0
-D4##22.6,1`,['Vị trí hạ','Phiên bản','Đã tới vị trí','Lúc kéo nhá']);
-add(85,'Đã dừng đúng vị trí',`D4#3,I#1
-D4#4,O#1
-[#3="STOPPED"&#4=#2"/"#2](D9,1)
-D9,0`,['Vị trí','Trạng thái','Bộ đếm và đích'])[0].l_natural='Số U567';
-add(86,'Đợi hành trình có giới hạn',`L#3(
-  W0.25
-  D6,#5,N85,#1,#2
-  [#5=1](D9,1)
-  [#904>=#4](D9,0)
-)
-D9,0`,['Vị trí','Số lần thử','Hạn cuối','Đã tới vị trí'])[0].l_natural='Số U567';
-add(87,'Dừng do lỗi hành trình',`${map}
 D1O#26'STOP'
-D6N83,#1`);
+D6N83,#1`,['Vị trí hạ']);
 
 group(88,'Cho ăn · Rải U267','Kênh 1 đẩy cám, kênh 2 đĩa rải');
 add(88,'Xác nhận hai kênh',`${map}

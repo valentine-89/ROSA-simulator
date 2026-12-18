@@ -87,7 +87,7 @@ test('shortcuts stop at feeding, lift and capture with no skipped events',()=>{
   L.seek(s,'run');assert.equal(L.phase(s,p),'Đang rải');assert.equal(L.time(s.now),'06:25');
   L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:20');
   L.advance(s,10);assert.equal(p.last.status,'waiting');
-  L.advance(s,9);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
+  L.advance(s,9);assert.equal(p.last.status,'ok');assert.equal(p.count,0);
   L.advance(s,21);assert.equal(p.run.seconds,16);assert.equal(p.count,0);
 });
 test('time limits stay fixed while an operator changes the motor settings',()=>{
@@ -154,9 +154,29 @@ test('the tray stays still through a late exposure and lowers before the next fe
   L.advance(s,1);
   assert.equal(p.last.photo.flash,true);
   assert.equal(p.last.at-p.last.ready,15);
-  L.advance(s,5);assert.equal(L.phase(s,p),'Hạ nhá');
+  L.advance(s,5);assert.equal(L.phase(s,p),'Theo lịch');
+  assert.equal(p.hoist,null);assert.equal(L.telemetry(s,'A').O131,2000);
   L.advance(s,10);assert.equal(p.run.seconds,17);
   L.advance(s,300);assert.equal(p.run.seconds,16);
+});
+test('N84 lowers once to the original depth even after a SET during lift and a lost result',()=>{
+  const [s,p]=setup('lost');s.live=true;
+  L.advance(s,201);
+  const {accept}=require('./simulator.cjs');
+  assert.ok(accept(s,{ioid:'IOPROA',command:'N63,1,"SET",1,17,60,70,300,4,21600,64800,2755'}));
+  L.advance(s,28);assert.equal(p.cfg.down,2755);assert.equal(p.manual,true);
+  assert.equal(L.telemetry(s,'A').O131,'GOHOME');
+  L.advance(s,1);assert.equal(L.telemetry(s,'A').O131,2000);
+  L.advance(s,10);assert.equal(p.run.seconds,17);
+  assert.equal(s.log.filter(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')).length,1);
+  L.advance(s,1190);assert.equal(L.telemetry(s,'A').O131,2755);
+});
+test('pausing on the way up skips capture and commands descent at HOME',()=>{
+  const [s,p]=setup(),checks=p.checks;
+  L.advance(s,205);L.stop(s,p);L.advance(s,5);
+  assert.equal(p.checks,checks);assert.equal(p.hoist,null);
+  assert.equal(L.telemetry(s,'A').O131,2000);
+  L.advance(s,30);assert.equal(p.run,null);
 });
 test('missing flash or a missed capture window skips the reading but never blocks the motors',()=>{
   for(const options of [{hasFlash:false},{cameraDelay:20}]){

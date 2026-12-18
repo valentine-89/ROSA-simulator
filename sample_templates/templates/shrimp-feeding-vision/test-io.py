@@ -43,8 +43,7 @@ src=src[:w]+r'''
             if(!strcmp(payload,"GOHOME")){if(a || !getenv("HOME_CLOSED"))pos[a]=0;}
             else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
-        if(!a && ((getenv("ORIGIN") && now>=1780279360) || (getenv("START_POS") && now>=1780279340)))pos[a]=66;
-        if(!a && getenv("DOWN_FAIL") && now>=1780279361 && pos[a])pos[a]=1;
+        if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O131\n",(unsigned)(now-1780279200));
         snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
     }else assert(!"unexpected output");
     for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
@@ -66,13 +65,17 @@ io_host_interface_status_t __wrap_io_host_interface_request_i(
         io_host_interface_entry_t *r=&host->entries[i];
         if(r->state!=IO_HOST_ENTRY_EMPTY&&r->state!=IO_HOST_ENTRY_ACKED)continue;
         r->state=IO_HOST_ENTRY_READY;r->type=IO_HOST_FRAME_REPLY;r->trans_id=*id;
-        strcpy(r->data,(getenv("STUCK")&&index==30&&now>=1780279340)?"RUNNING":"STOPPED");
+        if(index==30)fprintf(stderr,"READ %u I131\n",(unsigned)(now-1780279200));
+        const int moving=index==30 && now>=1780279340 &&
+            (getenv("STUCK") || (getenv("HOME_DELAY") && now<1780279350));
+        strcpy(r->data,moving?"RUNNING":"STOPPED");
         return status;
     }
     fprintf(stderr,"full %d at %u %u %u %u\n",index,*id,host->entries[0].state,host->entries[1].state,host->entries[2].state);abort();
 }
 '''+src[e:]+r'''
 int main(void){
+ if(getenv("START_POS"))pos[0]=66;
  start(); scan(1);
  char buf[8192];
  while(fgets(buf,sizeof(buf),stdin)){
@@ -182,8 +185,11 @@ def instructions(case):
         return '\n'.join(seq+['!58','N63,1,"STOP",1','!8',*read,'N63,1,"RESUME",2','!1',*read])+'\n'
     if case=='SET_RUNNING':
         return '\n'.join(seq+['!59','N63,1,"SET",1,15,52,68,120,1,32460,36000,2000','!128',*read])+'\n'
-    if case=='DEPTH':
-        return '\n'.join(seq+['!123','N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!41','#201.9','!120','#201.9'])+'\n'
+    if case in ['DEPTH','DEPTH_DURING']:
+        at=130 if case=='DEPTH' else 145
+        return '\n'.join(seq+['!'+str(at-7),'N63,1,"SET",1,17,51,69,120,1,32460,36000,2777','!'+str(291-at),'#201.7'])+'\n'
+    if case in ['START_POS','HOME_DELAY']:
+        return '\n'.join(seq+['!195',*read])+'\n'
     if case not in ['normal','STUCK','STALL']:
         return '\n'.join(seq+['!173',*read])+'\n'
     seq+=['#1101','!54',*read,'!78',*read,'!6',*read,'!28',*read,'N72,1,2,85,0','+100','N72,2,0,87,0','+100','N72,3,2,83,1','+100','N63,4,"SET",1,20,62,71,120,1,32460,36000,2600','+200','N72,4,2,85,0','+200','!9',*read,'#1121','#1141','#1161','!29',*read]
@@ -205,9 +211,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     build(tmp)
     installed=restore()
     assert 'N72^' in installed and 'N72:2' not in installed and 'N92:2' in installed
-    assert not any(re.search(r'N(?:7[345]|9[3-9])\b',cmd) for cmd in installed)
+    assert not any(re.search(r'N(?:7[345]|8[567]|9[3-9])\b',cmd) for cmd in installed)
     cases=['ONE_SECOND','SHORT','WINDOW','RESTART','FRESH_RUN','COLD','HOT','OFFLINE','LATE','TRUST','LIMITS','INVALID','normal','STUCK','STALL','ARM_HIGH','HIGH','MOVING','TOLERANCE','MISSED','ADC','CHECK_END',
-           'ADC_RUNNING','SET_RUNNING','PAUSE','STOP_FAIL','HOME_CLOSED','START_POS','ORIGIN','DOWN_FAIL','DEPTH']
+           'ADC_RUNNING','SET_RUNNING','PAUSE','STOP_FAIL','HOME_CLOSED','START_POS','HOME_DELAY','DEPTH','DEPTH_DURING']
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case
         work.mkdir()
@@ -281,9 +287,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='SET_RUNNING':
             assert '194 #201.7 -> 0' in bus and 'BUS 77 121.1=0' in bus
             assert 'BUS 180 121.2=68' in bus and 'BUS 180 121.1=52' in bus
-        elif case=='DEPTH':
-            assert bus.count('131.0=GOHOME')==2 and bus.count('131.0=2777')==2
-            assert '171 #201.9 -> 2777' in bus and '291 #201.9 -> 2777' in bus
+        elif case in ['START_POS','HOME_DELAY']:
+            photo=150 if case=='HOME_DELAY' else 141
+            assert '202 #201.7 -> 0' in bus and run_times()==cycle(60)+cycle(180)
+            assert bus.count('131.0=GOHOME')==1 and bus.count('131.0=2000')==1
+            assert f'BUS {photo+20} 131.0=2000' in bus
+            assert [b for u,b,h in triggers if u.endswith('01')]==[{'c1':1780279200+photo,'c2':17}]
+            assert all(141<=int(x)<=photo for x in re.findall(r'READ (\d+) [IO]131',bus))
+        elif case in ['DEPTH','DEPTH_DURING']:
+            first=2777 if case=='DEPTH' else 2000
+            assert bus.count('131.0=GOHOME')==2 and f'BUS 161 131.0={first}' in bus
+            assert 'BUS 281 131.0=2777' in bus and '291 #201.7 -> 0' in bus
             assert 'BUS 180 121.2=69' in bus and 'BUS 180 121.1=51' in bus
             assert any(b.get('P1_down')==2777 and b.get('P1_feed')==51 and b.get('P1_scatter')==69 for u,b,h in calls if u=='/api')
         elif case in ['MOVING','TOLERANCE']:
@@ -297,11 +311,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             if case=='ADC':assert 'BUS 60 121.1=0' in bus
             if case=='ADC_RUNNING':assert 'BUS 68 121.1=0' in bus and 'BUS 68 121.2=0' in bus
             if case=='CHECK_END':assert '180 #201.2 -> 0' in bus
-            if case in ['START_POS','HOME_CLOSED','ORIGIN','DOWN_FAIL']:
-                assert bus.count('131.0=STOP')==1
-                assert bus.count('131.0=GOHOME')==(0 if case=='START_POS' else 1)
-                assert bus.count('131.0=2000')==(1 if case=='DOWN_FAIL' else 0)
-                assert len([u for u,b,h in triggers if u.endswith('01')])==(1 if case in ['ORIGIN','DOWN_FAIL'] else 0)
+            if case=='HOME_CLOSED':
+                assert bus.count('131.0=GOHOME')==1 and 'BUS 150 131.0=STOP' in bus
+                assert '131.0=2000' not in bus and not any(u.endswith('01') for u,b,h in triggers)
         if case not in ['normal','STUCK','STALL']:
             print(case,'OK',flush=True)
             continue
@@ -309,6 +321,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert '182 #1121 -> 2,18,' in bus and '182 #1141 -> 1,17,' in bus
         assert '182 #1161 -> 2,20,62,71,120,1,32460,36000,2600,OFF' in bus
         if case=='normal':
+            assert re.findall(r'READ (\d+) I131',bus)==['141']
+            assert re.findall(r'READ (\d+) O131',bus)==['141']
             assert '173 N72,4,2,85,0 -> HOLD' in bus
             assert '182 #1101 -> 2,16,' in bus
             for j in range(4):

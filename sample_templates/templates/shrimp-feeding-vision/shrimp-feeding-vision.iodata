@@ -35,7 +35,7 @@
       "ob_type": "variable",
       "ob_content": "#201",
       "ob_value": "",
-      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế",
       "ob_state": 1
     },
     {
@@ -89,7 +89,7 @@
       "ob_type": "variable",
       "ob_content": "#221",
       "ob_value": "",
-      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế",
       "ob_state": 1
     },
     {
@@ -143,7 +143,7 @@
       "ob_type": "variable",
       "ob_content": "#241",
       "ob_value": "",
-      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế",
       "ob_state": 1
     },
     {
@@ -197,7 +197,7 @@
       "ob_type": "variable",
       "ob_content": "#261",
       "ob_value": "",
-      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế, vị trí đã hạ",
+      "ob_desc": "Trạng thái, số lượt, rải cuối, giây đã rải, bận, cần gửi, lỗi, lượt kế",
       "ob_state": 1
     },
     {
@@ -296,7 +296,7 @@
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "D6,#20,N64,#1\n[##20=\"\"](\n  D4#2,1900+#1*100\n  D4##20,\"1,17,60,70,300,4,21600,64800,\"#2\",ON\"\n)\n[##21=\"\"](D4##21,\"0,22,1,180,6000\")\nD4##22,\"TAM DUNG,0,0,0,0,1,0,0,0\"\nD4##23,0\nD4##24,0\n[##20.10=\"OFF\"](\n  D6,#3,N77,#1\n  [#3<>1](D4##20.10,\"ON\" D4##22.1,\"KIEM TRA\")\n)",
+          "n_content": "D6,#20,N64,#1\n[##20=\"\"](\n  D4#2,1900+#1*100\n  D4##20,\"1,17,60,70,300,4,21600,64800,\"#2\",ON\"\n)\n[##21=\"\"](D4##21,\"0,22,1,180,6000\")\nD4##22,\"TAM DUNG,0,0,0,0,1,0,0\"\nD4##23,0\nD4##24,0\n[##20.10=\"OFF\"](\n  D6,#3,N77,#1\n  [#3<>1](D4##20.10,\"ON\" D4##22.1,\"KIEM TRA\")\n)",
           "n_natural": "",
           "n_local_def": [
             {
@@ -511,7 +511,7 @@
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "D6,#20,N64,#1\nD6,#2,N88,#1,0,0\n[#2<>1](D9,0)\nD4#3,##22.9\n[#3<1](D4#3,##20.9)\nD6,#2,N85,#26,#3\n[#2<>1](D9,0)\nD1O#26'T'\nD4##22.9,#3\nD4##22.1,\"SAN SANG\"\nD9,1",
+          "n_content": "D6,#20,N64,#1\nD6,#2,N88,#1,0,0\n[#2<>1](D9,0)\nD1O#26'T'\nD4##22.1,\"SAN SANG\"\nD9,1",
           "n_natural": "",
           "n_local_def": [
             {
@@ -524,13 +524,7 @@
               "l_id": 2,
               "l_type": "variable",
               "l_cm": "#2",
-              "l_natural": "Kết quả kiểm tra"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Vị trí hạ cần kiểm tra"
+              "l_natural": "Kết quả U267"
             },
             {
               "l_id": 20,
@@ -666,7 +660,7 @@
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "D6,#20,N64,#1\nD6N62,#1\nL(\n  W0.2\n  [#2<>#904](\n    D4#2,#904\n    D4#3,#911*3600+#912*60+#913\n    D4##22.8,##20.7\n    [#3>=##20.7&#3<##20.8&##20.5>0](\n      D4#4,(#3-##20.7)%##20.5\n      D4#5,#3+##20.5-#4\n      [#5<##20.8](D4##22.8,#5)\n      [##20.10=\"OFF\"&##20.2>0&##22.5=0&##22.7=0](\n        [#4=0](D4##22.5,1 D5N89,#1,##20.2,##20.3,##20.4)\n        [##22.8-#3=40&##22.2>=##20.6&#2-##22.3>=##21.4](\n          D4##22.2,0 D4##22.5,1 D5N84,#1,##20.9,##20.1\n        )\n      )\n    )\n    [##22.6=1|#2-#6>=40](D4#6,#2 D4##22.6,0 D5N92,#1)\n  )\n)",
+          "n_content": "D6,#20,N64,#1\nD6N62,#1\nL(\n  W0.2\n  [#2<>#904](\n    D4#2,#904\n    D4#3,#911*3600+#912*60+#913\n    D4##22.8,##20.7\n    [#3>=##20.7&#3<##20.8&##20.5>0](\n      D4#4,(#3-##20.7)%##20.5\n      D4#5,#3+##20.5-#4\n      [#5<##20.8](D4##22.8,#5)\n      [##20.10=\"OFF\"&##20.2>0&##22.5=0&##22.7=0](\n        [#4=0](D4##22.5,1 D5N89,#1,##20.2,##20.3,##20.4)\n        [##22.8-#3=40&##22.2>=##20.6&#2-##22.3>=##21.4](\n          D4##22.2,0 D4##22.5,1 D5N84,#1\n        )\n      )\n    )\n    [##22.6=1|#2-#6>=40](D4#6,#2 D4##22.6,0 D5N92,#1)\n  )\n)",
           "n_natural": "",
           "n_local_def": [
             {
@@ -918,11 +912,11 @@
       "io_n_list": [
         {
           "n_id": "84",
-          "n_name": "Kéo, giữ chụp và hạ",
+          "n_name": "Kéo nhá, chụp và hạ",
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "D6,#20,N64,#1\n[##22.5<>1|##22.7<>0](D8)\n[#2<>##20.9](D4##22.5,0 D8)\nD6,#4,N85,#26,##22.9\n[#4<>1|##22.9<1](D6N87,#1 D8)\n[##20.10<>\"OFF\"|#3<>##20.1](D4##22.5,0 D8)\nD4#5,#904\nD4##22.1,\"GOHOME\"\nD4##22.6,1\nD1O#26'GOHOME'\nD6,#4,N86,#26,0,32,#5+9\n[#4<>1](D6N87,#1 D8)\nW1\nD6,#4,N85,#26,0\n[#4<>1](D6N87,#1 D8)\n[##20.10=\"OFF\"&#3=##20.1&#904-#5<=11](\n  D4##22.1,\"CHUP\"\n  D4##22.6,1\n  D4##23,0\n  D5N92,#1,#904,##22.4\n  W20\n)\nD6,#4,N85,#26,0\n[#4<>1](D6N87,#1 D8)\nD4##22.1,\"HA NHA\"\nD4##22.6,1\nD4O#26,#2\nD6,#4,N86,#26,#2,24,#5+39\n[#4<>1](D6N87,#1 D8)\nD4##22.9,#2\nD4##22.1,\"SAN SANG\"\nD4##22.5,0\nD4##22.6,1",
+          "n_content": "D6,#20,N64,#1\nD4#2,##20.9\nD4##23,0\nD4##22.1,\"GOHOME\" D4##22.6,1\nD1O#26'GOHOME'\nL10(\n  W1\n  [I#26=\"STOPPED\"&O#26=\"0/0\"](\n    [##20.10=\"OFF\"](\n      D4##22.1,\"CHUP\" D4##22.6,1\n      D5N92,#1,#904,##22.4\n      W20\n    )\n    D4O#26,#2\n    D4##22.5,0\n    D4##22.1,\"SAN SANG\" D4##22.6,1\n    D8\n  )\n)\nD1O#26'STOP'\nD6N83,#1",
           "n_natural": "",
           "n_local_def": [
             {
@@ -936,165 +930,6 @@
               "l_type": "variable",
               "l_cm": "#2",
               "l_natural": "Vị trí hạ"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Phiên bản"
-            },
-            {
-              "l_id": 4,
-              "l_type": "variable",
-              "l_cm": "#4",
-              "l_natural": "Đã tới vị trí"
-            },
-            {
-              "l_id": 5,
-              "l_type": "variable",
-              "l_cm": "#5",
-              "l_natural": "Lúc kéo nhá"
-            },
-            {
-              "l_id": 20,
-              "l_type": "variable",
-              "l_cm": "#20",
-              "l_natural": "Địa chỉ cài đặt"
-            },
-            {
-              "l_id": 21,
-              "l_type": "variable",
-              "l_cm": "#21",
-              "l_natural": "Địa chỉ giới hạn"
-            },
-            {
-              "l_id": 22,
-              "l_type": "variable",
-              "l_cm": "#22",
-              "l_natural": "Địa chỉ vận hành"
-            },
-            {
-              "l_id": 23,
-              "l_type": "variable",
-              "l_cm": "#23",
-              "l_natural": "Địa chỉ ưu tiên tay"
-            },
-            {
-              "l_id": 24,
-              "l_type": "variable",
-              "l_cm": "#24",
-              "l_natural": "Địa chỉ động cơ"
-            },
-            {
-              "l_id": 25,
-              "l_type": "variable",
-              "l_cm": "#25",
-              "l_natural": "Số U267"
-            },
-            {
-              "l_id": 26,
-              "l_type": "variable",
-              "l_cm": "#26",
-              "l_natural": "Số U567"
-            },
-            {
-              "l_id": 27,
-              "l_type": "variable",
-              "l_cm": "#27",
-              "l_natural": "Địa chỉ gọi chụp"
-            }
-          ]
-        },
-        {
-          "n_id": "85",
-          "n_name": "Đã dừng đúng vị trí",
-          "n_mode": "2",
-          "n_returncm": false,
-          "n_disabledcm": false,
-          "n_content": "D4#3,I#1\nD4#4,O#1\n[#3=\"STOPPED\"&#4=#2\"/\"#2](D9,1)\nD9,0",
-          "n_natural": "",
-          "n_local_def": [
-            {
-              "l_id": 1,
-              "l_type": "variable",
-              "l_cm": "#1",
-              "l_natural": "Số U567"
-            },
-            {
-              "l_id": 2,
-              "l_type": "variable",
-              "l_cm": "#2",
-              "l_natural": "Vị trí"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Trạng thái"
-            },
-            {
-              "l_id": 4,
-              "l_type": "variable",
-              "l_cm": "#4",
-              "l_natural": "Bộ đếm và đích"
-            }
-          ]
-        },
-        {
-          "n_id": "86",
-          "n_name": "Đợi hành trình có giới hạn",
-          "n_mode": "2",
-          "n_returncm": false,
-          "n_disabledcm": false,
-          "n_content": "L#3(\n  W0.25\n  D6,#5,N85,#1,#2\n  [#5=1](D9,1)\n  [#904>=#4](D9,0)\n)\nD9,0",
-          "n_natural": "",
-          "n_local_def": [
-            {
-              "l_id": 1,
-              "l_type": "variable",
-              "l_cm": "#1",
-              "l_natural": "Số U567"
-            },
-            {
-              "l_id": 2,
-              "l_type": "variable",
-              "l_cm": "#2",
-              "l_natural": "Vị trí"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Số lần thử"
-            },
-            {
-              "l_id": 4,
-              "l_type": "variable",
-              "l_cm": "#4",
-              "l_natural": "Hạn cuối"
-            },
-            {
-              "l_id": 5,
-              "l_type": "variable",
-              "l_cm": "#5",
-              "l_natural": "Đã tới vị trí"
-            }
-          ]
-        },
-        {
-          "n_id": "87",
-          "n_name": "Dừng do lỗi hành trình",
-          "n_mode": "2",
-          "n_returncm": false,
-          "n_disabledcm": false,
-          "n_content": "D6,#20,N64,#1\nD1O#26'STOP'\nD6N83,#1",
-          "n_natural": "",
-          "n_local_def": [
-            {
-              "l_id": 1,
-              "l_type": "variable",
-              "l_cm": "#1",
-              "l_natural": "Số ao"
             },
             {
               "l_id": 20,
