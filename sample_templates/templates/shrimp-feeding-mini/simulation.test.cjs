@@ -177,7 +177,8 @@ test('after 30 s without HOME, capture, wait 20 s and lower to the saved depth b
   L.advance(s,209);assert.equal(p.checks,checks);assert.equal(L.phase(s,p),'Kéo nhá');
   L.advance(s,1);assert.equal(p.checks,checks+1);assert.equal(p.last.ready-p.hoist,30);
   assert.equal(L.phase(s,p),'Chưa về HOME');
-  L.advance(s,19);assert.equal(L.telemetry(s,'A').O102,'HOLD');
+  L.advance(s,19);assert.equal(L.telemetry(s,'A').O102,'GOHOME');
+  assert.equal(p.stopped,false);assert.equal(p.checks,checks+1);
   assert.equal(p.last.photo.flash,true);
   L.advance(s,1);assert.equal(p.hoist,null);assert.equal(p.stopped,false);
   assert.equal(L.telemetry(s,'A').O102,2647);

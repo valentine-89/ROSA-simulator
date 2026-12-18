@@ -31,9 +31,8 @@ src=src[:w]+r'''
             else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
         if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O102\n",(unsigned)(now-1780279200));
-        if(!a && now>=1780279320 && now<=1780279350 && getenv("STUCK"))
-            strcpy(data,"-437/-10000000");
-        else snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
+        if(getenv("NO_U567"))return status;  // No peripheral reply or DES event.
+        snprintf(data,sizeof(data),"%d/%d",pos[a],pos[a]);
     }else assert(!"unexpected output");
     for(unsigned i=0;i<IO_io_host_in_stack_count;++i){
         io_host_interface_entry_t *r=&host->entries[i];
@@ -71,7 +70,7 @@ static void go_home(void){
   if(getenv("NOISE"))other_at=now+1;
   if(getenv("EARLY"))input(102,1);  // Inject before W registers, while GOHOME is still being sent.
   else if(getenv("HOME_CLOSED"))immediate=1;
-  else if(!getenv("STUCK"))
+  else if(!getenv("STUCK")&&!getenv("NO_U567")&&!getenv("REPEAT"))
     home_at=now+(getenv("HOME_DELAY")?29:getenv("LATE_HOME")?31:getenv("NOISE")?6:1);
 }
 int main(void){
@@ -169,6 +168,7 @@ def instructions(case):
     if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,32460,36000,2777','!20','N6,2,85,0','!135','#1001']
     if case=='ONE':return seq+['N3,"SET",1,58,68,120,1,32460,36000,2000','!58','#101.2']
     if case=='ZERO':return seq+['N3,"SET",0,60,70,120,1,32460,36000,2000','!200','#101.2']
+    if case=='REPEAT':return seq+['!320','#101','#1001']
     if case=='LATE':return seq+['!181','N6,2,85,0','!130','#1001']
     return seq+['!166','N6,2,85,0','!35','#101','#1001']
 calls=[]
@@ -188,10 +188,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     installed=restore()
     assert all(len(c.encode())<792 for c in installed)
     n5=next(c for c in installed if c.startswith('N5='))
-    assert "W30I102-1[#100>0]" in n5 and 'L30(' not in n5,n5
+    assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
+    assert n5.count("O102")==2 and n5.count("D5N8,#904,#101.3")==1 and 'W20)D4O102,#1' in n5,n5
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('1345678')
     assert 'N3^' in installed and 'N6^' in installed and 'N8:2' in installed
-    cases='normal FRESH FARM ONE STUCK HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -201,8 +202,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert 'READ U267' not in bus
         assert not re.search(r'READ \d+ I102',bus),bus
-        reads=re.findall(r'READ (\d+) O102',bus)
-        assert reads==(['150'] if case in ('STUCK','LATE_HOME','EARLY') else []),reads
+        assert not re.search(r'READ \d+ O102',bus),bus
+        tray_bus=[(int(at),cmd) for at,cmd in re.findall(r'BUS (\d+) 102\.0=(\S+)',bus) if int(at)>5]
         assert all(v in ('101','102') for v in re.findall(r'BUS \d+ (\d+)',bus))
         assert any(b.get('ready')=='MINI2' and 'down' in b and 'rev' not in b for u,b,h in calls if u=='/api'),calls[:2]
         motors=[tuple(map(int,r)) for r in re.findall(r'BUS (\d+) 101\.([12])=(\d+)',bus) if int(r[0])>5]
@@ -219,6 +220,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '1439 #101.2 -> 4' in bus and 'BUS 1445 102.0=GOHOME' in bus and bus.count('GOHOME')==1
             assert 'BUS 1466 102.0=2000' in bus and triggers==[{'c1':1780280646,'c2':17}]
             assert '1538 #1001 -> 18,60,70,300,4,21600,64800,2000,ON' in bus
+        elif case=='REPEAT':
+            # Two consecutive missed HOME events and no AI replies must not lock the pond.
+            check_motors(cycle(60)+cycle(180)+cycle(300))
+            assert tray_bus==[(120,'GOHOME'),(170,'2000'),(240,'GOHOME'),(290,'2000')],tray_bus
+            assert triggers==[{'c1':1780279200+at,'c2':17} for at in (150,270)],triggers
+            assert '#101 -> SAN SANG,1,17,0,' in bus and '#1001 -> 17,60,70,120,1,32460,36000,2000,OFF' in bus,bus
         elif case=='ONE':check_motors(cycle(60,1,58,68))
         elif case=='ZERO':assert not motors and not triggers
         elif case=='SHORT':
@@ -241,13 +248,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             if case=='DURING':assert 'BUS 261 102.0=2777' in bus and ' -> HOLD' in bus
             assert any(b.get('feed')==52 and b.get('scatter')==68 and b.get('down') in (2755,2777) for u,b,h in calls if u=='/api')
         else:
-            timeout=case in ('STUCK','LATE_HOME','EARLY')
+            timeout=case in ('STUCK','LATE_HOME','EARLY','NO_U567')
             at=150 if timeout else {'HOME_DELAY':149,'NOISE':126,'HOME_CLOSED':120}.get(case,121)
             check_motors(cycle(60)+cycle(180,16))
             assert 'BUS 120 102.0=GOHOME' in bus
             assert f'BUS {at+20} 102.0=2000' in bus
             assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus
-            if case=='STUCK':assert 'BUS 150 102.0=-437' in bus
+            assert tray_bus==[(120,'GOHOME'),(at+20,'2000')],tray_bus
             assert triggers==([] if case=='OFFLINE' else [{'c1':1780279200+at,'c2':17}]),triggers
             states=[b.get('state') for u,b,h in calls if u=='/api' and b.get('stop')=='OFF']
             assert ('HOME TIMEOUT' in states)==timeout and ('CHUP' in states)!=timeout,states

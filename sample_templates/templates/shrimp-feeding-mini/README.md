@@ -31,7 +31,9 @@
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
 | 8 | Gửi telemetry hoặc gọi `nha-01` bằng D23 |
 
-N5 chờ sự kiện dừng DES1 của U567 trực tiếp trên `I102-1`. Khi nhận sự kiện, `#100` bằng 0. Nếu hết 30 giây, `#100` bằng 1, IO giữ trục ở vị trí hiện tại và báo `HOME TIMEOUT`. Cả hai trường hợp đều gọi chụp khi ao đang bật, chờ 20 giây rồi hạ tới độ sâu đã chốt. N5 không đọc lặp I102 hoặc O102. Sự kiện dừng không xác nhận vị trí cơ khí.
+N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Khi ao đang bật, cả hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi lệnh hạ tới độ sâu đã chốt. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
+
+**Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
 
 `#1009` chứa giờ mở dạng HHMM, mặc định `0600`. N3 cập nhật khi đổi lịch. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Thời gian rải nằm trong chu kỳ. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 

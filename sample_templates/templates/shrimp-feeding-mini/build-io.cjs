@@ -82,18 +82,14 @@ L(
   W60
 )`,['Khởi động giữa ngày','Giây trong ngày','Chờ trước khi kéo nhá']);
 
-// Hold the current pulse count on timeout. HW567 STOP would copy the
-// GOHOME destination (-10000000) into the current counter.
+// The timeout selects telemetry only. Capture and descent share one path.
 group(5,'Nhá · U567','STEP1 O102 và DES1 I102');
 add(5,'Kéo nhá, chụp và hạ',`D4#1,#1001.8
 D4#102,0
 D4#101.1,"GOHOME"
-D1O102'GOHOME'
+D4O102,"GOHOME"
 W30I102-1
-[#100>0](
-  D4#2,"HOME TIMEOUT"
-  D4O102,O102+0
-)(D4#2,"CHUP")
+[#100>0](D4#2,"HOME TIMEOUT")(D4#2,"CHUP")
 [#1001.9="OFF"](
   D4#101.1,#2
   D5N8,#904,#101.3
