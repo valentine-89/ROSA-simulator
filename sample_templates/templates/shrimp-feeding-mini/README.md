@@ -20,9 +20,9 @@
 
 Bật **Trả kết quả khi gọi** cho N3 (lệnh dashboard) và N6 (nhận số đo từ ROSA). Khi đọc chương trình bằng `N3?` và `N6?`, kiểm tra có `N3^=` và `N6^=`. N1 chạy nền liên tục, giữ chế độ này tắt. Công cụ tạo mẫu tự bật cho chương trình có lệnh `D9`.
 
-Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI3` (giờ HHMM). Cập nhật chương trình IO và giờ mở, đóng trên từng ao trước khi chỉnh lịch. Chỉ dùng HHMM.
+Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI4`. Giờ bật dùng HHMM. Giờ tắt dùng timestamp Unix theo giây. Khi nâng cấp, cập nhật cả chương trình và giá trị `#1001.7` trên mỗi IO. Dashboard chỉ điều khiển bản MINI4.
 
-`N3,"SET",17,60,70,300,4,"0600","1800",2000` đặt thông số trực tiếp. Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
+`N3,"SET",17,60,70,300,4,"0600",1780311600,2000` đặt lịch 06:00–18:00 ngày 01/06/2026 ở UTC+7. Dashboard tính mốc tắt theo ngày và múi giờ của IO (`now=#904`, `tz=#914`). Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
 
 Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Hai mốc giờ gửi trong dấu ngoặc kép, ví dụ `"0600"`. Thời lượng rải và chu kỳ vẫn tính bằng giây.
 
@@ -32,7 +32,7 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 1 | Khởi tạo và gửi trạng thái mỗi 40 giây |
 | 2 | Dừng N4, N5, N7, N8 bằng D14, tắt O101.1, O101.2 và hạ O102 |
 | 3 | Nhận SET, STOP, RESUME và READ từ dashboard |
-| 4 | `T#1001.6` hẹn giờ mở buổi sáng một lần, sau đó dùng W theo chu kỳ |
+| 4 | `T#1001.6` hẹn giờ bật mỗi ngày, `#904>=#1001.7` kết thúc lịch trong ngày |
 | 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,bệnh` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
@@ -43,9 +43,11 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 **Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
 
-N4 hẹn trực tiếp theo `#1001.6`, so sánh giờ hiện tại với giờ đóng `#1001.7` và tính lượt kế `#101.5` theo HHMM. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Trước khi bật hai động cơ, N7 ghi `D4#101.3,#1001.1` rồi chờ `W#101.3` sau khi bật. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+Khi N4 bắt đầu, IO đưa mốc tắt về đúng ngày tại ao theo `#914` và chỉ ghi lại `#1001.7` nếu mốc này thay đổi. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
 
-`#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở và đóng dạng HHMM (giữ đủ 4 chữ số), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
+N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Trước khi bật hai động cơ, N7 ghi `D4#101.3,#1001.1` rồi chờ `W#101.3` sau khi bật. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+
+`#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở HHMM (giữ đủ 4 chữ số), giờ tắt Unix (giây), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 
 `#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 

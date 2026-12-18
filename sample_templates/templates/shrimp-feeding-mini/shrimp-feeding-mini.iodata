@@ -16,8 +16,8 @@
       "ob_name": "Cài đặt",
       "ob_type": "variable",
       "ob_content": "#1001",
-      "ob_value": "17,60,70,300,4,0600,1800,2000,ON",
-      "ob_desc": "Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng HHMM, độ sâu, tạm dừng",
+      "ob_value": "17,60,70,300,4,0600,1780311600,2000,ON",
+      "ob_desc": "Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng Unix (s), độ sâu, tạm dừng",
       "ob_state": 1
     },
     {
@@ -35,7 +35,7 @@
       "ob_type": "variable",
       "ob_content": "#101",
       "ob_value": "TAM DUNG,0,0,0,0600",
-      "ob_desc": "Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế HHMM",
+      "ob_desc": "Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), giờ mở HHMM khi khởi động rồi lượt kế Unix (s)",
       "ob_state": 1
     },
     {
@@ -143,7 +143,7 @@
               "l_id": 8,
               "l_type": "variable",
               "l_cm": "#8",
-              "l_natural": "Đóng HHMM"
+              "l_natural": "Đóng Unix (s)"
             },
             {
               "l_id": 9,
@@ -166,26 +166,14 @@
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "T#1001.6\nD4#3,1\nL(\n  D4#1,#911*100+#912\n  [#1001.9=\"ON\"|#1<#1001.6|#1>=#1001.7](D8)\n  D4#2,#912+#1001.4/60\n  D4#101.5,(#911+(#2-#2%60)/60)*100+#2%60\n  [#101.5>=#1001.7](D4#101.5,#1001.6)\n  [#3=1&(#1>#1001.6|#913>0)](W#1001.4)(\n    [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)\n    D4#2,#1001.4-60\n    [#2>0](\n      W#2\n      [#101.4=0&#101.2>=#1001.5&#101.5>#1](\n        D4#101.2,0 D4#101.4,-1 D5N5\n      )\n    )\n    W60\n  )\n  D4#3,0\n)",
+          "n_content": "T#1001.6\nD4#1,#904-(#904+#914*3600)%86400+(#1001.7+#914*3600)%86400\n[#1<>#1001.7](D4#1001.7,#1)\nD4#1,#911*100+#912>#1001.6|#913>0\nL(\n  [#1001.9=\"ON\"|#904>=#1001.7|#911*100+#912<#1001.6](D8)\n  D4#101.5,#904+#1001.4\n  [#1>0](W#1001.4)(\n    [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)\n    D4#1,#1001.4-60\n    [#1>0](\n      W#1\n      [#101.4=0&#101.2>=#1001.5&#101.5<#1001.7](\n        D4#101.2,0 D4#101.4,-1 D5N5\n      )\n    )\n    W60\n  )\n  D4#1,0\n)",
           "n_natural": "",
           "n_local_def": [
             {
               "l_id": 1,
               "l_type": "variable",
               "l_cm": "#1",
-              "l_natural": "Giờ hiện tại HHMM"
-            },
-            {
-              "l_id": 2,
-              "l_type": "variable",
-              "l_cm": "#2",
-              "l_natural": "Tổng phút, sau đó chờ kéo nhá"
-            },
-            {
-              "l_id": 3,
-              "l_type": "variable",
-              "l_cm": "#3",
-              "l_natural": "Lần đầu"
+              "l_natural": "Mốc tắt, cờ vào muộn, thời gian chờ nhá"
             }
           ]
         }
@@ -288,7 +276,7 @@
           "n_mode": "2",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#801=\"\"](D8)\nD23,#801,,\"telemetry\",\"T=\"#1001.1,\"feed=\"#1001.2,\"scatter=\"#1001.3,\"period=\"#1001.4,\"N=\"#1001.5,\"start=\"#1001.6,\"end=\"#1001.7,\"down=\"#1001.8,\"downMax=\"#1002.4,\"min=\"#1002.1,\"max=\"#1002.2,\"step=\"#1002.3,\"count=\"#101.2,\"next=\"#101.5,\"state=\"#101.1,\"stop=\"#1001.9,\"run=\"N4,\"ready=MINI3\"",
+          "n_content": "[#801=\"\"](D8)\nD23,#801,,\"telemetry\",\"T=\"#1001.1,\"feed=\"#1001.2,\"scatter=\"#1001.3,\"period=\"#1001.4,\"N=\"#1001.5,\"start=\"#1001.6,\"end=\"#1001.7,\"down=\"#1001.8,\"downMax=\"#1002.4,\"min=\"#1002.1,\"max=\"#1002.2,\"step=\"#1002.3,\"count=\"#101.2,\"next=\"#101.5,\"state=\"#101.1,\"stop=\"#1001.9,\"run=\"N4,\"tz=\"#914,\"now=\"#904,\"ready=MINI4\"",
           "n_natural": "",
           "n_local_def": []
         }

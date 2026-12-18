@@ -93,6 +93,7 @@ int main(void){
      }
      now++;
    }continue;}
+   if(buf[0]=='~'){now+=atoi(buf+1);continue;}
    if(buf[0]=='+'){scan(atoi(buf+1));continue;}
    if(!strcmp(buf,"@POWER")){
      scan(1000);
@@ -160,24 +161,27 @@ def instructions(case):
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
         return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
-    seq+=['#1001=17,60,70,120,1,0901,1000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
-    if case=='ROLLOVER':return seq+['N3,"SET",17,60,70,3900,4,"0901","1200",2000','!82','#101.5']
-    if case=='MID_FEED':return seq+['!60','#101.3','N3,"SET",15,52,68,120,1,"0901","1000",2000','!80','#101.3','!70']
-    if case=='TIMEOUT_SET':return seq+['!158','N3,"SET",17,60,70,120,1,"0901","1000",2790','!42']
-    if case=='HHMM':return seq+['N3,"SET",17,60,70,3600,4,"0902","1100",2000','!140','#1001.6','#101.5']
-    if case=='CLOSE':return seq+['N3,"SET",17,60,70,120,1,"0901","0903",2000','!210','#101.5']
+    seq+=['#1001=17,60,70,120,1,0901,1780282800,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
+    if case=='NEXT_DAY':return seq+['N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!210','~86183','!210','#1001.7']
+    if case=='MOVE_CLOSE':return seq+['!80','N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!145','#1001.7']
+    if case=='EARLY_DAY':return seq+['N3,"STOP"','!4','~75589','N3,"SET",17,60,70,120,1,"0601",1780268580,2000','N3,"RESUME"','!230','#1001.7']
+    if case=='ROLLOVER':return seq+['N3,"SET",17,60,70,3900,4,"0901",1780290000,2000','!82','#101.5']
+    if case=='MID_FEED':return seq+['!60','#101.3','N3,"SET",15,52,68,120,1,"0901",1780282800,2000','!80','#101.3','!70']
+    if case=='TIMEOUT_SET':return seq+['!158','N3,"SET",17,60,70,120,1,"0901",1780282800,2790','!42']
+    if case=='HHMM':return seq+['N3,"SET",17,60,70,3600,4,"0902",1780286400,2000','!140','#1001.6','#101.5']
+    if case=='CLOSE':return seq+['N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!210','#101.5']
     if case=='MISSING':return seq+['!140','N6,0,85','#1001.1']
-    if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,"0901","1000",2000','!155','#101.2']
+    if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,"0901",1780282800,2000','!155','#101.2']
     if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','#101.3','N3,"RESUME"','!139','#101.2']
     if case=='MANUAL_ON':return seq+['!59','N3,"READ"','!25','N3,"READ"','!28','#101.2','!70','#101']
     if case=='STOP_PHOTO':return seq+['!119','N3,"STOP"','!175','#101','#1001']
     if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
     if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
     if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
-    if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,"0901","1000",2755','!138','#1001','#1001.6']
-    if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,"0901","1000",2777','!20','N6,2,85,0','!135','#1001']
-    if case=='ONE':return seq+['N3,"SET",1,58,68,120,1,"0901","1000",2000','!58','#101.2']
-    if case=='ZERO':return seq+['N3,"SET",0,60,70,120,1,"0901","1000",2000','!200','#101.2']
+    if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,"0901",1780282800,2755','!138','#1001','#1001.6']
+    if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,"0901",1780282800,2777','!20','N6,2,85,0','!135','#1001']
+    if case=='ONE':return seq+['N3,"SET",1,58,68,120,1,"0901",1780282800,2000','!58','#101.2']
+    if case=='ZERO':return seq+['N3,"SET",0,60,70,120,1,"0901",1780282800,2000','!200','#101.2']
     if case=='REPEAT':return seq+['!320','#101','#1001']
     if case=='LATE':return seq+['!181','N6,2,85,0','!130','#1001']
     return seq+['!166','N6,2,85,0','!35','#101','#1001']
@@ -198,21 +202,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     build(tmp)
     installed=restore()
     assert all(len(c.encode())<792 for c in installed)
-    assert any(c.startswith('N4=T#1001.6') for c in installed)
+    n4=next(c for c in installed if c.startswith('N4=T#1001.6'))
+    assert '#904>=#1001.7' in n4 and 'D4#101.5,#904+#1001.4' in n4
     assert not re.search(r'#(?:10|1009)\b',' '.join(installed))
     n5=next(c for c in installed if c.startswith('N5='))
     assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
     assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
-    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:3,6:4}
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:1,6:4}
     n7=next(c for c in installed if c.startswith('N7='))
     assert n7.index('D4#101.3,#1001.1')<n7.index('D4O101.2')<n7.index('W#101.3')<n7.index('D1O101.1')
     assert not re.search(r'#1(?![0-9])',n7),n7
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
-    cases='normal FRESH HHMM ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH HHMM NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -228,21 +233,30 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         assert not re.search(r'READ \d+ O102',bus),bus
         tray_bus=[(int(at),cmd) for at,cmd in re.findall(r'BUS (\d+) 102\.0=(\S+)',bus) if int(at)>5]
         assert all(v in ('101','102') for v in re.findall(r'BUS \d+ (\d+)',bus))
-        assert any(b.get('ready')=='MINI3' and 'down' in b and 'rev' not in b for u,b,h in calls if u=='/api'),calls[:2]
+        assert any(b.get('ready')=='MINI4' and 'down' in b and 'rev' not in b for u,b,h in calls if u=='/api'),calls[:2]
         motors=[tuple(map(int,r)) for r in re.findall(r'BUS (\d+) 101\.([12])=(\d+)',bus) if int(r[0])>5]
         def cycle(at,seconds=17,feed=60,disc=70):
             return [(at,2,disc),(at,1,feed),(at+seconds,1,0),(at+seconds,2,0)]
         def check_motors(expected):
             assert len(expected)==len(motors) and all(abs(a-b)<=1 and x==y for (a,*x),(b,*y) in zip(expected,motors)),motors
-        runs=[b.get('run') for u,b,h in calls if b.get('ready')=='MINI3']
+        runs=[b.get('run') for u,b,h in calls if b.get('ready')=='MINI4']
         assert runs and all(r in ('RUNNING','POLLING','IDLE') for r in runs),runs
         if case=='HHMM':
             check_motors(cycle(120))
-            assert '#1001.6 -> 0902' in bus and '#101.5 -> 1002' in bus,bus
-            assert any(int(b.get('start',0))==902 and int(b.get('next',0))==1002 for _,b,_ in calls)
+            assert '#1001.6 -> 0902' in bus and '#101.5 -> 1780282920' in bus,bus
+            assert any(int(b.get('start',0))==902 and int(b.get('next',0))==1780282920 and int(b['tz'])==7 and int(b['end'])==1780286400 for _,b,_ in calls)
+        elif case=='NEXT_DAY':
+            check_motors(cycle(60)+cycle(86460))
+            assert not triggers and '#1001.7 -> 1780365780' in bus,bus
+        elif case=='EARLY_DAY':
+            check_motors([(7,1,0),(7,2,0)]+cycle(75660))
+            assert not triggers and '#1001.7 -> 1780354980' in bus,bus
+        elif case=='MOVE_CLOSE':
+            check_motors(cycle(60))
+            assert not triggers and '#1001.7 -> 1780279380' in bus,bus
         elif case=='ROLLOVER':
             check_motors(cycle(60))
-            assert '#101.5 -> 1006' in bus,bus
+            assert '#101.5 -> 1780283160' in bus,bus
         elif case=='MID_FEED':
             check_motors(cycle(60)+cycle(180,15,52,68))
             assert '67 #101.3 -> 17' in bus and bus.count('#101.3 -> 17')==2 and triggers==[exposure(121)],(bus,triggers)
@@ -251,15 +265,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(170,'2790')],(bus,triggers)
         elif case=='CLOSE':
             check_motors(cycle(60))
-            assert not triggers and '#101.5 -> 0901' in bus,bus
+            assert not triggers and '#101.5 -> 1780279380' in bus,bus
         elif case=='MISSING':
             assert 'N6,0,85 -> HOLD' in bus and '#1001.1 -> 17' in bus,bus
         elif case=='MANUAL_OFF':
             assert not motors and 'BUSY' in bus and ' -> HOLD' in bus,bus
             assert tray_bus==[(10,'T'),(10,'GOHOME'),(31,'2000')],tray_bus
             assert triggers==[{**exposure(11),'c5':0}],triggers
-            assert '#101 -> TAM DUNG' in bus and '#1001 -> 17,60,70,300,4,0600,1800,2000,ON' in bus,bus
-            assert all(b.get('stop')=='ON' for u,b,h in calls if b.get('ready')=='MINI3')
+            assert '#101 -> TAM DUNG' in bus and '#1001 -> 17,60,70,300,4,0600,1780311600,2000,ON' in bus,bus
+            assert all(b.get('stop')=='ON' for u,b,h in calls if b.get('ready')=='MINI4')
         elif case=='MANUAL_ON':
             assert 'BUSY' in bus and '119 #101.2 -> 1' in bus,bus
             assert triggers[0]==exposure(92) and tray_bus[:3]==[(91,'T'),(91,'GOHOME'),(112,'2000')],(triggers,tray_bus)
@@ -272,20 +286,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert not triggers and tray_bus==[(40,'2000')] and runs[-1]!='RUNNING',bus
             check_motors([(40,1,0),(40,2,0)])
         elif case=='FRESH':
-            assert '7 #1001 -> 17,60,70,300,4,0600,1800,2000,ON' in bus
+            assert '7 #1001 -> 17,60,70,300,4,0600,1780311600,2000,ON' in bus
             assert '10 #101 -> TAM DUNG' in bus and 'BUS ' not in bus
         elif case=='FARM':
             for when in (300,600,900,1200,1500):
                 assert all(x in motors for x in cycle(when+7,18 if when==1500 else 17))
             assert '1439 #101.2 -> 4' in bus and 'BUS 1447 102.0=GOHOME' in bus and bus.count('GOHOME')==1
             assert 'BUS 1468 102.0=2000' in bus and triggers==[exposure(1448)]
-            assert '1538 #1001 -> 18,60,70,300,4,0600,1800,2000,ON' in bus
+            assert '1538 #1001 -> 18,60,70,300,4,0600,1780311600,2000,ON' in bus
         elif case=='REPEAT':
             # Two consecutive missed HOME events and no AI replies must not lock the pond.
             check_motors(cycle(60)+cycle(180)+cycle(300))
             assert tray_bus==[(120,'GOHOME'),(170,'2000'),(240,'GOHOME'),(290,'2000')],tray_bus
             assert triggers==[exposure(at) for at in (150,270)],triggers
-            assert '#101 -> SAN SANG,1,17,0,' in bus and '#1001 -> 17,60,70,120,1,0901,1000,2000,OFF' in bus,bus
+            assert '#101 -> SAN SANG,1,17,0,' in bus and '#1001 -> 17,60,70,120,1,0901,1780282800,2000,OFF' in bus,bus
         elif case=='ONE':check_motors(cycle(60,1,58,68))
         elif case=='ZERO':assert not motors and not triggers
         elif case=='SHORT':

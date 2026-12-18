@@ -22,16 +22,20 @@ function tray(p,r=p.last) {
 function samplePicture(p,r){
   return r.offline||(r.ready&&!r.photo)?'':'data:image/svg+xml;base64,'+Buffer.from(tray(p,r)).toString('base64');
 }
+// 2026-06-01 00:00 at UTC+7, the same day as the V-Logic host tests.
+const midnight=1780246800,zone=7;
 function payload(state,io){
   const result=lab.telemetry(state,io);
   for(const p of state.ponds.filter(p=>p.io===io)){
     for(const [key,name] of Object.entries(feeding.fields))result[name]=p.cfg[key];
     result.start=lab.time(p.cfg.start).replace(':','');
-    result.end=lab.time(p.cfg.end).replace(':','');
-    result.next=lab.time(p.next%86400).replace(':','');
+    result.tz=zone;
+    result.now=midnight+state.now;
+    result.end=result.now-state.now%86400+p.cfg.end;
+    result.next=midnight+p.next;
     result['stop']=p.stopped?'ON':'OFF';
     result.run=!p.stopped&&state.now%86400>=p.cfg.start&&state.now%86400<p.cfg.end?'RUNNING':'POLLING';
-    result['ready']='MINI3';
+    result['ready']='MINI4';
   }
   return result;
 }
@@ -55,12 +59,11 @@ function accept(state,entry){
   if(verb==='"READ"'&&!args.length)return lab.lift(state,p,true);
   if(verb==='"SET"'&&args.length===8){
     const [seconds,feed,scatter,period,every,,,down]=args.map(Number);
-    const parse=s=>{
-      const clock=/^"\d{4}"$/.test(s)&&feeding.hhmm(s.slice(1,-1));
-      return clock?Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60:null;
-    };
-    const start=parse(args[5]),end=parse(args[6]);
-    if(start===null||end===null)return false;
+    const clock=/^"\d{4}"$/.test(args[5])&&feeding.hhmm(args[5].slice(1,-1));
+    if(!clock||!/^[1-9]\d{9}$/.test(args[6]))return false;
+    const start=Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60;
+    const end=(Number(args[6])+zone*3600)%86400;
+    if(end<=start||end%60)return false;
     lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});
     if(state.live)commit(p);
   }else if(verb===(p.stopped?'"RESUME"':'"STOP"')&&!args.length)lab.stop(state,p);

@@ -106,19 +106,19 @@ test('camera edits skip empty fields and preserve a stored key on disable',()=>{
   inputs[2].value='demo-one';
   assert.throws(()=>f.cameras.edits(inputs),/khóa riêng/);
 });
-test('HHMM goes through the command, simulator and numeric telemetry without losing leading zeros',()=>{
+test('HHMM start and Unix end go through SET, simulator and telemetry',()=>{
   const {s,p,base,data}=sample();
-  assert.equal(data.ready,'MINI3');
+  assert.equal(data.ready,'MINI4');
   assert.equal(data.start,'0600');
   s.live=true;
   const cfg={...p.cfg,start:'0605',end:'1830'};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605","1830",2000');
+  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605",1780313400,2000');
   assert.ok(sim.accept(s,{ioid:s.ponds[0].ioid,command}));
   const result=sim.payload(s,'A');
-  assert.equal(result.start,'0605');assert.equal(result.end,'1830');
+  assert.equal(result.start,'0605');assert.equal(result.end,1780313400);
   p.request={action:'SET',cfg};
-  f.observe(p,{...result,start:605,end:1830,next:'1002'},true);
+  f.observe(p,{...result,start:605,end:'1780313400',next:1780282920},true);
   assert.equal(p.request,null);assert.equal(f.time(p.next),'10:02');
   assert.equal(f.time(p.cfg.start),'06:05');assert.equal(f.time(p.cfg.end),'18:30');
   assert.equal(f.hhmm('0000'),'0000');
@@ -126,8 +126,26 @@ test('HHMM goes through the command, simulator and numeric telemetry without los
     f.observe(p,{...result,start},true);assert.equal(p.ready,false);
   }
 });
-test('a seconds-based device cannot receive an HHMM schedule',()=>{
+test('one clock per IO across local midnights, the last slot and different time zones',()=>{
   const {p,data,base}=sample();
+  for(const tz of [-5,0,7,9]){
+    const start=1780272000-tz*3600; // 00:00 local on 1 June
+    const row={...data,tz:String(tz),now:start+28800,end:start+64800,next:start+64800};
+    f.observe(p,row,true);
+    assert.equal(p.next,'0600');
+    assert.equal(p.cfg.end,'1800');
+    assert.equal(f.command(p,'SET',base,{...p.cfg,end:'1815'}).split(',')[8],String(start+65700));
+    f.observe(p,{...row,now:start+86400,run:'POLLING'},true);
+    assert.equal(f.command(p,'SET',base,p.cfg).split(',')[8],String(start+86400+64800));
+  }
+});
+test('older devices and incomplete timestamp telemetry cannot receive a new schedule',()=>{
+  const {p,data,base}=sample();
+  for(const bad of [{ready:'MINI3',end:'1800'},{end:1800},{now:0},{tz:null},{end:1780311600000}]){
+    f.observe(p,{...data,...bad},true);
+    assert.equal(p.ready,false);
+    assert.throws(()=>f.command(p,'SET',base,base.cfg));
+  }
   f.observe(p,{...data,ready:'MINI2',start:21600,end:64800},true);
   assert.equal(p.ready,false);
   assert.throws(()=>f.command(p,'SET',base,base.cfg));
@@ -135,7 +153,7 @@ test('a seconds-based device cannot receive an HHMM schedule',()=>{
 test('a SET requires matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540","1800",2200');
+  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540",1780311600,2200');
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),false);
   p.request={action:'SET',cfg};

@@ -11,6 +11,14 @@
     const digits=String(number(value)).padStart(4,'0');
     return validTime(digits)?digits:null;
   }
+  // IO dates follow #914, independently of the browser's time zone.
+  const unix=value=>{const n=number(value);return n>=1000000000&&n<=2147483647?n:null;};
+  const seconds=clock=>Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60;
+  function clockAt(timestamp,offset){
+    if(timestamp==null||offset==null)return null;
+    const sec=(timestamp+offset)%DAY;
+    return hhmm(Math.floor(sec/3600)*100+Math.floor(sec%3600/60));
+  }
   const active = p => p.live && !p.stopped && p.cfg.seconds > 0;
 
   function validate(c) {
@@ -40,11 +48,15 @@
   };
   function observe(p,data,fresh){
     const read=field=>data[field];
-    const c={};
-    for(const [key,field] of Object.entries(fields))
-      c[key]=(key==='start'||key==='end'?hhmm:number)(read(field));
+    const c={},now=unix(read('now')),end=unix(read('end')),next=unix(read('next'));
+    const tz=/^-?\d{1,2}$/.test(read('tz'))?Number(read('tz')):NaN;
+    const offset=tz>=-12&&tz<=14?tz*3600:null;
+    p.midnight=now!==null&&offset!==null?now-(now+offset)%DAY:null;
+    for(const [key,field] of Object.entries(fields))c[key]=number(read(field));
+    c.start=hhmm(read('start'));
+    c.end=clockAt(end,offset);
     p.count=number(read('count'));
-    p.next=hhmm(read('next'));
+    p.next=read('run')==='RUNNING'&&next>now&&next<end?clockAt(next,offset):c.start;
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
     p.program=read('run');
@@ -55,7 +67,7 @@
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;
     p.hasSettings=false;
-    if(read('ready')==='MINI3'&&['ON','OFF'].includes(read('stop'))){
+    if(read('ready')==='MINI4'&&p.midnight!==null&&['ON','OFF'].includes(read('stop'))){
       try{validate(c);p.hasSettings=true;}catch{ /* Wait for a complete recipe. */ }
     }
     p.ready=p.live&&p.hasSettings;
@@ -110,7 +122,7 @@
     if(action==='SET'){
       validate(c);
       for(const k of ['min','max','step','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
-      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,'"'+c.start+'"','"'+c.end+'"',c.down);
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,'"'+c.start+'"',p.midnight+seconds(c.end),c.down);
     }
     return parts.join(',');
   }
