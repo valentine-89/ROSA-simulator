@@ -196,11 +196,11 @@ test('manual stop cancels the run, leaves other ponds active and allows the next
   assert.equal(v['O101.1'],'OFF');assert.equal(v['O101.2'],'OFF');
   assert.equal(L.telemetry(s,'B')['O101.1'],'ON');assert.equal(L.telemetry(s,'B')['O101.2'],'ON');
   L.advance(s,60);assert.equal(p.count,count);
-  L.stop(s,p);L.advance(s,235);assert.equal(p.run.seconds,17);
+  L.stop(s,p);L.advance(s,299);assert.equal(p.run,null);L.advance(s,1);assert.equal(p.run.seconds,17);
 });
-test('pausing on the way up skips capture and commands descent at HOME',()=>{
+test('OFF cancels the wait and lowers immediately without a new exposure',()=>{
   const [s,p]=setup(),checks=p.checks;
-  L.advance(s,185);L.stop(s,p);L.advance(s,5);
+  L.advance(s,185);L.stop(s,p);assert.equal(p.hoist,null);L.advance(s,5);
   assert.equal(p.checks,checks);assert.equal(p.hoist,null);
   assert.equal(L.telemetry(s,'A').O102,2000);
   L.advance(s,30);assert.equal(p.run,null);

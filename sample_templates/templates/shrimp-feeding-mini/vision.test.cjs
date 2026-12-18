@@ -81,8 +81,8 @@ test('only setup supplies camera changes, bound to one dashboard load and curren
   assert.deepEqual(read(),{api_key:'demo-new',enabled:0,revision:4});
 });
 test('one backend saves each observation, sends N6 only once, honours flash, time, revision and operator edits',async t=>{
-  for (const [delay,flash,state,age,rev,expected] of [
-    [5,true,'succeeded',60,1,'ok'],[18,true,'succeeded',19,1,'ok'],
+  for (const [delay,flash,state,age,rev,expected,seconds=17] of [
+    [5,true,'succeeded',60,1,'ok'],[2,true,'succeeded',8,1,'ok',0],[18,true,'succeeded',19,1,'ok'],
     [19,true,'succeeded',20,1,'unclear'],[4,false,'succeeded',6,1,'unclear'],
     [3,true,'failed',7,1,'lost'],[3,true,'partial',8,1,'unclear'],
     [3,true,'succeeded',91,1,'ok'],[3,true,'succeeded',10,2,'ok']
@@ -91,7 +91,7 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     const {source}=JSON.parse(db.prepare("SELECT definition FROM system_backends WHERE name='ket-qua-nha'").get().definition);
     const {default:deliver}=await import('data:text/javascript,'+encodeURIComponent(source));
     const ready=Math.floor(Date.now()/1000)-age;
-    const input={request_id:randomUUID(),camera_id:'CAM01',camera_revision:rev,status:state,params:{c5:17,c6:ready},
+    const input={request_id:randomUUID(),camera_id:'CAM01',camera_revision:rev,status:state,params:{c5:seconds,c6:ready},
       captured_at:new Date((ready+delay)*1000).toISOString(),flash_requested:flash,image_saved:true,
       image_url:'https://example.test/photo.jpg',items:Object.entries({leftover_level:2,shrimp_length_mm:85,disease_level:0})
         .map(([code,quantity])=>({code,quantity}))};
@@ -112,7 +112,7 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     assert.equal((await deliver(input,rosa)).sent,allowed);
     assert.equal((await deliver(input,rosa)).sent,false);
     const rows=macro('shrimp-history',{device:'IO2620001',pond:1,camera:'CAM01'});
-    assert.equal(rows.length,1);assert.equal(rows[0].feedSeconds,17);assert.equal(rows[0].status,expected);
+    assert.equal(rows.length,1);assert.equal(rows[0].feedSeconds,seconds);assert.equal(rows[0].status,expected);
     assert.equal(rows[0].image,input.image_url);
     assert.equal(macro('shrimp-correct',{pond:1,tray:rows[0].id,camera:'CAM01',device:'IO2620001',
       patch:'{"leftover_level":1}',expected:0,operator:'test',reason:'test'})[0].saved,1);

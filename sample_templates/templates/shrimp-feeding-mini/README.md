@@ -1,6 +1,6 @@
 # Cho tôm ăn · IO Mini AVR IO262
 
-**Một ao dùng một IO262.** Mỗi IO chạy độc lập, cùng một chương trình N1 và N3–N8. Dashboard dùng danh sách Device key như mẫu ao 3 pha.
+**Một ao dùng một IO262.** Mỗi IO chạy độc lập, cùng một chương trình N1–N9. Dashboard dùng danh sách Device key như mẫu ao 3 pha.
 
 | Ngoại vi | Địa chỉ cố định |
 |---|---|
@@ -10,7 +10,7 @@
 
 ## Nạp mẫu
 
-1. Chọn **Giám sát ao nuôi thủy sản → Cho tôm ăn · IO Mini**. Nạp dashboard, database và thiết bị mẫu vào IO mới của ao đầu tiên. Mẫu này dùng riêng N1 và N3–N8 và các biến toàn cục bên dưới. Kiểm tra xung đột trước khi nạp. Không gộp với database cho ăn IO Pro vì ROSA sẽ giữ lệnh cũ trùng tên.
+1. Chọn **Giám sát ao nuôi thủy sản → Cho tôm ăn · IO Mini**. Nạp dashboard, database và thiết bị mẫu vào IO mới của ao đầu tiên. Mẫu này dùng riêng N1–N9 và các biến toàn cục bên dưới. Kiểm tra xung đột trước khi nạp. Không gộp với database cho ăn IO Pro vì ROSA sẽ giữ lệnh cũ trùng tên.
 2. Trong **Thiết lập** nhập tên ao, Device key dạng `IOID@APIKEY` và khóa API camera. Để trống khóa camera nếu muốn giữ khóa hiện có. **Thêm ao** tạo một card mới. Mỗi ao dùng Device key riêng và cùng SyncID của dashboard. Nếu IO mới chưa có database, bấm **Gộp database mẫu** ở dòng của ao đó. Xóa dòng chỉ gỡ card, lịch trên IO vẫn chạy. Nếu kết thúc vụ, tạm dừng ao trước.
 3. Trên từng IO, nạp `shrimp-feeding-mini.iodata` bằng ROSA. Biến `#801` dùng chung cho telemetry và đọc nhá. Kiểm tra Device key, SyncID và giờ IO.
 4. Trong mục Backend của IO, chọn `ket-qua-nha`, bật và phát hành với cùng SyncID. Tắt truy cập ngoài. Khóa CAM01 chỉ lưu trên ROSA.
@@ -20,20 +20,24 @@
 
 Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI2`.
 
-`N3,"SET",17,60,70,300,4,21600,64800,2000` đặt thông số trực tiếp. Dùng `N3,"STOP"` hoặc `N3,"RESUME"` để dừng hoặc mở lịch. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
+`N3,"SET",17,60,70,300,4,21600,64800,2000` đặt thông số trực tiếp. Công tắc ON/OFF gửi `N3,"RESUME"` sau xác nhận bật hoặc `N3,"STOP"` để tắt ngay. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
+
+Bấm **Đọc nhá** rồi xác nhận để gửi `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Dashboard xác nhận khi telemetry khớp cài đặt. Cập nhật dashboard và IO cùng lúc vì thứ tự tham số đã đổi.
 
 
 | N | Công việc |
 |---|---|
 | 1 | Khởi tạo và gửi trạng thái mỗi 40 giây |
-| 3 | Nhận SET, STOP hoặc RESUME từ dashboard |
+| 2 | Dừng N4, N5, N7, N8 bằng D14, tắt O101.1, O101.2 và hạ O102 |
+| 3 | Nhận SET, STOP, RESUME và READ từ dashboard |
 | 4 | `T#1009` hẹn giờ mở buổi sáng một lần, sau đó dùng W theo chu kỳ |
 | 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,bệnh` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
-| 8 | Gửi telemetry hoặc gọi `ai-count` bằng D23 qua #801 |
+| 8 | Tự đọc `#101.3`, `#904` và gọi `ai-count` qua #801 |
+| 9 | Gửi telemetry và trạng thái N4 qua #801 |
 
-N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Khi ao đang bật, cả hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi lệnh hạ tới độ sâu đã chốt. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
+N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi lệnh hạ tới độ sâu đã chốt. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
 
 **Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
 
@@ -49,7 +53,7 @@ ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính I
 
 `D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#2,#1`
 
-`c4=1` yêu cầu flash. `c5` giữ số giây rải thực tế. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
+`c4=1` yêu cầu flash. `c5` giữ số giây rải thực tế, bằng 0 trước lượt đầu tiên. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
 
 ## ROSA Simulator
 

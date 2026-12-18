@@ -28,6 +28,7 @@ function payload(state,io){
     for(const [key,name] of Object.entries(feeding.fields))result[name]=p.cfg[key];
     result['next']=p.next%86400;
     result['stop']=p.stopped?'ON':'OFF';
+    result.run=!p.stopped&&state.now%86400>=p.cfg.start&&state.now%86400<p.cfg.end?'RUNNING':'POLLING';
     result['ready']='MINI2';
   }
   return result;
@@ -49,6 +50,7 @@ function accept(state,entry){
   if(fn!=='N3')return false;
   if(verb==='"STOP"'&&!args.length&&!p.stopped){lab.stop(state,p);return true;}
   if(p.pending)return false;
+  if(verb==='"READ"'&&!args.length)return lab.lift(state,p,true);
   if(verb==='"SET"'&&args.length===8){
     const [seconds,feed,scatter,period,every,start,end,down]=args.map(Number);
     lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});

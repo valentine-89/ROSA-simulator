@@ -53,7 +53,7 @@ test('pause can preempt SET, even if the original timeout or acknowledgement arr
   f.observe(p,{...data,down:2777},true);
   t.mock.timers.tick(11000);
   assert.equal(p.request,pause);assert.equal(p.result,undefined);
-  f.observe(p,{...data,stop:'ON',down:2777},true);
+  f.observe(p,{...data,stop:'ON',run:'POLLING',state:'TAM DUNG',down:2777},true);
   t.mock.timers.tick(1000);
   assert.equal(p.request,null);assert.equal(p.result,'IO đã áp dụng');
 });
@@ -161,4 +161,37 @@ test('setup offers a per-device merge only for a missing simulator database or m
     await assert.rejects(client.read(),e=>Boolean(e.missing)===missing);
     t.mock.restoreAll();
   }
+});
+
+test('manual tray read while OFF waits for real IO activity, saves an observation and preserves the schedule switch',()=>{
+  const {s,p}=sample();
+  const pond=s.ponds[0],send=command=>sim.accept(s,{ioid:pond.ioid,command});
+  assert(send('N3,"STOP"'));
+  const sync=()=>f.observe(p,sim.payload(s,'A'),true);
+  sync();
+  const cfg={...p.cfg},base={cfg,stopped:true},count=pond.count;
+  assert.equal(p.stopped,true);assert.equal(p.program,'POLLING');
+  const read=f.command(p,'READ',base);
+  assert.equal(read,'N3,"READ"');
+  p.request={action:'READ'};
+  sync();assert(p.request);
+  assert(send(read));assert(!send(read));
+  sync();assert(!p.request);assert(p.trayBusy);assert(!f.canIssue(p,'RESUME'));
+  lab.advance(s,31);sync();
+  assert(pond.last.photo.flash);assert.equal(pond.count,count);
+  assert.equal(p.stopped,true);assert(!p.trayBusy);assert(!pond.run);
+  assert(send('N6,2,85,0'));assert.deepEqual(pond.cfg,cfg);
+  assert(f.canIssue(p,'RESUME'));assert(f.canIssue(p,'READ'));
+  assert.equal(lab.telemetry(s,'A').O102,cfg.down);
+});
+test('manual read never overlaps feeding or blocks OFF',()=>{
+  const {p,data}=sample();
+  f.observe(p,{...data,state:'DANG RAI'},true);
+  assert(!f.canIssue(p,'READ'));assert(f.canIssue(p,'STOP'));
+  p.request={action:'READ'};
+  assert(f.canIssue(p,'STOP'));
+  p.request={action:'STOP'};f.observe(p,{...data,stop:'ON',run:'RUNNING'},true);
+  assert(p.request);
+  f.observe(p,{...data,stop:'ON',run:'POLLING',state:'TAM DUNG'},true);
+  assert(!p.request);
 });

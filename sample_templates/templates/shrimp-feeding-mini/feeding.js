@@ -32,7 +32,7 @@
   const feedAt=(_p,r)=>r.feedSeconds;
   const fields={seconds:'T',every:'N',period:'period',start:'start',end:'end',feed:'feed',scatter:'scatter',
     min:'min',max:'max',step:'step',down:'down',downMax:'downMax'};
-  const actions=['SET','STOP','RESUME'];
+  const actions=['SET','STOP','RESUME','READ'];
   const number=value=>{
     if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+(?:\.0+)?$/.test(value.trim())))return null;
     const n=Number(value);
@@ -47,6 +47,9 @@
     if(p.next>=86400)p.next=null;
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
+    p.program=read('run');
+    p.trayBusy=['GOHOME','CHUP','HOME TIMEOUT','HA NHA','Kéo nhá','Giữ nhá','Chưa về HOME'].includes(phase);
+    p.spreading=phase==='DANG RAI'||phase==='Đang rải';
     p.phase=({'SAN SANG':'Theo lịch','DANG RAI':'Đang rải',
       GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HOME TIMEOUT':'Chưa về HOME','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
@@ -59,15 +62,21 @@
       const q=p.request;
       // A delayed SET echo must not complete the STOP that replaced it.
       if(q.preemptedSet&&!p.stopped)return;
-      const applied=q.action==='SET'?matches(c,q.cfg):p.stopped===(q.action==='STOP');
+      const applied=q.action==='SET'?matches(c,q.cfg):q.action==='READ'?p.trayBusy:
+        q.action==='STOP'?p.stopped&&!p.trayBusy&&!p.spreading&&p.program!=='RUNNING':!p.stopped;
       if(!applied)return;
-      p.result='IO đã áp dụng';
+      p.result=q.action==='READ'?'Đang đọc nhá':'IO đã áp dụng';
       p.request=null;
     }
   }
   const matches=(a,b)=>Object.keys(fields).every(k=>a[k]===b[k]);
   function canIssue(p,action){
-    return p.ready&&(!p.request||action==='STOP'&&!p.stopped&&p.request.action==='SET');
+    if(!p.live||!p.ready)return false;
+    if(action==='STOP')return !p.request||['SET','READ'].includes(p.request.action);
+    if(p.request)return false;
+    if(action==='READ')return ['RUNNING','POLLING','IDLE'].includes(p.program)&&!p.trayBusy&&!p.spreading;
+    if(action==='RESUME')return p.stopped&&!p.trayBusy&&p.cfg.seconds>0;
+    return action==='SET';
   }
   function waitForIO(p,action,cfg,expired){
     const pending={action,cfg,preemptedSet:action==='STOP'&&p.request?.action==='SET'};
@@ -80,7 +89,7 @@
     return pending;
   }
   function command(p,action,base,c){
-    if(!canIssue(p,action)||!matches(base.cfg,p.cfg)||p.stopped!==base.stopped)
+    if(!canIssue(p,action)||p.stopped!==base.stopped||(action!=='STOP'&&!matches(base.cfg,p.cfg)))
       throw Error('Trạng thái IO đã đổi. Mở lại ao để kiểm tra.');
     if(!actions.includes(action)||!Number.isInteger(p.id)||p.id<1)throw Error('Lệnh không hợp lệ.');
     const parts=['N3','"'+action+'"'];

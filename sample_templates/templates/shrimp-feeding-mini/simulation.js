@@ -134,11 +134,25 @@
     if(!s.links[p.io]) throw Error('IO mất kết nối. Chưa xác nhận dừng.');
     if(p.stopped && !p.cfg.seconds && !p.pending?.cfg.seconds) throw Error('Cần đặt thời lượng dương để chạy lại.');
     if(!p.stopped){
-      cancel(s,p); p.run=null;
+      cancel(s,p);p.run=null;p.hoist=null;p.exposure=null;p.manualTray=false;
+      p.hoistTarget=p.cfg.down;log(s,p,'Gửi lệnh hạ nhá · '+p.hoistTarget);
+    }else{
+      if(p.hoist)throw Error('Nhá đang hoạt động.');
+      const day=s.now-s.now%DAY;
+      p.next=s.now<day+p.cfg.start?day+p.cfg.start:s.now+p.cfg.period;
+      if(p.next>=day+p.cfg.end)p.next=day+DAY+p.cfg.start;
     }
     p.manual=true;
     p.stopped=!p.stopped;
     log(s,p,p.stopped?'Đã dừng hai động cơ':'Đã tiếp tục lịch rải','Người nuôi');
+  }
+  function lift(s,p,manual=false){
+    if(p.hoist||p.run||!s.links[p.io]&&manual)return false;
+    log(s,p,manual?'Đọc nhá bằng tay':'GOHOME · Kéo nhá sau '+p.count+' lượt');
+    p.homeWait=p.homeTimeout?30:10;p.homeMissed=false;p.hoistTarget=p.cfg.down;
+    p.hoist=s.now;p.manualTray=manual;p.manual=false;
+    if(!manual)p.count=0;
+    return true;
   }
   function readTray(s,p) {
     if(p.last)p.history.unshift(p.last);
@@ -182,7 +196,7 @@
       const elapsed=n-p.hoist;
       if(elapsed===p.homeWait){
         p.homeMissed=!!p.homeTimeout;
-        if(!p.stopped)readTray(s,p);
+        if(!p.stopped||p.manualTray)readTray(s,p);
       }
       if(p.exposure?.at===n){
         const {record,residue,obscured}=p.exposure;
@@ -190,16 +204,13 @@
         log(s,p,'Chụp có flash · '+(n-record.ready)+' s sau yêu cầu');
         p.exposure=null;
       }
-      if(elapsed===p.homeWait+20 || (elapsed===p.homeWait && p.stopped)){
+      if(elapsed===p.homeWait+20){
         log(s,p,'Gửi lệnh hạ nhá · '+p.hoistTarget);
-        p.hoist=null;
+        p.hoist=null;p.manualTray=false;
       }
     }
     if(n===p.next-60 && p.cfg.period>60 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
-      if(!p.run){
-        log(s,p,'GOHOME · Kéo nhá sau '+p.count+' lượt');
-        p.homeWait=p.homeTimeout?30:10;p.homeMissed=false;p.hoistTarget=p.cfg.down;p.hoist=n;p.count=0;p.manual=false;
-      }
+      lift(s,p);
     }
     if(n===p.next) {
       if(p.pending){
@@ -237,8 +248,8 @@
     throw Error('Không có mốc phù hợp trong 24 giờ tới.');
   }
   function phase(s,p) {
-    if(p.stopped)return 'Tạm dừng';
     if(p.hoist)return p.homeMissed?'Chưa về HOME':s.now-p.hoist<p.homeWait?'Kéo nhá':'Giữ nhá';
+    if(p.stopped)return 'Tạm dừng';
     if(!p.cfg.seconds)return 'Chờ đặt lại';
     return p.run?'Đang rải':'Theo lịch';
   }
@@ -255,7 +266,7 @@
     return payload;
   }
   const api={seed,keys,readings,feedAt,seek,validate,active,slot,time,phase,metrics,dose,propose,effective,needsReview,
-    advance,queue,cancel,stop,override,telemetry,log};
+    advance,queue,cancel,stop,lift,override,telemetry,log};
   if(typeof module!=='undefined')module.exports=api;
   else root.ShrimpLab=api;
 })(globalThis);

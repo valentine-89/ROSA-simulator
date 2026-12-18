@@ -155,13 +155,17 @@ def instructions(case):
     seq=[f'#801=http://127.0.0.1:{port}/api' if c.startswith('#801=') else c for c in installed]
     assert all('https:' not in cmd for cmd in seq)
     assert not any(c.startswith('#802=') for c in seq)
+    if case=='MANUAL_OFF':return seq+['@POWER','!10','N3,"READ"','!2','N3,"READ"','!30','N6,0,85,0','!65','#1001','#101']
     if case=='FRESH':
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
         return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
     seq+=['#1009=0901','#1001=17,60,70,120,1,32460,36000,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
     if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,32460,36000,2000','!155','#101.2']
-    if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','N3,"RESUME"','!129','#101.2']
+    if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','N3,"RESUME"','!139','#101.2']
+    if case=='MANUAL_ON':return seq+['!59','N3,"READ"','!25','N3,"READ"','!28','#101.2','!70','#101']
+    if case=='STOP_PHOTO':return seq+['!119','N3,"STOP"','!175','#101','#1001']
+    if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
     if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
     if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
     if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,32460,36000,2755','!138','#1001','#1009']
@@ -190,10 +194,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert all(len(c.encode())<792 for c in installed)
     n5=next(c for c in installed if c.startswith('N5='))
     assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
-    assert n5.count("O102")==2 and n5.count("D5N8,#904,#101.3")==1 and 'W20)D4O102,#1' in n5,n5
-    assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('1345678')
-    assert 'N3^' in installed and 'N6^' in installed and 'N8:2' in installed
-    cases='normal FRESH FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1' in n5,n5
+    assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
+    assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
+    assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
+    cases='normal FRESH MANUAL_OFF MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -202,7 +207,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         triggers=[b for u,b,h in calls if b.get('c1')=='ai-count']
         def exposure(at):
             return {'c1':'ai-count','c2':'CAM01','c3':'ket-qua-nha','c4':1,'c5':17,'c6':1780279200+at}
-        if os.getenv('SHOW'):print(bus[-2300:],triggers,calls[:1])
+        if os.getenv('SHOW'):print(bus[-1500:],triggers,[(b.get('state'),b.get('run')) for u,b,h in calls])
         assert p.returncode==0,(p.stderr[-400:],p.returncode)
         assert 'READ U267' not in bus
         assert not re.search(r'READ \d+ I102',bus),bus
@@ -215,14 +220,33 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             return [(at,2,disc),(at,1,feed),(at+seconds,1,0),(at+seconds,2,0)]
         def check_motors(expected):
             assert len(expected)==len(motors) and all(abs(a-b)<=1 and x==y for (a,*x),(b,*y) in zip(expected,motors)),motors
-        if case=='FRESH':
+        runs=[b.get('run') for u,b,h in calls if b.get('ready')=='MINI2']
+        assert runs and all(r in ('RUNNING','POLLING','IDLE') for r in runs),runs
+        if case=='MANUAL_OFF':
+            assert not motors and 'BUSY' in bus and ' -> HOLD' in bus,bus
+            assert tray_bus==[(10,'T'),(10,'GOHOME'),(31,'2000')],tray_bus
+            assert triggers==[{**exposure(11),'c5':0}],triggers
+            assert '#101 -> TAM DUNG' in bus and '#1001 -> 17,60,70,300,4,21600,64800,2000,ON' in bus,bus
+            assert all(b.get('stop')=='ON' for u,b,h in calls if b.get('ready')=='MINI2')
+        elif case=='MANUAL_ON':
+            assert 'BUSY' in bus and '119 #101.2 -> 1' in bus,bus
+            assert triggers[0]==exposure(92) and tray_bus[:3]==[(91,'T'),(91,'GOHOME'),(112,'2000')],(triggers,tray_bus)
+        elif case=='STOP_PHOTO':
+            assert triggers==[exposure(121)],triggers
+            assert tray_bus==[(120,'GOHOME'),(126,'2000')],tray_bus
+            check_motors(cycle(60)+[(126,1,0),(126,2,0)])
+            assert 'TAM DUNG' in bus and runs[-1]!='RUNNING'
+        elif case=='STOP_IDLE':
+            assert not triggers and tray_bus==[(40,'2000')] and runs[-1]!='RUNNING',bus
+            check_motors([(40,1,0),(40,2,0)])
+        elif case=='FRESH':
             assert '7 #1001 -> 17,60,70,300,4,21600,64800,2000,ON' in bus
             assert '10 #101 -> TAM DUNG' in bus and 'BUS ' not in bus
         elif case=='FARM':
             for when in (300,600,900,1200,1500):
-                assert all(x in motors for x in cycle(when+5,18 if when==1500 else 17))
-            assert '1439 #101.2 -> 4' in bus and 'BUS 1445 102.0=GOHOME' in bus and bus.count('GOHOME')==1
-            assert 'BUS 1466 102.0=2000' in bus and triggers==[exposure(1446)]
+                assert all(x in motors for x in cycle(when+7,18 if when==1500 else 17))
+            assert '1439 #101.2 -> 4' in bus and 'BUS 1447 102.0=GOHOME' in bus and bus.count('GOHOME')==1
+            assert 'BUS 1468 102.0=2000' in bus and triggers==[exposure(1448)]
             assert '1538 #1001 -> 18,60,70,300,4,21600,64800,2000,ON' in bus
         elif case=='REPEAT':
             # Two consecutive missed HOME events and no AI replies must not lock the pond.
@@ -236,10 +260,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             check_motors(cycle(60)+cycle(120))
             assert not triggers
         elif case=='PAUSE':
-            check_motors(cycle(60,5)+cycle(180))
-            assert '73 #101.2 -> 0' in bus and '202 #101.2 -> 1' in bus
+            check_motors(cycle(60,5)+cycle(193))
+            assert '73 #101.2 -> 0' in bus and '212 #101.2 -> 1' in bus
         elif case=='STOP_WAIT':
-            assert not triggers and 'BUS 121 102.0=2000' in bus and '#101 -> TAM DUNG' in bus,bus
+            assert not triggers and tray_bus==[(120,'GOHOME'),(120,'2000')] and '#101 -> TAM DUNG' in bus,bus
             assert not any(when>=180 for when,*_ in motors)
         elif case=='LIMITS':
             assert bus.count(' -> HOLD')==2 and '#1001 -> 17,' in bus

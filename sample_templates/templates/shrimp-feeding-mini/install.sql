@@ -133,7 +133,7 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
             AND n=3 AND du IS NOT NULL AND mm IS NOT NULL AND benh IS NOT NULL
             AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN ''ok'' ELSE ''unclear'' END,
           json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh)
-        FROM m WHERE :camera=''CAM01'' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 1 AND 600;
+        FROM m WHERE :camera=''CAM01'' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 0 AND 600;
     INSERT OR IGNORE INTO shrimp_sessions(tray,ready,expires,request,revision,simulated)
       SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,:capture,CAST(:revision AS INTEGER),:sync_id=''SIM_SYNC'' WHERE changes()=1;
     UPDATE shrimp_sessions SET sent=1

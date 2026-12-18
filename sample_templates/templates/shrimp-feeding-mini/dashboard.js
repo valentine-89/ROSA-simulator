@@ -6,7 +6,7 @@ const esc=x=>String(x??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&a
 const pondName=id=>esc(cfg.names[id-1]);
 const path={
  shrimp:'M4 7 Q11 1 18 6 Q25 12 18 19 Q13 23 9 18 L6 21 L6 16 L10 15 Q14 19 17 14 Q19 10 14 10 L7 11 Z M5 7 Q2 3 1 5 M7 11 L4 15 M11 11 L9 14 M15 5 L14 10 M19 8 L17 11 M21 13 L17 13 M9 7h.3',
- play:'M7 4 L20 12 L7 20 Z',pause:'M8 5V19 M16 5V19',close:'M5 5L19 19 M5 19L19 5',
+ close:'M5 5L19 19 M5 19L19 5',
  settings:'M3 6H9 M14 6H21 M3 17H14 M19 17H21 M14 6a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0 M19 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0',
  edit:'M15 5l4 4 M4 20l5-1L21 7l-4-4L5 15Z M14 20h7',
  camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
@@ -114,7 +114,7 @@ function applyTelemetry(io,payload,stamp){
   for(const p of ponds.filter(p=>p.io===io)){
     L.observe(p,src.fields,Date.now()-at<120000);
     if(p.result){
-      note(p,p.result+' · '+p.cfg.seconds+' s');message(cfg.names[p.id-1]+' · '+p.result);
+      note(p,p.result);message(cfg.names[p.id-1]+' · '+p.result);
       delete p.result;
     }
   }
@@ -202,7 +202,7 @@ async function dispatch(p,pending,target,resolved){
   try{
     await sendCommand(target,resolved);
     if(p.request!==pending)return;
-    note(p,'Gửi '+({STOP:'tạm dừng',RESUME:'tiếp tục',SET:'cấu hình'})[action]);
+    note(p,'Gửi '+({STOP:'tắt cho ăn',RESUME:'bật cho ăn',SET:'cấu hình',READ:'đọc nhá'})[action]);
   }catch(error){
     if(p.request!==pending)return;
     if(error.rejected){p.request=null;render();report(p,error.message);return;}
@@ -231,9 +231,14 @@ function tray(p,r=p.last){
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
   const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ xác nhận':
-    p.phase==='Lỗi cơ cấu'||p.phase==='Kiểm tra thiết bị'?p.phase:p.stopped?'Tạm dừng':c.seconds===0?'Đang nghỉ':p.phase||'Theo lịch';
-  const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&(!p.phase||p.phase==='Theo lịch');
-  const stopLabel=(p.stopped?'Tiếp tục ':'Tạm dừng ')+pondName(p.id);
+    p.trayBusy?p.phase:p.stopped?'Đã tắt':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
+    p.program==='POLLING'?'Chờ giờ ăn':p.program&&p.program!=='RUNNING'?'Lịch đã dừng':p.phase||'Theo lịch';
+  const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&phase==='Theo lịch';
+  const on=p.ready&&!p.stopped;
+  const switchLabel=(on?'Tắt':'Bật')+' cho ăn · '+pondName(p.id);
+  const toggle=btn('quick','<span>'+(p.ready?(on?'ON':'OFF'):'—')+'</span><i></i>','feed-switch',
+    'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
+    (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
   const progress=c.every?Math.min(100,p.count*100/c.every):0;
   const result=v.leftover_level==null?'':['Hết cám','Dư ít','Còn cám','Dư nhiều'][v.leftover_level];
   const warning=v.disease_level>0?'Nghi bệnh · mức '+v.disease_level:'';
@@ -243,7 +248,7 @@ function card(p) {
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
       '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
-      btn('quick',icon(p.stopped?'play':'pause'),'square pause','title="'+stopLabel+'" aria-label="'+stopLabel+'" '+(!L.canIssue(p,p.stopped?'RESUME':'STOP')||!c.seconds&&!p.stopped&&!p.request?'disabled':''))+'</div>'+
+      toggle+'</div>'+
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt</div>'+
     '<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div></div>'+
@@ -251,7 +256,8 @@ function card(p) {
     '<button class="reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+'</span><span class="reading-info"><b class="'+(warning?'hot':'')+'">'+note+'</b>'+
         (r && !(r.status==='waiting'&&!r.edited) && !(r.offline&&!r.edited)?status(p):'')+'</span>'+(r?icon('edit'):'')+'</button>'+
-    '<div class="ops">'+btn('readings',icon('clock')+'Lịch sử đọc nhá','open-readings','aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
+    '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'" '+(L.canIssue(p,'READ')?'':'disabled'))+
+    btn('readings',icon('clock')+'Lịch sử<span class="tray-suffix">đọc nhá</span>','open-readings','title="Lịch sử đọc nhá" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
     (canStartIO(p)?btn('init-io','Khởi tạo IO','primary'):btn('config',icon('settings')+'Chỉnh cho ăn','primary',p.ready&&!p.request?'':'disabled'))+'</div></article>';
 }
 function events(rows,details=false) {
@@ -298,6 +304,13 @@ function modal(view,id=focusId,recordId=null){
     footer(btn('close','Hủy')+btn('start-io','Khởi tạo IO','primary'));
   }
   if(view==='readings')panel.innerHTML=trayLog(p);
+  if(view==='read-tray'){
+    if(!L.canIssue(p,'READ'))throw Error('IO đang bận hoặc chưa sẵn sàng.');
+    base={cfg:{...c},stopped:p.stopped};
+    panel.innerHTML=h('Kéo nhá và chụp ngay?')+
+      '<div class="box">'+(p.stopped?'Giữ OFF · Không đổi liều':'Đọc nhá ngoài lịch')+' · 1 lượt AI</div>';
+    footer(btn('close','Hủy')+btn('read-now',icon('camera')+'Đọc nhá','primary'));
+  }
   if(view==='config'||view==='quick'){
     if(!L.canIssue(p,view==='config'?'SET':p.stopped?'RESUME':'STOP'))throw Error('Chưa nhận đủ dữ liệu IO.');
     if(!draft)base={cfg:{...c},stopped:p.stopped};
@@ -330,9 +343,9 @@ function modal(view,id=focusId,recordId=null){
   }
   if(view==='quick'||view==='confirm'){
     const save=view==='confirm';
-    panel.innerHTML=h(save?'Xác nhận thay đổi':p.stopped?'Tiếp tục theo lịch?':'Dừng hai động cơ ngay?')+
+    panel.innerHTML=h(save?'Xác nhận thay đổi':p.stopped?'Bật lịch cho ăn?':'Tắt cho ăn và hạ nhá?')+
       '<div class="box">'+(save?diff(base.cfg,draft.cfg):pondName(p.id)+' · '+c.seconds+' s/lượt')+'</div>';
-    footer(btn(save?'back':'close','Quay lại')+btn(save?'save':'toggle',save?'Xác nhận thay đổi':p.stopped?'Tiếp tục':'Dừng ngay',!save&&!p.stopped?'danger solid':'primary'));
+    footer(btn(save?'back':'close','Quay lại')+btn(save?'save':'toggle',save?'Xác nhận thay đổi':p.stopped?'Bật cho ăn':'Tắt ngay',!save&&!p.stopped?'danger solid':'primary'));
   }
   panel.scrollTop=0;
   $('actions').hidden=!$('actions').childElementCount;
@@ -473,6 +486,13 @@ async function handle(a,v,id){
     }
     case 'start-io':return startIO();
     case 'save':return issue('SET');
+    case 'quick':{
+      const p=ponds[id-1];
+      if(p.stopped)return modal('quick',id);
+      focusId=id;base={cfg:{...p.cfg},stopped:false};
+      return issue('STOP');
+    }
+    case 'read-now':return issue('READ');
     case 'toggle':return issue(base.stopped?'RESUME':'STOP');
     case 'readings':{
       const target=state.ponds[id-1];
