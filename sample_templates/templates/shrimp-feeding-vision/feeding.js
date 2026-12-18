@@ -18,8 +18,6 @@
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
     if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
       throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
-    if (c.max+2+c.rest+40>c.period || c.max+2+3+40>c.period)
-      throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
   }
 
   function effective(r) {return {...metrics(null,null,null),...r?.raw,...r?.patch};}
@@ -50,7 +48,7 @@
     if(p.next>=86400)p.next=null;
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
-    p.phase=({'SAN SANG':'Theo lịch','LAY DA':'Lấy đà','CAP CAM':'Cấp cám','RAI VET':'Rải vét',
+    p.phase=({'SAN SANG':'Theo lịch','DANG RAI':'Đang rải',
       GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
     p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
     p.cfg=c;

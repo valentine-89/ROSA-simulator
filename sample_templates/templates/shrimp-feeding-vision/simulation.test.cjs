@@ -78,13 +78,13 @@ test('one simulated day includes 144 slots and 35 reads for N=4',()=>{
 });
 test('rejected schedule, impossible bounds and fractional seconds',()=>{
   const p=L.seed().ponds[0];L.validate(p.cfg);
-  for(const x of [{seconds:23},{period:60},{every:0},{seconds:1.5},{min:-1},{start:65000}]){
+  for(const x of [{seconds:23},{period:0},{every:0},{seconds:1.5},{min:-1},{start:65000}]){
     assert.throws(()=>L.validate({...p.cfg,...x}));
   }
 });
-test('shortcuts stop at spin up, lift and capture with no skipped events',()=>{
+test('shortcuts stop at feeding, lift and capture with no skipped events',()=>{
   const s=L.seed(),p=s.ponds[0];
-  L.seek(s,'run');assert.equal(L.phase(s,p),'Lấy đà');assert.equal(L.time(s.now),'06:25');
+  L.seek(s,'run');assert.equal(L.phase(s,p),'Đang rải');assert.equal(L.time(s.now),'06:25');
   L.seek(s,'tray');assert.equal(L.phase(s,p),'Kéo nhá');assert.equal(L.time(s.now,true),'06:39:20');
   L.advance(s,10);assert.equal(p.last.status,'waiting');
   L.advance(s,9);assert.equal(p.last.status,'ok');assert.equal(p.count,4);
@@ -184,4 +184,35 @@ test('N72 routes a sequential stream to four ponds without replay checks in IO',
   assert(send('N63,2,"SET",2,20,60,70,300,4,21600,64800,2100'));
   assert(send('N72,2,3,85,0'));
   assert.equal(state.ponds[1].cfg.seconds,20);
+});
+
+test('both U267 outputs have the same on and off boundaries',()=>{
+  for(const seconds of [1,17,22]){
+    const s=L.seed(),p=s.ponds[0];
+    p.cfg.seconds=seconds;
+    const levels=()=>{const v=L.telemetry(s,'A');return [v['O121.1'],v['O121.2']];};
+    L.advance(s,239);
+    assert.deepEqual(levels(),['OFF','OFF']);
+    for(let n=0;n<seconds;n++){
+      L.advance(s,1);
+      assert.deepEqual(levels(),['ON','ON']);
+      assert.equal(L.phase(s,p),'Đang rải');
+    }
+    L.advance(s,1);
+    assert.deepEqual(levels(),['OFF','OFF']);
+    assert.equal(p.lastEnd,23100+seconds);
+    assert.equal(p.count,2);
+  }
+});
+test('a short interval skips tray checks and still feeds on time',()=>{
+  const s=L.seed(),p=s.ponds[0];
+  p.cfg.period=60;p.cfg.every=1;p.next=L.slot(p.cfg,s.now);
+  L.validate(p.cfg);
+  const before=p.checks;
+  L.advance(s,120);
+  assert.equal(p.checks,before);assert.equal(p.hoist,null);
+  assert.equal(p.run.at,s.now);
+  L.stop(s,p);
+  assert.equal(L.telemetry(s,'A')['O121.2'],'OFF');
+  assert.equal(L.telemetry(s,'A')['O121.1'],'OFF');
 });

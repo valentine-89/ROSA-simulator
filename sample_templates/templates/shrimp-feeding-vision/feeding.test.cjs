@@ -130,3 +130,10 @@ test('a single depth value passes unchanged through N63 and the IO echo for each
     }
   }
 });
+
+test('one feeding state and short schedules reach the dashboard',()=>{
+  const {p,data}=sample();
+  f.observe(p,{...data,P1_period:60,P1_state:'DANG RAI'},true);
+  assert.equal(p.phase,'Đang rải');
+  assert.ok(p.ready);
+});

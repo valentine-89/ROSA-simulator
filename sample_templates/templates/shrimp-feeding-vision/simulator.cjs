@@ -92,7 +92,7 @@ async function fixture(port=4177,live=false){
     state.live=true;
     // Fixed examples for each channel. Start all four so slow/missing/unclear outcomes recur.
     const fourth=state.ponds[3];
-    fourth.cfg.seconds=17; fourth.count=1; fourth.completed=1; fourth.lastEnd=22819;
+    fourth.cfg.seconds=17; fourth.count=1; fourth.completed=1; fourth.lastEnd=22817;
     fourth.example=lab.metrics(0,88,0);
     state.ponds[0].last.patch={};state.ponds[0].last.edited=false;
     state.onResult=(p,r)=>received.push({p,r});

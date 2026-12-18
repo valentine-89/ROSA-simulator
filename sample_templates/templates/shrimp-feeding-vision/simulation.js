@@ -23,8 +23,6 @@
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
     if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
       throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
-    if (c.max+2+c.rest+40>c.period || c.max+2+3+40>c.period)
-      throw Error('Chu kỳ không đủ cho mức tối đa, thời gian ăn và nâng hạ nhá.');
   }
   function log(s,p,text,source='IO Pro',details=null) {
     s.log.unshift({at:s.now,id:p.id,text,source, details});
@@ -51,7 +49,7 @@
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
         every:[4,4,8,1][i],feed:60,scatter:70,rest:180,down:2000+i*100,downMax:6000};
       const p={id:i+1,io:'A',cfg,rev:1,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
-        count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22802+cfg.seconds,
+        count:i===3?0:1,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
       if(i!==3){
@@ -64,9 +62,9 @@
     s.log=[
       {at:22852,id:1,text:'Sửa cám dư từ 2 xuống 1 · Giữ 17 s',source:'Người nuôi'},
       {at:22850,id:2,text:'Mất kết quả AI · Giữ 17 s',source:'Vision'},
-      {at:22824,id:3,text:'Hoàn tất lượt rải 19 s · 1/8 lượt',source:'IO Pro'},
-      {at:22822,id:2,text:'Hoàn tất lượt rải 17 s · 1/4 lượt',source:'IO Pro'},
-      {at:22822,id:1,text:'Hoàn tất lượt rải 17 s · 1/4 lượt',source:'IO Pro'},
+      {at:22819,id:3,text:'Hoàn tất lượt rải 19 s · 1/8 lượt',source:'IO Pro'},
+      {at:22817,id:2,text:'Hoàn tất lượt rải 17 s · 1/4 lượt',source:'IO Pro'},
+      {at:22817,id:1,text:'Hoàn tất lượt rải 17 s · 1/4 lượt',source:'IO Pro'},
       {at:22795,id:3,text:'Thước bị che · Chưa đo được cỡ tôm',source:'Vision'}
     ];
     return s;
@@ -177,7 +175,7 @@
     const n=s.now;
     if(n%DAY===0){p.count=0;p.completed=0;p.lastEnd=null;p.checks=0;}
     if(p.run && n===p.run.end) {
-      p.lastEnd=n-3;p.count++;p.completed++;
+      p.lastEnd=n;p.count++;p.completed++;
       log(s,p,'Hoàn tất lượt rải '+p.run.seconds+' s · '+p.count+'/'+p.cfg.every+' lượt');
       p.run=null;
     }
@@ -197,7 +195,7 @@
     if(n===p.next-40 && active(p) && (p.pending?.cfg.seconds??p.cfg.seconds)>0 && p.count>=(p.pending?.cfg.every??p.cfg.every)){
       if(!p.run && p.lastEnd!==null && n-p.lastEnd>=(p.pending?.cfg.rest??p.cfg.rest)){
         p.hoistTarget=p.cfg.down;p.hoist=n;log(s,p,'GOHOME · Kéo nhá sau '+p.count+' lượt');
-      }else{p.count=0;log(s,p,'Bỏ khảo sát · Chưa đủ thời gian ăn');}
+      }else log(s,p,'Bỏ khảo sát · Chưa đủ thời gian ăn');
     }
     if(n===p.next) {
       if(p.pending){
@@ -210,8 +208,8 @@
       }
       p.next=slot(p.cfg,n);
       if(active(p) && !p.hoist && !p.run) {
-        p.run={at:n,seconds:p.cfg.seconds,end:n+2+p.cfg.seconds+3};
-        log(s,p,'Khởi động đĩa rải · Cấp '+p.cfg.seconds+' s');
+        p.run={at:n,seconds:p.cfg.seconds,feed:p.cfg.feed,scatter:p.cfg.scatter,end:n+p.cfg.seconds};
+        log(s,p,'Rải '+p.cfg.seconds+' s');
       }else if(p.hoist||p.run)log(s,p,'Bỏ lượt · Cơ cấu chưa sẵn sàng');
     }
     while(p.jobs.length && p.jobs[0].due<=n)result(s,p,p.jobs.shift());
@@ -236,16 +234,14 @@
     if(p.hoist)return s.now-p.hoist<8?'Kéo nhá':s.now-p.hoist<30?'Giữ nhá':'Hạ nhá';
     if(p.stopped)return 'Tạm dừng';
     if(!p.cfg.seconds)return 'Chờ đặt lại';
-    if(!p.run)return 'Theo lịch';
-    return s.now<p.run.at+2?'Lấy đà':s.now<p.run.end-3?'Cấp cám':'Rải vét';
+    return p.run?'Đang rải':'Theo lịch';
   }
   function telemetry(s,io) {
     const payload={Link:s.links[io]?'ON':'OFF'};
     for(const p of s.ponds.filter(p=>p.io===io)){
       payload['O'+(130+p.id)]=p.hoist?(s.now-p.hoist<30?'GOHOME':p.hoistTarget):p.cfg.down;
       const addr='O'+(120+p.id);
-      payload[addr+'.1']=p.run&&phase(s,p)==='Cấp cám'?'ON':'OFF';
-      payload[addr+'.2']=p.run?'ON':'OFF';
+      payload[addr+'.1']=payload[addr+'.2']=p.run?'ON':'OFF';
       payload['P'+p.id+'_T']=p.cfg.seconds;
       payload['P'+p.id+'_count']=p.count;
       payload['P'+p.id+'_state']=phase(s,p);
