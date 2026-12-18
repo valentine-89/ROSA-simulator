@@ -189,13 +189,7 @@ function report(p,text){
 async function sendCommand(target,cmd){
   const r=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({cmd}),signal:AbortSignal.timeout(7000)});
-  const text=await r.text();
-  let ack;try{ack=JSON.parse(text);}catch{}
-  if(!r.ok||ack?.error||/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(text)){
-    const error=Error(/\bLOCK\b/i.test(text)?'Kiểm tra động cơ và vị trí nhá.':'IO từ chối lệnh.');
-    error.rejected=true;
-    throw error;
-  }
+  L.checkCommandReply(r.ok,await r.text());
 }
 async function dispatch(p,pending,target,resolved){
   const {action}=pending;

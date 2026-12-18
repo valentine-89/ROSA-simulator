@@ -83,6 +83,19 @@
     },12000);
     return pending;
   }
+  function checkCommandReply(httpOK,text){
+    // The gateway includes an "error" key even on success. Check values only.
+    let ack=text;
+    try{ack=JSON.parse(text);}catch{ /* Plain IO reply. */ }
+    const reply=ack&&typeof ack==='object'?ack.error||ack.result:ack;
+    if(reply==='ERR_COMMAND_TIMEOUT'||(httpOK&&!String(reply??'').trim()))
+      throw Error('Chưa nhận được phản hồi IO.');
+    if(httpOK&&!ack?.error&&!/\b(ERROR|FAIL|REJECT|DENIED|LOCK|IGNORE|BUSY|INVALID|STALE|ERR_\w+)\b/i.test(reply))return;
+    const error=Error(/\b(BUSY|ERR_IO_BUSY)\b/i.test(reply)?'IO đang bận.':
+      /\bLOCK\b/i.test(reply)?'Kiểm tra động cơ và vị trí nhá.':'IO từ chối lệnh.');
+    error.rejected=true;
+    throw error;
+  }
   function command(p,action,base,c){
     if(!canIssue(p,action)||p.stopped!==base.stopped||(action!=='STOP'&&!matches(base.cfg,p.cfg)))
       throw Error('Trạng thái IO đã đổi. Mở lại ao để kiểm tra.');
@@ -217,7 +230,7 @@
       ids.add(io);names.add(title);
     }
   }
-  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
+  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,effective,readings,feedAt,observe,canIssue,waitForIO,command,checkCommandReply,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);

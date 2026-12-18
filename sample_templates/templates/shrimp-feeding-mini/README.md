@@ -18,6 +18,8 @@
 
 ## V-Logic
 
+Bật **Trả kết quả khi gọi** cho N3 (lệnh dashboard) và N6 (nhận số đo từ ROSA). Khi đọc chương trình bằng `N3?` và `N6?`, kiểm tra có `N3^=` và `N6^=`. N1 chạy nền liên tục, giữ chế độ này tắt. Công cụ tạo mẫu tự bật cho chương trình có lệnh `D9`.
+
 Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI2`.
 
 `N3,"SET",17,60,70,300,4,21600,64800,2000` đặt thông số trực tiếp. Công tắc ON/OFF gửi `N3,"RESUME"` sau xác nhận bật hoặc `N3,"STOP"` để tắt ngay. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.

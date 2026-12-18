@@ -4,6 +4,35 @@ const assert=require('node:assert/strict');
 const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs'),path=require('node:path');
 const f=require('./feeding.js'),lab=require('./simulation.js'),sim=require('./simulator.cjs');
+test('IO262 returns D9 results for the dashboard and ROSA callback only',()=>{
+  const template=JSON.parse(fs.readFileSync(path.join(__dirname,'shrimp-feeding-mini.iodata'),'utf8'));
+  const programs=template.io_programs.flatMap(group=>group.io_n_list);
+  assert.deepEqual(programs.filter(p=>p.n_returncm).map(p=>Number(p.n_id)),[3,6]);
+  for(const p of programs)assert.equal(p.n_returncm,/\bD9\b/.test(p.n_content),'N'+p.n_id);
+});
+test('a null gateway error never cancels the pending READ before IO telemetry arrives',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {p,data}=sample();
+  f.observe(p,{...data,state:'TAM DUNG',stop:'ON',run:'POLLING'},true);
+  const request=f.waitForIO(p,'READ',null,assert.fail);
+  f.checkCommandReply(true,'{"result":"OK","error":null}');
+  assert.equal(p.request,request);
+  f.observe(p,{...data,state:'GOHOME',stop:'ON',run:'POLLING'},true);
+  assert.equal(p.request,null);assert.equal(p.result,'Đang đọc nhá');
+  assert.equal(p.stopped,true);
+  t.mock.timers.tick(12000);
+});
+test('command replies distinguish IO refusal from an unconfirmed command',()=>{
+  for(const text of ['OK','{"result":"OK"}','{"result":"AM OK: N1 started","error":null}'])
+    assert.doesNotThrow(()=>f.checkCommandReply(true,text));
+  for(const text of ['{"result":"BUSY","error":null}','{"error":"ERR_IO_BUSY"}'])
+    assert.throws(()=>f.checkCommandReply(true,text),{rejected:true,message:'IO đang bận.'});
+  for(const text of ['{"result":"INVALID","error":null}','{"result":"OK","error":"ERR_AUTHENTICATION_FAILED"}','AM FAIL: #21','LOCK'])
+    assert.throws(()=>f.checkCommandReply(true,text),{rejected:true});
+  assert.throws(()=>f.checkCommandReply(false,'{"result":"OK","error":null}'),{rejected:true});
+  for(const text of ['{"error":"ERR_COMMAND_TIMEOUT"}','{"result":null,"error":null}',''])
+    assert.throws(()=>f.checkCommandReply(true,text),error=>!error.rejected);
+});
 function sample(id=1){
   const s=lab.seed(),p={id},data=sim.payload(s,s.ponds[id-1].io);
   f.observe(p,data,true);
