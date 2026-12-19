@@ -185,7 +185,7 @@ test('camera observations, correction, late AI, scoped history and non-destructi
   assert.equal(run('shrimp-correct',{...edit,patch:'{"disease_level":5}'})[0].saved,0);
   assert.equal(run('shrimp-correct',edit)[0].saved,1);
   assert.equal(run('shrimp-correct',{...edit,patch:'{}'})[0].saved,0);
-  const late={...first,status:'ok',observation:'{"seconds":15,"raw":{"leftover_level":3,"shrimp_length_mm":85,"disease_level":0}}'};
+  const late={...first,status:'ok',observation:'{"seconds":15,"raw":{"leftover_level":3,"shrimp_length_mm":85,"disease_level":"Nghi ngờ đốm trắng"}}'};
   assert.equal(run('shrimp-observe',late)[0].saved,1);
   db.exec(sql);
   const [r]=run('shrimp-history');
@@ -289,7 +289,7 @@ test('manual tray read while OFF waits for real IO activity, saves an observatio
   lab.advance(s,31);sync();
   assert(pond.last.photo.flash);assert.equal(pond.count,count);
   assert.equal(p.stopped,true);assert(!p.trayBusy);assert(!pond.run);
-  assert(send('N6,2,85,0'));assert.deepEqual(pond.cfg,initial);sync();assert.deepEqual(p.cfg,cfg);
+  assert(send('N6,2,85,"Nghi ngờ đốm trắng"'));assert.deepEqual(pond.cfg,initial);sync();assert.deepEqual(p.cfg,cfg);
   assert(f.canIssue(p,'RESUME'));assert(f.canIssue(p,'READ'));
   assert.equal(lab.telemetry(s,'A').O102,cfg.down);
 });

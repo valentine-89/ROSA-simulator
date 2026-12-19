@@ -25,7 +25,8 @@ const macro=(name,source)=>db.prepare('INSERT INTO system_macros(name,source) VA
 const scope='sync_id=:sync_id AND device=:device AND pond=CAST(:pond AS INTEGER) AND camera=:camera';
 const metrics=value=>`json_type(${value})='object' AND NOT EXISTS (
   SELECT 1 FROM json_each(${value}) WHERE
-    CASE WHEN key IN ('leftover_level','disease_level') THEN NOT (type='integer' AND value BETWEEN 0 AND 3 OR type='null')
+    CASE WHEN key='disease_level' THEN NOT (type='text' AND length(trim(value)) BETWEEN 1 AND 240 AND instr(value,char(0))=0 OR type='null')
+         WHEN key='leftover_level' THEN NOT (type='integer' AND value BETWEEN 0 AND 3 OR type='null')
          WHEN key='shrimp_length_mm' THEN NOT (type IN ('integer','real') AND value>0 AND value<=999 OR type='null')
          ELSE 1 END
 )`;

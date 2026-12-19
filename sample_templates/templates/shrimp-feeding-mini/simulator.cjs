@@ -42,10 +42,10 @@ function payload(state,io){
 function accept(state,entry){
   const p=state.ponds.find(x=>x.ioid===entry.ioid);
   if(!p)return false;
-  const survey=/^N6,([0-3]),(\d+),(-1|[0-3])$/.exec(entry.command);
+  const survey=/^N6,([0-3]),(\d+),"([A-Za-z0-9À-ÖØ-öø-ÿĂăĐđĨĩŨũƠơƯưẠ-ỹ .!?·-]{0,76})"$/.exec(entry.command);
   if(survey){
     if(p.stopped||p.manual)return true;
-    const next=lab.dose(p,lab.metrics(...survey.slice(1).map(Number)));
+    const next=lab.dose(p,lab.metrics(+survey[1],+survey[2],survey[3]||null));
     if(!next)return true;
     const {seconds,streak}=next;
     p.streak=streak;
@@ -107,14 +107,14 @@ async function fixture(port=4177,live=false){
     // Fixed examples for each channel. Start all four so slow/missing/unclear outcomes recur.
     const fourth=state.ponds[3];
     fourth.cfg.seconds=17; fourth.count=1; fourth.completed=1; fourth.lastEnd=22817;
-    fourth.example=lab.metrics(0,88,0);
+    fourth.example=lab.metrics(0,88,null);
     state.ponds[0].last.patch={};state.ponds[0].last.edited=false;
     state.onResult=(p,r)=>received.push({p,r});
     for(const p of state.ponds){
       // A complete morning with distinct histories on the four independent controllers.
       const at=Math.floor(Date.now()/1000)-300;
       for(let k=12;k>0;k--){
-        const record={id:1000+k,at:at-1200*k,raw:lab.metrics((p.id+k)%4,85-k*2,k===3?1:0),status:'ok',feedSeconds:17};
+        const record={id:1000+k,at:at-1200*k,raw:lab.metrics((p.id+k)%4,85-k*2,k===3?"Nghi ngờ đốm trắng":null),status:'ok',feedSeconds:17};
         await db(p,{macro:'shrimp-observe',device:p.ioid,camera:'CAM01',pond:1,capture:'history-'+p.id+'-'+k,
           taken:record.at,status:'ok',observation:JSON.stringify({seconds:record.feedSeconds,image:samplePicture(p,record),raw:record.raw})});
       }

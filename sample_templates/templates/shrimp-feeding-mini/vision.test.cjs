@@ -93,11 +93,10 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     const ready=Math.floor(Date.now()/1000)-age;
     const input={request_id:randomUUID(),camera_id:'CAM01',camera_revision:rev,status:state,params:{c5:seconds,c6:ready},
       captured_at:new Date((ready+delay)*1000).toISOString(),flash_requested:flash,image_saved:true,
-      image_url:'https://example.test/photo.jpg',items:Object.entries({leftover_level:2,shrimp_length_mm:85,disease_level:0})
-        .filter(([code])=>!missingDisease||code!=='disease_level').map(([code,quantity])=>({code,quantity}))};
-    const note=seconds===19?'Không phát hiện dấu hiệu bất thường':undefined;
-    if(note)input.items.find(item=>item.code==='disease_level').text=note;
-    input.items[0].text='Not a disease observation';
+      image_url:'https://example.test/photo.jpg',leftover_level:2,shrimp_length_mm:85,
+      disease_level:missingDisease?null:seconds===19?'Nghi ngờ đốm trắng':seconds===0?'Vỏ, "nhợt"\n#4'+ 'ố'.repeat(100):'Không thấy bất thường'};
+    const note=state==='succeeded'?input.disease_level:null;
+    const wire=seconds===0?'Vỏ nhợt 4'+'ố'.repeat(67):note||'';
     // ROSA's database worker stringifies scalar bindings and acknowledges an empty result.
     const worker=(name,args)=>{
       const rows=macro(name,Object.fromEntries(Object.entries(args).map(([k,v])=>[k,String(v)])));
@@ -120,15 +119,16 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     assert.equal(macro('shrimp-correct',{pond:1,tray:rows[0].id,camera:'CAM01',device:'IO2620001',
       patch:'{"leftover_level":1}',expected:0,operator:'test',reason:'test'})[0].saved,1);
     assert.equal((await deliver(input,rosa)).sent,false);
-    assert.equal(JSON.parse(rows[0].raw).disease_level,missingDisease?null:0);
+    assert.equal(JSON.parse(rows[0].raw).disease_level,note);
     const binding={device:'IO2620001',pond:1,camera:'CAM01'};
     const latest=macro('shrimp-latest',{bindings:JSON.stringify([binding])})[0];
     const page=macro('shrimp-history-page',{...binding,anchor:0,skip:0})[0];
     for(const row of [rows[0],latest,page]){
       const raw=JSON.parse(row.raw);
-      assert.equal(raw.disease_text,note);
-      assert.equal(Object.hasOwn(raw,'disease_text'),!!note);
+      assert.equal(raw.disease_level,note);
+      assert.equal(Object.hasOwn(raw,'disease_text'),false);
     }
-    assert.deepEqual(calls,allowed?[missingDisease?'N6,2,85,-1':'N6,2,85,0']:[]);
+    assert.deepEqual(calls,allowed?['N6,2,85,"'+wire+'"']:[]);
+    if(allowed)assert(Buffer.byteLength(calls[0])<255);
   }
 });

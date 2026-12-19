@@ -127,7 +127,7 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 .tray-reading .noimage{background:none}
 .tray-reading .noimage .ic{width:38px;height:38px}
 .measurements{
-  display:grid;grid-template-columns:1.16fr 1fr .91fr auto;align-items:center;
+  display:grid;grid-template-columns:1.16fr 1fr auto;align-items:center;
   gap:6px;padding:13px var(--pad) 0
 }
 .measurements>span{display:grid;gap:2px;min-width:0}
@@ -146,7 +146,7 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
   .measurements .residue b{font-size:17px}
 }
 @container (max-width:268px){
-  .measurements{grid-template-columns:1.1fr 1fr .86fr}
+  .measurements{grid-template-columns:1.1fr 1fr}
   .measurements>.ic{display:none}
   .measurements b{font-size:13px}.measurements .residue b{font-size:16px}
   .measurements small{font-size:11.5px}.measurements b small{font-size:11px}
@@ -238,6 +238,8 @@ dialog.reading-history{width:min(800px,calc(100% - 26px))}
 .record-time .origin{color:var(--warn);font-weight:600}
 .matrix{display:grid;grid-template-columns:1fr .85fr 1fr;align-items:center;font-size:13px;gap:9px 5px;margin-bottom:15px}
 .matrix>*:nth-child(-n+3){border-bottom:1px solid var(--line);padding:6px 0;color:var(--muted);font-weight:550}
+.matrix>span{min-width:0;overflow-wrap:anywhere}
+.matrix input[name="disease_level"]{min-width:0;width:100%}
 .matrix small{display:inline}.matrix input,.matrix select{padding-inline:8px;font-weight:500}
 .audit,.diff{font-size:13px;color:var(--muted);padding:8px 0;overflow-wrap:anywhere}.audit b,.diff b{color:var(--ink)}
 .event{display:grid;grid-template-columns:74px 1fr auto;gap:4px 9px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:13px}

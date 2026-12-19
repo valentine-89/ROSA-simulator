@@ -20,8 +20,9 @@ const icon=k=>'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="'
 const btn=(a,label,cls='',more='')=>'<button type="button" class="'+cls+'" data-do="'+a+'" '+more+'>'+label+'</button>';
 const option=(k,v,current)=>'<option value="'+esc(k)+'"'+(String(current)===String(k)?' selected':'')+'>'+esc(v)+'</option>';
 const pill=(v,tone='')=>'<span class="pill '+tone+'">'+v+'</span>';
-const value=(k,n)=>n==null?'—':k===L.keys[1]?'≈ '+n+' mm':n+'<small> / 3</small>';
-const names=['Cám dư','Cỡ tôm (mm)','Mức bệnh'];
+const diseaseText=n=>typeof n==='string'?n.trim():'';
+const value=(k,n)=>k==='disease_level'?esc(diseaseText(n)||'—'):n==null?'—':k===L.keys[1]?'≈ '+n+' mm':n+'<small> / 3</small>';
+const names=['Cám dư','Cỡ tôm (mm)','Nghi bệnh'];
 const dateAt=t=>new Date(t*1000);
 const dayLabel=r=>dateAt(r.at).toLocaleDateString('vi-VN');
 const hour=t=>dateAt(t).toLocaleTimeString('vi-VN',{hour12:false});
@@ -74,6 +75,8 @@ function imageUrl(value){
 function record(row){
   const parse=(v)=>typeof v==='string'?JSON.parse(v):v;
   const image=imageUrl(row.image),raw=parse(row.raw),patch=parse(row.patch);
+  if(raw)raw.disease_level=diseaseText(raw.disease_level)||null;
+  if(!diseaseText(patch.disease_level))delete patch.disease_level;
   return {id:Number(row.id),revision:Number(row.revision),at:Number(row.at),status:row.status,
     feedSeconds:row.feedSeconds==null||row.feedSeconds===''?null:Number(row.feedSeconds),
     image,offline:row.status==='offline',raw,patch,edits:parse(row.edits),edited:!!Object.keys(patch).length};
@@ -209,17 +212,14 @@ function tray(p,r=p.last){
   if(!r?.image)return '<span class="noimage">'+icon('camera')+'</span>';
   return '<img class="tray" referrerpolicy="no-referrer" loading="lazy" src="'+esc(r.image)+'" alt="Nhá '+pondName(p.id)+'">';
 }
-function measurements({leftover_level:food,shrimp_length_mm:size,disease_level:disease}) {
+function measurements({leftover_level:food,shrimp_length_mm:size}) {
   const amount=['Hết','Ít','Vừa','Nhiều'][food];
   const residue=amount?amount+' <small>'+food+'/3</small>':'—';
   return '<span class="residue"><small>Cám dư</small><b class="'+(food>=2?'hot':'')+'">'+residue+'</b></span>'+
-    '<span><small>Cỡ tôm</small><b>'+value('shrimp_length_mm',size)+'</b></span>'+
-    '<span><small>Nghi bệnh</small><b class="'+(disease>0?'hot':'')+'">'+value('disease_level',disease)+'</b></span>';
+    '<span><small>Cỡ tôm</small><b>'+value('shrimp_length_mm',size)+'</b></span>';
 }
-function aiNote(r) {
-  const note=r?.raw?.disease_text;
-  return typeof note==='string'&&note.trim()
-    ?'<span class="ai-note"><b>Nhận xét AI</b> '+esc(note.trim())+'</span>':'';
+function diseaseNote(v) {
+  return '<span class="ai-note"><b>Nghi bệnh</b> '+value('disease_level',v.disease_level)+'</span>';
 }
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
@@ -244,7 +244,7 @@ function card(p) {
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div>':'')+'</div>'+
     '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+'</span>'+
-      '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+aiNote(r)+
+      '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+diseaseNote(v)+
       (result?'<span class="reading-state">'+result+'</span>':'')+'</button>'+
     '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'" '+(L.canIssue(p,'READ')?'':'disabled'))+
     btn('readings',icon('clock')+'Lịch sử<span class="tray-suffix">đọc nhá</span>','open-readings','title="Lịch sử đọc nhá" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
@@ -258,7 +258,7 @@ function events(rows,details=false) {
 function diff(a,b) {
   const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá'};
   const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
-  return Object.keys(b).filter(k=>k!=='mode' && k!=='disease_text' && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
+  return Object.keys(b).filter(k=>k!=='mode' && (labels[k]||L.keys.includes(k)) && (k!=='disease_level'||diseaseText(b[k])) && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
 function showHistory(){
   const id=Number($('logpond').value);
@@ -408,15 +408,14 @@ function trayLog(p){
     const timeCell=btn('reading-detail','<small>'+dayLabel(r)+'</small><time>'+hour(r.at)+'</time>'+
       (source?'<small class="origin">'+source+'</small>':''),'record-time',
       'data-value="'+r.id+'" aria-label="Chi tiết '+t+'"');
-    const size=v.shrimp_length_mm==null?'—':'≈'+v.shrimp_length_mm, note=aiNote(r);
+    const size=v.shrimp_length_mm==null?'—':'≈'+v.shrimp_length_mm, note=diseaseNote(v);
     return '<tr data-survey="'+r.id+'"><td>'+timeCell+'</td><td>'+photoButton(p,r)+'</td>'+
       '<td class="'+(v.leftover_level>=2?'hot':'')+'">'+(v.leftover_level??'—')+'</td>'+
-      '<td>'+size+'</td><td class="'+(v.disease_level>0?'hot':'')+'">'+(v.disease_level??'—')+'</td>'+
-      '<td><b>'+feedText(p,r)+'</b></td></tr>'+
-      (note?'<tr class="reading-note"><td colspan="6">'+note+'</td></tr>':'');
+      '<td>'+size+'</td><td><b>'+feedText(p,r)+'</b></td></tr>'+
+      '<tr class="reading-note"><td colspan="5">'+note+'</td></tr>';
   });
   return '<table class="readings" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"><thead><tr>'+
-    ['Thời gian','Ảnh','Cám dư','Cỡ tôm <span>(mm)</span>','Mức bệnh','Mức rải'].map(s=>'<th scope="col">'+s+'</th>').join('')+
+    ['Thời gian','Ảnh','Cám dư','Cỡ tôm <span>(mm)</span>','Mức rải'].map(s=>'<th scope="col">'+s+'</th>').join('')+
     '</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
 function vision(recordId){
@@ -428,7 +427,8 @@ function vision(recordId){
   const revised=Object.keys(r.patch).length>0;
   const controls=L.keys.map((k,i)=>{
     const val=r.patch[k]??'';
-    const editor=i===1?'<input aria-label="'+names[i]+'" type="number" step="0.1" min="0.1" max="999" name="'+k+'" value="'+esc(val)+'" placeholder="Theo AI">':
+    const editor=i===2?'<input type="text" aria-label="'+names[i]+'" maxlength="240" name="'+k+'" value="'+esc(val)+'" placeholder="Theo AI">':
+      i===1?'<input aria-label="'+names[i]+'" type="number" step="0.1" min="0.1" max="999" name="'+k+'" value="'+esc(val)+'" placeholder="Theo AI">':
       '<select name="'+k+'" aria-label="'+names[i]+'">'+option('','Theo AI',val)+
         [0,1,2,3].map(n=>option(n,n,val)).join('')+'</select>';
     return '<span>'+names[i]+'</span><span>'+value(k,r.raw?.[k])+'</span>'+
@@ -437,7 +437,7 @@ function vision(recordId){
   panel.innerHTML='<div class="line"><b>'+dayLabel(r)+' · '+hour(r.at)+'</b>'+status(p,r)+'</div>'+
     (!r.image?'':'<div class="detail-photo">'+photoButton(p,r,true)+'<span>Thước 10 cm</span></div>')+
     (recordId!==null?'<div class="line">Mức rải <b>'+feedText(p,r)+'/lượt</b></div>':'')+
-    aiNote(r)+'<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
+    '<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
     (editable?'<label>Ghi chú (tùy chọn)<input name="reason" maxlength="150"></label>':'')+'</form>'+
     (r.edits.length?'<details><summary>Lịch sử chỉnh sửa</summary>'+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+(e.reason?'<br>'+esc(e.reason):'')+'<div>'+diff(e.before,e.after)+'</div></div>').join('')+'</details>':'');
   const back=recordId!==null?btn('history-back',icon('back')+'Lịch sử'):btn('close','Hủy');
@@ -448,7 +448,7 @@ async function setOverride(undo){
   if(undo)for(const k of L.keys)$('edit').elements[k].value='';
   const d=formData();if(!d)return;
   const patch={};
-  for(const k of L.keys)if(d[k]!=='')patch[k]=Number(d[k]);
+  for(const k of L.keys)if(d[k].trim()!=='')patch[k]=k==='disease_level'?d[k].trim():Number(d[k]);
   if(JSON.stringify(patch)===JSON.stringify(r.patch))throw Error('Chưa thay đổi chỉ số nào.');
   const [saved]=await macro(p,{macro:'shrimp-correct',...scope(p),tray:r.id,expected:r.revision,
     patch:JSON.stringify(patch),operator:cfg.operator,reason:d.reason.trim()});

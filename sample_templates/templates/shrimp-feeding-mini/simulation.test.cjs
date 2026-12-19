@@ -93,7 +93,7 @@ test('new configuration waits until next slot and preserves original duration',(
   L.advance(s,245);assert.equal(p.cfg.seconds,21);assert.equal(p.cfg.scatter,63);
 });
 test('disease is display-only and a missing size reference still prevents a decision',()=>{
-  for(const v of [L.metrics(2,75,2),L.metrics(2,75,null),L.metrics(2,null,0)]){
+  for(const v of [L.metrics(2,75,'Nghi ngờ đốm trắng'),L.metrics(2,75,null),L.metrics(2,null,null)]){
     const [s,p]=setup();p.example=v;L.advance(s,245);
     assert.equal(p.cfg.seconds,v.shrimp_length_mm==null?17:16);assert.deepEqual(L.effective(p.last),v);
   }
@@ -257,18 +257,18 @@ test('N6 routes a sequential stream to four ponds without replay checks in IO',(
   const send=(id,command)=>accept(state,{ioid:'IO262000'+id,command});
   for(const p of state.ponds)p.cfg.seconds=17;
   state.ponds[0].run={seconds:17};
-  for(const [i,cmd] of ['N6,2,85,0','N6,0,87,0','N6,0,84,2','N6,1,86,0'].entries())assert(send(i+1,cmd));
+  for(const [i,cmd] of ['N6,2,85,""','N6,0,87,""','N6,0,84,"Nghi ngờ đốm trắng"','N6,1,86,""'].entries())assert(send(i+1,cmd));
   assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,17,17,17]);
-  assert(send(2,'N6,0,85,-1'));assert(send(3,'N6,0,85,3'));
+  assert(send(2,'N6,0,85,""'));assert(send(3,'N6,0,85,"Nghi ngờ đốm trắng"'));
   assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,18,18,17]);
   assert.equal(state.ponds[0].run.seconds,17);
   state.now+=110;
-  assert(send(1,'N6,2,85,0'));
+  assert(send(1,'N6,2,85,""'));
   assert.equal(state.ponds[0].cfg.seconds,15);
-  assert(!send(5,'N6,0,85,0'));
+  assert(!send(5,'N6,0,85,""'));
   assert(!send(2,'N6,2,85'));
   assert(send(2,'N3,"SET",20,60,70,300,4,"0600",1780311600,2100'));
-  assert(send(2,'N6,3,85,0'));
+  assert(send(2,'N6,3,85,""'));
   assert.equal(state.ponds[1].cfg.seconds,20);
 });
 
@@ -276,12 +276,12 @@ test('N6 counts equal levels per IO and resets after a change or manual SET',()=
   const {accept}=require('./simulator.cjs'),s=L.seed(),p=s.ponds[0];s.live=true;
   const send=command=>accept(s,{ioid:p.ioid,command});
   const levels=[0,0,0,1,1,1,1,0,1,2,3,0,0];
-  const seconds=levels.map((x,i)=>{assert(send('N6,'+x+',83,'+(i%2?3:-1)));return p.cfg.seconds;});
+  const seconds=levels.map((x,i)=>{assert(send('N6,'+x+',83,'+(i%2?'"Có đốm"':'""')));return p.cfg.seconds;});
   assert.deepEqual(seconds,[17,18,18,18,18,17,17,17,17,16,14,14,15]);
-  assert(send('N6,0,85,2'));assert.equal(p.streak,1);
+  assert(send('N6,0,85,"Nghi ngờ đốm trắng"'));assert.equal(p.streak,1);
   assert(send('N3,"SET",16,60,70,300,4,"0600",1780311600,2000'));
   assert.equal(p.streak,0);assert.equal(p.cfg.seconds,16);
-  assert(!send('N6,4,88,0'));assert(!send('N6,,88,0'));
+  assert(!send('N6,4,88,""'));assert(!send('N6,,88,""'));
 });
 test('both U267 outputs have the same on and off boundaries',()=>{
   for(const seconds of [1,17,22]){

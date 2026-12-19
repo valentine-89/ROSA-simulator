@@ -56,19 +56,16 @@ function install(db,macro){
   // One transaction saves history and claims only a new, usable, unedited result.
   macro('shrimp-record',`
     INSERT OR IGNORE INTO shrimp_trays(sync_id,device,pond,camera,capture,taken,seconds,image,status,raw)
-        WITH items AS (
-          SELECT json_extract(value,'$.code') code,json_extract(value,'$.quantity') qty,json_type(value,'$.quantity') kind,
-            CASE WHEN json_type(value,'$.text')='text' THEN nullif(substr(trim(json_extract(value,'$.text')),1,240),'') END note
-          FROM json_each(:reading,'$.items')
-        ), m AS (
-          SELECT count(*) n,
-            CASE WHEN count(*) FILTER(WHERE code='leftover_level')=1 THEN max(qty) FILTER(WHERE code='leftover_level' AND kind='integer' AND qty BETWEEN 0 AND 3) END du,
-            CASE WHEN count(*) FILTER(WHERE code='shrimp_length_mm')=1 THEN max(qty) FILTER(WHERE code='shrimp_length_mm' AND kind='integer' AND qty BETWEEN 1 AND 999) END mm,
-            CASE WHEN count(*) FILTER(WHERE code='disease_level')=1 THEN max(qty) FILTER(WHERE code='disease_level' AND kind='integer' AND qty BETWEEN 0 AND 3) END benh,
-            CASE WHEN count(*) FILTER(WHERE code='disease_level')=1 AND json_extract(:reading,'$.status')='succeeded'
-              THEN max(note) FILTER(WHERE code='disease_level' AND kind='integer' AND qty BETWEEN 0 AND 3) END disease_text,
+        WITH m AS (
+          SELECT CASE WHEN json_type(:reading,'$.leftover_level')='integer'
+              AND json_extract(:reading,'$.leftover_level') BETWEEN 0 AND 3
+              THEN json_extract(:reading,'$.leftover_level') END du,
+            CASE WHEN json_type(:reading,'$.shrimp_length_mm')='integer'
+              AND json_extract(:reading,'$.shrimp_length_mm') BETWEEN 1 AND 999
+              THEN json_extract(:reading,'$.shrimp_length_mm') END mm,
+            CASE WHEN json_type(:reading,'$.disease_level')='text' AND json_extract(:reading,'$.status')='succeeded'
+              THEN nullif(trim(substr(json_extract(:reading,'$.disease_level'),1,240)),'') END benh,
             unixepoch(json_extract(:reading,'$.captured_at')) shot
-          FROM items
         )
         SELECT :sync_id,:ioid,1,:camera,:capture,coalesce(shot,CAST(:ready AS INTEGER)),CAST(:seconds AS INTEGER),
           coalesce(json_extract(:reading,'$.image_url'),''),
@@ -76,10 +73,9 @@ function install(db,macro){
           WHEN json_extract(:reading,'$.status')='succeeded' AND json_extract(:reading,'$.image_saved')=1
             AND (length(json_extract(:reading,'$.image_url'))>0 OR :sync_id='SIM_SYNC')
             AND (:sync_id='SIM_SYNC' OR json_type(:reading,'$.flash_requested')='true')
-            AND n IN (2,3) AND du IS NOT NULL AND mm IS NOT NULL
+            AND du IS NOT NULL AND mm IS NOT NULL
             AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN 'ok' ELSE 'unclear' END,
-          json_patch(json_object('leftover_level',du,'shrimp_length_mm',mm,'disease_level',benh),
-                     json_object('disease_text',disease_text))
+          json_object('leftover_level',du,'shrimp_length_mm',mm,'disease_level',benh)
         FROM m WHERE :camera='CAM01' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 0 AND 600;
     INSERT OR IGNORE INTO shrimp_sessions(tray,ready,expires,request,revision,simulated)
       SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,:capture,CAST(:revision AS INTEGER),:sync_id='SIM_SYNC' WHERE changes()=1;
@@ -92,7 +88,7 @@ function install(db,macro){
             AND t.id=(SELECT id FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device
               AND pond=1 ORDER BY taken DESC,id DESC LIMIT 1));
     SELECT json_extract(raw,'$.leftover_level') du,json_extract(raw,'$.shrimp_length_mm') mm,
-           coalesce(json_extract(raw,'$.disease_level'),-1) benh
+           json_extract(raw,'$.disease_level') benh
       FROM shrimp_trays WHERE id=(SELECT tray FROM shrimp_sessions WHERE request=:capture) AND changes()=1
   `);
   const def=(name,source,properties,permissions)=>{
@@ -103,8 +99,10 @@ function install(db,macro){
   const integer=(min,max)=>({type:'integer',min,max,required:true});
   const devices={io:{ioid:'self',commands:['nhan-nha']}};
   db.prepare("INSERT INTO system_cmds VALUES('nhan-nha',?,0,0,?,?,1,0)").run(
-    'N6,<<du>>,<<mm>>,<<benh>>',binding,
-    JSON.stringify({du:integer(0,3),mm:integer(1,999),benh:integer(-1,3)}));
+    'N6,<<du>>,<<mm>>,"<<benh>>"',binding,
+    JSON.stringify({du:integer(0,3),mm:integer(1,999),benh:{
+      type:'string',required:true,maxLength:76,pattern:'^[A-Za-z0-9À-ÖØ-öø-ÿĂăĐđĨĩŨũƠơƯưẠ-ỹ .!?·-]*$'
+    }}));
   db.prepare(`INSERT INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,product_map,device_backend,capture_profile)
     VALUES('CAM01','Ao 01','',?,?,'ket-qua-nha','shrimp-tray')`).run(binding,JSON.stringify(metrics.map(code=>({code}))));
   const text={type:'string'};
@@ -113,13 +111,19 @@ function install(db,macro){
       capture:input.request_id,camera:input.camera_id,revision:input.camera_revision,
       seconds:Number(input.params.c5),ready:Number(input.params.c6),reading:JSON.stringify(input)
     });
-    if(row?.du==null || row.mm==null || row.benh==null)return {sent:false};
-    const {du,mm,benh}=row;
+    if(row?.du==null || row.mm==null)return {sent:false};
+    const {du,mm}=row;
+    // Keep the full observation in history. A quoted IO262 argument has a 255-byte buffer.
+    const benh=String(row.benh||"").replace(/[^A-Za-z0-9À-ÖØ-öø-ÿĂăĐđĨĩŨũƠơƯưẠ-ỹ .!?·-]+/g," ")
+      .replace(/ +/g," ").slice(0,76).trim();
     const delivery=await rosa.iot.command("io","nhan-nha",{du,mm,benh});
     return {sent:delivery.accepted===true};
   }`,{
     request_id:{type:'string',minLength:36,maxLength:36},camera_id:{const:'CAM01'},camera_revision:{type:'integer'},
-    requested_at:{type:'integer'},status:text,items:{type:'array'},captured_at:text,image_url:text,
+    requested_at:{type:'integer'},status:text,
+    leftover_level:{type:'integer',nullable:true,minimum:0,maximum:3},
+    shrimp_length_mm:{type:'integer',nullable:true,minimum:1,maximum:999},
+    disease_level:{type:'string',nullable:true,maxLength:240},captured_at:text,image_url:text,
     image_saved:{type:'boolean'},flash_requested:{type:'boolean'},error:text,
     params:{type:'object',required:['c5','c6'],properties:{c5:{},c6:{}},additionalProperties:false}
   },{services:{'ai-count':['device-result']},macros:['shrimp-record'],devices});

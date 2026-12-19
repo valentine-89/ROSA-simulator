@@ -61,7 +61,8 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
       AND length(trim(:reason)) <= 150 AND length(trim(:operator)) BETWEEN 1 AND 64
       AND json_type(:patch)=''object'' AND NOT EXISTS (
   SELECT 1 FROM json_each(:patch) WHERE
-    CASE WHEN key IN (''leftover_level'',''disease_level'') THEN NOT (type=''integer'' AND value BETWEEN 0 AND 3 OR type=''null'')
+    CASE WHEN key=''disease_level'' THEN NOT (type=''text'' AND length(trim(value)) BETWEEN 1 AND 240 AND instr(value,char(0))=0 OR type=''null'')
+         WHEN key=''leftover_level'' THEN NOT (type=''integer'' AND value BETWEEN 0 AND 3 OR type=''null'')
          WHEN key=''shrimp_length_mm'' THEN NOT (type IN (''integer'',''real'') AND value>0 AND value<=999 OR type=''null'')
          ELSE 1 END
 ) AND NOT EXISTS(SELECT 1 FROM json_each(:patch) WHERE type=''null'')
@@ -111,7 +112,8 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
     AND CAST(:taken AS INTEGER)>0 AND json_type(:observation,''$.seconds'') IN (''integer'',''null'')
     AND json_type(json_extract(:observation,''$.raw''))=''object'' AND NOT EXISTS (
   SELECT 1 FROM json_each(json_extract(:observation,''$.raw'')) WHERE
-    CASE WHEN key IN (''leftover_level'',''disease_level'') THEN NOT (type=''integer'' AND value BETWEEN 0 AND 3 OR type=''null'')
+    CASE WHEN key=''disease_level'' THEN NOT (type=''text'' AND length(trim(value)) BETWEEN 1 AND 240 AND instr(value,char(0))=0 OR type=''null'')
+         WHEN key=''leftover_level'' THEN NOT (type=''integer'' AND value BETWEEN 0 AND 3 OR type=''null'')
          WHEN key=''shrimp_length_mm'' THEN NOT (type IN (''integer'',''real'') AND value>0 AND value<=999 OR type=''null'')
          ELSE 1 END
 )
@@ -124,19 +126,16 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
 ',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-record','','
     INSERT OR IGNORE INTO shrimp_trays(sync_id,device,pond,camera,capture,taken,seconds,image,status,raw)
-        WITH items AS (
-          SELECT json_extract(value,''$.code'') code,json_extract(value,''$.quantity'') qty,json_type(value,''$.quantity'') kind,
-            CASE WHEN json_type(value,''$.text'')=''text'' THEN nullif(substr(trim(json_extract(value,''$.text'')),1,240),'''') END note
-          FROM json_each(:reading,''$.items'')
-        ), m AS (
-          SELECT count(*) n,
-            CASE WHEN count(*) FILTER(WHERE code=''leftover_level'')=1 THEN max(qty) FILTER(WHERE code=''leftover_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END du,
-            CASE WHEN count(*) FILTER(WHERE code=''shrimp_length_mm'')=1 THEN max(qty) FILTER(WHERE code=''shrimp_length_mm'' AND kind=''integer'' AND qty BETWEEN 1 AND 999) END mm,
-            CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 THEN max(qty) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END benh,
-            CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 AND json_extract(:reading,''$.status'')=''succeeded''
-              THEN max(note) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END disease_text,
+        WITH m AS (
+          SELECT CASE WHEN json_type(:reading,''$.leftover_level'')=''integer''
+              AND json_extract(:reading,''$.leftover_level'') BETWEEN 0 AND 3
+              THEN json_extract(:reading,''$.leftover_level'') END du,
+            CASE WHEN json_type(:reading,''$.shrimp_length_mm'')=''integer''
+              AND json_extract(:reading,''$.shrimp_length_mm'') BETWEEN 1 AND 999
+              THEN json_extract(:reading,''$.shrimp_length_mm'') END mm,
+            CASE WHEN json_type(:reading,''$.disease_level'')=''text'' AND json_extract(:reading,''$.status'')=''succeeded''
+              THEN nullif(trim(substr(json_extract(:reading,''$.disease_level''),1,240)),'''') END benh,
             unixepoch(json_extract(:reading,''$.captured_at'')) shot
-          FROM items
         )
         SELECT :sync_id,:ioid,1,:camera,:capture,coalesce(shot,CAST(:ready AS INTEGER)),CAST(:seconds AS INTEGER),
           coalesce(json_extract(:reading,''$.image_url''),''''),
@@ -144,10 +143,9 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
           WHEN json_extract(:reading,''$.status'')=''succeeded'' AND json_extract(:reading,''$.image_saved'')=1
             AND (length(json_extract(:reading,''$.image_url''))>0 OR :sync_id=''SIM_SYNC'')
             AND (:sync_id=''SIM_SYNC'' OR json_type(:reading,''$.flash_requested'')=''true'')
-            AND n IN (2,3) AND du IS NOT NULL AND mm IS NOT NULL
+            AND du IS NOT NULL AND mm IS NOT NULL
             AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN ''ok'' ELSE ''unclear'' END,
-          json_patch(json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh),
-                     json_object(''disease_text'',disease_text))
+          json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh)
         FROM m WHERE :camera=''CAM01'' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 0 AND 600;
     INSERT OR IGNORE INTO shrimp_sessions(tray,ready,expires,request,revision,simulated)
       SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,:capture,CAST(:revision AS INTEGER),:sync_id=''SIM_SYNC'' WHERE changes()=1;
@@ -160,7 +158,7 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
             AND t.id=(SELECT id FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device
               AND pond=1 ORDER BY taken DESC,id DESC LIMIT 1));
     SELECT json_extract(raw,''$.leftover_level'') du,json_extract(raw,''$.shrimp_length_mm'') mm,
-           coalesce(json_extract(raw,''$.disease_level''),-1) benh
+           json_extract(raw,''$.disease_level'') benh
       FROM shrimp_trays WHERE id=(SELECT tray FROM shrimp_sessions WHERE request=:capture) AND changes()=1
   ',1);
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-sim-photo','','
@@ -168,5 +166,5 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
       AND pond=CAST(:pond AS INTEGER) AND camera=:camera AND image='''' AND :image LIKE ''data''||char(58)||''image/svg+xml;base64,%''
       AND EXISTS(SELECT 1 FROM shrimp_sessions WHERE tray=shrimp_trays.id AND simulated=1)',1);
 INSERT OR IGNORE INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,enabled,revision,product_map,callback_macro,device_backend,capture_profile) VALUES('CAM01','Ao 01','','<<syncid>>',1,1,'[{"code":"leftover_level"},{"code":"shrimp_length_mm"},{"code":"disease_level"}]','','ket-qua-nha','shrimp-tray');
-INSERT OR IGNORE INTO system_cmds(cmd_id,command_template,require_email,require_phone,sync_id,params_schema,enabled,page_only) VALUES('nhan-nha','N6,<<du>>,<<mm>>,<<benh>>',0,0,'<<syncid>>','{"du":{"type":"integer","min":0,"max":3,"required":true},"mm":{"type":"integer","min":1,"max":999,"required":true},"benh":{"type":"integer","min":-1,"max":3,"required":true}}',1,0);
-INSERT OR IGNORE INTO system_backends(name,definition,updated_at) VALUES('ket-qua-nha','{"name":"ket-qua-nha","contractVersion":1,"source":"export default async function main(input,rosa){\n    const [row]=await rosa.db.macro(\"shrimp-record\",{\n      capture:input.request_id,camera:input.camera_id,revision:input.camera_revision,\n      seconds:Number(input.params.c5),ready:Number(input.params.c6),reading:JSON.stringify(input)\n    });\n    if(row?.du==null || row.mm==null || row.benh==null)return {sent:false};\n    const {du,mm,benh}=row;\n    const delivery=await rosa.iot.command(\"io\",\"nhan-nha\",{du,mm,benh});\n    return {sent:delivery.accepted===true};\n  }","inputSchema":{"type":"object","properties":{"request_id":{"type":"string","minLength":36,"maxLength":36},"camera_id":{"const":"CAM01"},"camera_revision":{"type":"integer"},"requested_at":{"type":"integer"},"status":{"type":"string"},"items":{"type":"array"},"captured_at":{"type":"string"},"image_url":{"type":"string"},"image_saved":{"type":"boolean"},"flash_requested":{"type":"boolean"},"error":{"type":"string"},"params":{"type":"object","required":["c5","c6"],"properties":{"c5":{},"c6":{}},"additionalProperties":false}},"required":["request_id","camera_id","camera_revision","requested_at","status","items","captured_at","image_url","image_saved","flash_requested","error","params"],"additionalProperties":false},"outputSchema":{"type":"object"},"permissions":{"macros":["shrimp-record"],"reports":[],"devices":{"io":{"ioid":"self","commands":["nhan-nha"]}},"services":{"ai-count":["device-result"]}}}',1);
+INSERT OR IGNORE INTO system_cmds(cmd_id,command_template,require_email,require_phone,sync_id,params_schema,enabled,page_only) VALUES('nhan-nha','N6,<<du>>,<<mm>>,"<<benh>>"',0,0,'<<syncid>>','{"du":{"type":"integer","min":0,"max":3,"required":true},"mm":{"type":"integer","min":1,"max":999,"required":true},"benh":{"type":"string","required":true,"maxLength":76,"pattern":"^[A-Za-z0-9À-ÖØ-öø-ÿĂăĐđĨĩŨũƠơƯưẠ-ỹ .!?·-]*$"}}',1,0);
+INSERT OR IGNORE INTO system_backends(name,definition,updated_at) VALUES('ket-qua-nha','{"name":"ket-qua-nha","contractVersion":1,"source":"export default async function main(input,rosa){\n    const [row]=await rosa.db.macro(\"shrimp-record\",{\n      capture:input.request_id,camera:input.camera_id,revision:input.camera_revision,\n      seconds:Number(input.params.c5),ready:Number(input.params.c6),reading:JSON.stringify(input)\n    });\n    if(row?.du==null || row.mm==null)return {sent:false};\n    const {du,mm}=row;\n    // Keep the full observation in history. A quoted IO262 argument has a 255-byte buffer.\n    const benh=String(row.benh||\"\").replace(/[^A-Za-z0-9À-ÖØ-öø-ÿĂăĐđĨĩŨũƠơƯưẠ-ỹ .!?·-]+/g,\" \")\n      .replace(/ +/g,\" \").slice(0,76).trim();\n    const delivery=await rosa.iot.command(\"io\",\"nhan-nha\",{du,mm,benh});\n    return {sent:delivery.accepted===true};\n  }","inputSchema":{"type":"object","properties":{"request_id":{"type":"string","minLength":36,"maxLength":36},"camera_id":{"const":"CAM01"},"camera_revision":{"type":"integer"},"requested_at":{"type":"integer"},"status":{"type":"string"},"leftover_level":{"type":"integer","nullable":true,"minimum":0,"maximum":3},"shrimp_length_mm":{"type":"integer","nullable":true,"minimum":1,"maximum":999},"disease_level":{"type":"string","nullable":true,"maxLength":240},"captured_at":{"type":"string"},"image_url":{"type":"string"},"image_saved":{"type":"boolean"},"flash_requested":{"type":"boolean"},"error":{"type":"string"},"params":{"type":"object","required":["c5","c6"],"properties":{"c5":{},"c6":{}},"additionalProperties":false}},"required":["request_id","camera_id","camera_revision","requested_at","status","leftover_level","shrimp_length_mm","disease_level","captured_at","image_url","image_saved","flash_requested","error","params"],"additionalProperties":false},"outputSchema":{"type":"object"},"permissions":{"macros":["shrimp-record"],"reports":[],"devices":{"io":{"ioid":"self","commands":["nhan-nha"]}},"services":{"ai-count":["device-result"]}}}',1);

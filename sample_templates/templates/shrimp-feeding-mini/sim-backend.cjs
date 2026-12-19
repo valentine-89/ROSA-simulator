@@ -33,7 +33,7 @@ async function connect(port,sessionId){
    const now=Date.now();
    const call=await http('/bw/'+io+'/ket-qua-nha',{
      request_id:crypto.randomUUID(),camera_id:'CAM01',camera_revision:1,requested_at:now,
-     status:'succeeded',items:Object.entries(raw).map(([code,quantity])=>({code,quantity})),
+     status:'succeeded',leftover_level:raw.leftover_level,shrimp_length_mm:raw.shrimp_length_mm,disease_level:raw.disease_level??null,
      image_saved:true,flash_requested:true,image_url:'',error:'',captured_at:new Date(now).toISOString(),
      params:{c5:seconds,c6:Math.floor(now/1000)}
    },auth);

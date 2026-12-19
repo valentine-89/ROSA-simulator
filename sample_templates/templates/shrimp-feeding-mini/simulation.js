@@ -44,18 +44,18 @@
   }
   function seed() {
     const s={now:22860,log:[],links:{A:true,B:true,C:true,D:true},ponds:[]};
-    const values=[metrics(2,84,0),null,metrics(2,null,0),null];
+    const values=[metrics(2,84,"Nghi ngờ đốm trắng"),null,metrics(2,null,null),null];
     for(let i=0;i<4;i++){
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
         every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
       const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         streak:0,count:i===3?0:1,feedSeconds:i===3?0:cfg.seconds,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
-        cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
+        cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,null),history:[]};
       if(i!==3){
         p.last=survey(p,firstSurveyAt,values[i],['ok','lost','unclear'][i]);
         if(i===0){p.last.patch={leftover_level:1};p.last.edited=true;
-          p.last.edits.push({at:22852,by:'Người nuôi',reason:'Kiểm tra nhá, cám còn ít',before:values[i],after:metrics(1,84,0)});}
+          p.last.edits.push({at:22852,by:'Người nuôi',reason:'Kiểm tra nhá, cám còn ít',before:values[i],after:metrics(1,84,"Nghi ngờ đốm trắng")});}
       }
       s.ponds.push(p);
     }
@@ -71,7 +71,7 @@
   }
   function effective(r) {return {...metrics(null,null,null),...r?.raw,...r?.patch};}
   function validMetric(k,v) {
-    return v===null || (k===keys[1] ? Number.isFinite(v)&&v>0 :
+    return v===null || (k===keys[2] ? typeof v==='string' && !!v.trim() && v.length<=240 : k===keys[1] ? Number.isFinite(v)&&v>0 :
       Number.isInteger(v)&&v>=0&&v<=3);
   }
   // Same signed count as IO #103. Compute without consuming a reading twice.

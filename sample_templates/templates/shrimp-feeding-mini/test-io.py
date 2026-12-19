@@ -156,14 +156,14 @@ def instructions(case):
     seq=[f'#801=http://127.0.0.1:{port}/api' if c.startswith('#801=') else c for c in installed]
     assert all('https:' not in cmd for cmd in seq)
     assert not any(c.startswith('#802=') for c in seq)
-    if case=='MANUAL_OFF':return seq+['@POWER','!10','N3,"READ"','!2','N3,"READ"','!30','N6,0,85,0','!65','#1001','#101']
+    if case=='MANUAL_OFF':return seq+['@POWER','!10','N3,"READ"','!2','N3,"READ"','!30','N6,0,85,""','!65','#1001','#101']
     if case=='MANUAL_SET':
         return seq+['@POWER','!10','N3,"SET",19,60,70,300,4,"0600",1780311600,2000','N3,"READ"','!24',
                     'N3,"SET",13,60,70,300,4,"0600",1780311600,2000','!40','#1001.1','#101.3']
     if case=='FRESH':
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
-        return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,1','N6,0,82,2','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
+        return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,"Nghi ngờ đốm trắng"','N6,0,82,"Nghi ngờ đốm trắng"','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
     seq+=['#1001=17,60,70,120,1,0901,1780282800,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
     if case=='NEXT_DAY':return seq+['N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!210','~86183','!210','#1001.7']
     if case=='MOVE_CLOSE':return seq+['!80','N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!145','#1001.7']
@@ -181,15 +181,15 @@ def instructions(case):
     if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
     if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
     if case=='STREAK':
-        return seq+['!145']+[s for x in [0,0,0,1,1,1,1,0,1,2,3,0,0] for s in [f'N6,{x},85,2','#1001.1']]
-    if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
+        return seq+['!145']+[s for x in [0,0,0,1,1,1,1,0,1,2,3,0,0] for s in [f'N6,{x},85,"Nghi ngờ đốm trắng"','#1001.1']]
+    if case=='LIMITS':return seq+['!145','N6,1,85,""','N6,2,85,"Nghi ngờ đốm trắng"','N6,2,85,""','N6,0,85,""','#1001']
     if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,"0901",1780282800,2755','!138','#1001','#1001.6']
-    if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,"0901",1780282800,2777','!20','N6,2,85,0','!135','#1001']
+    if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,"0901",1780282800,2777','!20','N6,2,85,""','!135','#1001']
     if case=='ONE':return seq+['N3,"SET",1,58,68,120,1,"0901",1780282800,2000','!58','#101.2']
     if case=='ZERO':return seq+['N3,"SET",0,60,70,120,1,"0901",1780282800,2000','!200','#101.2']
     if case=='REPEAT':return seq+['!320','#101','#1001']
-    if case=='LATE':return seq+['!181','N6,2,85,0','!130','#1001']
-    return seq+['!166','N6,2,85,0','!35','#101','#1001']
+    if case=='LATE':return seq+['!181','N6,2,85,""','!130','#1001']
+    return seq+['!166','N6,2,85,""','!35','#101','#1001']
 calls=[]
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass

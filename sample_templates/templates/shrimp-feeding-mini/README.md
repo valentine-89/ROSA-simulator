@@ -34,7 +34,7 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 3 | Nhận SET, STOP, RESUME và READ từ dashboard |
 | 4 | `T#1001.6` hẹn giờ bật mỗi ngày, `#904>=#1001.7` kết thúc lịch trong ngày |
 | 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
-| 6 | Nhận `N6,dư,mm,bệnh` từ ROSA và chỉnh thời gian theo bước |
+| 6 | Nhận `N6,dư,mm,"nhận xét"` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
 | 8 | Tự đọc `#1001.1`, `#904` và gọi `ai-count` qua #801 |
 | 9 | Gửi telemetry và trạng thái N4 qua #801 |
@@ -51,7 +51,7 @@ N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng 
 
 `#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
-ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,bệnh`. Khi thiếu mức bệnh, lịch sử để trống và IO nhận `-1`. Chỉ cám dư quyết định mức chỉnh. Vẫn kiểm tra ảnh, thước đo và thời gian chụp.
+ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,"nhận xét"`. Khi thiếu nhận xét, lịch sử hiện `—` và IO nhận chuỗi rỗng `""`. Chỉ cám dư quyết định mức chỉnh. Vẫn kiểm tra ảnh, thước đo và thời gian chụp.
 
 | Cám dư | Số kết quả hợp lệ liên tiếp cùng mức | Điều chỉnh |
 |---|---:|---|
@@ -62,13 +62,13 @@ ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,bệnh`. Khi thi�
 
 `#103` lưu chuỗi riêng của ao. Đếm lại sau khi đủ số lần, khi đổi mức, lưu cài đặt hoặc bật lại. Nếu thiếu cám dư hoặc kết quả không hợp lệ thì bỏ lượt đó. Mỗi bước là `#1002.3` giây, giới hạn bởi `#1002.1` và `#1002.2`. Khi liều bằng 0 cần chỉnh lên bằng tay.
 
-Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Nếu Vision trả `items[].text` ở chỉ số `disease_level`, ROSA lưu tối đa 240 ký tự trong `raw.disease_text`. Nhận xét AI đi cùng ảnh trên card và trong lịch sử, tách khỏi ghi chú của người sửa. IO chỉ nhận các số đo. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và nhận xét nghi bệnh. Ao dùng `disease_level` dạng chữ, tối đa 240 ký tự. Mức số cũ hiện `—`. Chỉ bản sao cho IO được lọc ký tự điều khiển, dấu phân cách và rút còn 76 ký tự. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 
 `D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#1001.1,#904`
 
-`c4=1` yêu cầu flash. `c5` lấy số giây rải đang lưu ở `#1001.1` khi N8 yêu cầu chụp, kể cả khi đọc tay trước lượt đầu hoặc khi OFF. Lịch sử giữ mức này dù đổi cài đặt trong lúc chờ AI. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,bệnh`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
+`c4=1` yêu cầu flash. `c5` lấy số giây rải đang lưu ở `#1001.1` khi N8 yêu cầu chụp, kể cả khi đọc tay trước lượt đầu hoặc khi OFF. Lịch sử giữ mức này dù đổi cài đặt trong lúc chờ AI. `c6` là thời điểm IO sẵn sàng chụp theo giây Unix. ROSA chỉ chuyển tới backend đã cấp quyền cho CAM01. Vision gửi kết quả về `/api/services/vision/callback`. Mỗi mã yêu cầu có một lượt backend, gọi `shrimp-record` để lưu lịch sử trước khi gửi `N6,dư,mm,"nhận xét"`. Ảnh chụp sau khi đã chờ 19 giây hoặc thiếu xác nhận lệnh flash sẽ được ghi là không rõ. Khi ROSA chưa nhận được kết quả cuối, chưa có dòng lịch sử.
 
 ## ROSA Simulator
 
