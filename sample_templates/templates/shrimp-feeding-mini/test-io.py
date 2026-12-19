@@ -216,6 +216,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
     assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:1,6:4,7:1}
+    n6=next(c for c in installed if c.startswith('N6='))
+    # AVR 4.5.1 compares an empty text register incorrectly with negative literals.
+    assert '#103+0=-1' in n6 and '#103+0<>-2' in n6
     n7=next(c for c in installed if c.startswith('N7='))
     assert n7.index('D4#1,#1001.1')<n7.index('D4#101.3,#1')<n7.index('D4O101.2')<n7.index('W#1')<n7.index('D1O101.1')
     assert not re.search(r'W#\d+\.', n7), 'AVR N7 wait needs a scalar'
