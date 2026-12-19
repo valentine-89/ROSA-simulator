@@ -27,8 +27,14 @@ function backendPageCommand(sim,run,args,operationId){
     const mocks=fs.existsSync(mockFile)?JSON.parse(fs.readFileSync(mockFile,'utf8')):{};
     const counts=mocks[run.ioid]?.[camera.camera_id]||{};
     const mapping=JSON.parse(camera.product_map);
+    // Current warehouse templates validate the reported SKU against the shared catalog.
+    // Older databases still map a fixed set of per-camera codes.
+    const usesCatalog=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='warehouse_products'").get();
+    const items=usesCatalog
+      ? Object.entries(counts).map(([code,quantity])=>({code,quantity}))
+      : mapping.map(item=>({code:item.code,quantity:Number.isSafeInteger(counts[item.code])&&counts[item.code]>=0?counts[item.code]:0}));
     const result={request_id:requestId,status:'succeeded',cost:0,captured_at:new Date().toISOString(),image_saved:1,image_url:null,
-      simulated:true,items:mapping.map(item=>({code:item.code,quantity:Number.isSafeInteger(counts[item.code])&&counts[item.code]>=0?counts[item.code]:0}))};
+      simulated:true,items};
     sim.executeMacro(run.ioid,run.sync_id,{macro,request_id:requestId,camera_id:camera.camera_id,camera_revision:camera.revision,area_name:camera.area_name,
       actor:'backend:'+run.name,requested_at:Date.now(),mapping,result});
     return {ok:true,status:'succeeded',request_id:requestId,simulated:true};

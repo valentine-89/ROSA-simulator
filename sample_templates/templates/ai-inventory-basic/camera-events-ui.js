@@ -13,7 +13,7 @@ export async function mount(form,camera,cfg,macro,onSettings) {
   const button=document.createElement('button');button.type='button';button.textContent='Đăng ký sự kiện';button.disabled=true;
   const remove=document.createElement('button');remove.type='button';remove.textContent='Hủy đăng ký';remove.hidden=true;
   const actions=document.createElement('div');actions.className='camera-event-actions';actions.append(button,remove);
-  box.append(status,actions);form.querySelector('#add-map').closest('.panel-heading').before(box);
+  box.append(status,actions);form.querySelector('.camera-footer').before(box);
   if(!camera){status.textContent='Lưu camera để đăng ký';return;}
   status.textContent='Đang đọc camera…';
   const ioid=cfg.databaseSessionId.split('@')[0];
@@ -38,7 +38,7 @@ export async function mount(form,camera,cfg,macro,onSettings) {
     function render(){
       const registered=settings.events.url===settings.expected_url;
       status.textContent=(registered?'Đã đăng ký':settings.events.url?'Đã đăng ký nơi khác':'Chưa đăng ký')+
-        (settings.motion?.enabled?(settings.motion.mode==='settled'?' · Sau ổn định':' · Khi thay đổi'):' · Phát hiện đang tắt');
+        (settings.motion?.enabled?(settings.motion.mode==='settled'?' · Phát hiện chuyển động: sau ổn định':' · Phát hiện chuyển động: khi thay đổi'):' · Phát hiện chuyển động đang tắt');
       button.textContent=registered?'Đã đăng ký':settings.events.url?'Đăng ký thay thế':'Đăng ký sự kiện';
       button.hidden=registered;
       button.disabled=busy||!camera.enabled||!!key.value.trim();

@@ -10,15 +10,6 @@
       "ob_state": 1
     },
     {
-      "ob_id": 1,
-      "ob_type": "variable",
-      "ob_content": "#1001",
-      "ob_name": "API key camera Vision",
-      "ob_value": "",
-      "ob_desc": "Nhập cùng camera key đã khai báo trong cài đặt kho; mẫu một camera dùng N20.",
-      "ob_state": 1
-    },
-    {
       "ob_id": 2,
       "ob_type": "variable",
       "ob_content": "#1002",
@@ -51,7 +42,7 @@
       "ob_content": "#102",
       "ob_name": "SĐT người yêu cầu",
       "ob_value": "",
-      "ob_desc": "Nhận từ N20; để trống khi cảm biến kích hoạt.",
+      "ob_desc": "Nhận từ tham số #2 của N20; rỗng khi cảm biến kích hoạt.",
       "ob_state": 1
     },
     {
@@ -71,6 +62,110 @@
       "ob_value": "idle",
       "ob_desc": "accepted/running/checking hoặc trạng thái cuối/lỗi giao tiếp.",
       "ob_state": 1
+    },
+    {
+      "ob_id": 9,
+      "ob_type": "variable",
+      "ob_content": "#105",
+      "ob_name": "Camera key của lần đếm đang chạy",
+      "ob_value": "",
+      "ob_desc": "Nhận từ N20, giữ tới khi báo kho xong rồi xóa; không cấu hình key cố định.",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 10,
+      "ob_name": "cảm biến khu 1",
+      "ob_type": "input",
+      "ob_mac": "IO28-I1",
+      "ob_content": "I1",
+      "ob_desc": "",
+      "ob_state": 1,
+      "ob_config": [
+        {
+          "ev_id": 1790009404187,
+          "ev_content": "I1",
+          "ev_key": "MODE",
+          "ev_value": "0",
+          "ev_state": 1
+        },
+        {
+          "ev_id": 1790009405277,
+          "ev_content": "I1",
+          "ev_key": "MODE",
+          "ev_value": "0",
+          "ev_state": 1
+        },
+        {
+          "ev_id": 1790009406190,
+          "ev_content": "I1",
+          "ev_key": "INIT_TIME",
+          "ev_value": 0.02,
+          "ev_state": 1
+        }
+      ]
+    },
+    {
+      "ob_id": 11,
+      "ob_name": "danh sách camera apikey",
+      "ob_type": "variable",
+      "ob_content": "#1001",
+      "ob_value": "",
+      "ob_desc": "",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 12,
+      "ob_name": "cảm biến khu 2",
+      "ob_type": "input",
+      "ob_mac": "IO28-I2",
+      "ob_content": "I2",
+      "ob_desc": "",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 13,
+      "ob_name": "cảm biến khu 3",
+      "ob_type": "input",
+      "ob_mac": "IO28-I3",
+      "ob_content": "I3",
+      "ob_desc": "",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 14,
+      "ob_name": "cảm biến khu 4",
+      "ob_type": "input",
+      "ob_mac": "IO28-I4",
+      "ob_content": "I4",
+      "ob_desc": "",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 106,
+      "ob_type": "variable",
+      "ob_content": "#106",
+      "ob_name": "Liên kết Retail #106",
+      "ob_value": "",
+      "ob_desc": "Giữ session/ACK trong lần đếm; không lưu stock baseline.",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 107,
+      "ob_type": "variable",
+      "ob_content": "#107",
+      "ob_name": "Liên kết Retail #107",
+      "ob_value": "",
+      "ob_desc": "Giữ session/ACK trong lần đếm; không lưu stock baseline.",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 108,
+      "ob_type": "variable",
+      "ob_content": "#108",
+      "ob_name": "Liên kết Retail #108",
+      "ob_value": "",
+      "ob_desc": "Giữ session/ACK trong lần đếm; không lưu stock baseline.",
+      "ob_state": 1
     }
   ],
   "io_actions": [],
@@ -85,77 +180,97 @@
           "n_id": "20",
           "n_mode": "1",
           "n_name": "Yêu cầu kiểm kê từ nhân viên",
-          "n_desc": "Điểm vào của nút Cập nhật trên trang nhân viên. Mẫu một camera; SĐT được giữ để ghi lịch sử.",
+          "n_desc": "Nhận key và SĐT, giữ trong lần đếm; bỏ qua khi đang bận.",
           "n_natural": "",
-          "n_content": "// N20,\"số điện thoại\"; không khởi tạo job khác khi đang bận\n[#101=1](D8)\n[#1001=\"\"](D4#104,\"missing_camera_key\"D8)\nD4#101,1\nD4#102,#1\nD4#103,\"\"\nD4#104,\"submitting\"\nD6N21\n",
+          "n_content": "[#101=1](D9\"BUSY\")\n[#1=\"\"](D4#104,\"missing_camera_key\"D9\"NOKEY\")\nD4#101,1\nD4#105,#1\nD4#102,#2\nD4#103,\"\"\nD4#104,\"submitting\"\nD4#106,\"\"\n[#102=\"cảm biến\"](\n D4#107,\"\"D4#108,\"\"\n D23,#801,#107,\"data\",\"retail-pilot-io-begin\",#105\n [#107=\"SKIP\"](D4#101,0D9\"BUSY\")\n [#107=\"OK\"](D4#106,#108)\n [#107=\"\"](D23,#801,,\"data\",\"retail-pilot-io-fail\",#105,\"\",\"CLAIM_UNCONFIRMED\"D4#101,0D9\"REPORT_UNCONFIRMED\")\n)\nD5N21\nD9\"OK\"\n",
           "n_local_def": [
             {
               "l_id": 2001,
               "l_type": "variable",
               "l_cm": "#1",
-              "l_natural": "SĐT nhân viên đã xác minh"
+              "l_natural": "Camera key nhận từ ROSA"
+            },
+            {
+              "l_id": 2002,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "SĐT nhân viên; rỗng khi cảm biến"
             }
-          ]
+          ],
+          "n_returncm": true
         },
         {
           "n_id": "23",
           "n_mode": "1",
           "n_name": "Yêu cầu kiểm kê từ cảm biến",
-          "n_desc": "Gọi D5N23 trong sự kiện cảm biến phù hợp. Chưa gắn chân I hay điều kiện phần cứng.",
+          "n_desc": "Cảm biến gọi N23,\"camera-key\", không gán SĐT.",
           "n_natural": "",
-          "n_content": "D5N20,\"\"\n",
-          "n_local_def": []
+          "n_content": "I(1:4,#1)-2  //kích hoạt từ cảm biến I1-I4\nW5  //5s sau khi cảm biến phát hiện người ngừng kích hoạt\nD5N20,#1001.#1,\"cảm biến\"\n",
+          "n_local_def": [
+            {
+              "l_id": 2301,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "vị trí cảm biến"
+            }
+          ]
         }
       ]
     },
     {
       "io_group_id": 1,
       "io_group": "Đếm AI và báo cáo kho",
-      "io_group_desc": "Gửi đếm, đọc kết quả và điểm nối ghi lịch sử. Mẫu chưa test, còn thiếu JSON đầy đủ từ API.",
+      "io_group_desc": "Đếm AI và báo kho; Retail quyết toán trên ROSA khi nhận báo. Cần kiểm thử camera/cửa thật trước vận hành.",
       "io_n_list": [
         {
           "n_id": "21",
           "n_mode": "1",
           "n_name": "Gửi yêu cầu và đọc kết quả AI",
-          "n_desc": "Chờ AI bằng chu kỳ #1002, không giới hạn 60 giây. Cần hoàn thiện metadata.phone và nhận toàn bộ JSON; xem ghi chú gói mẫu.",
+          "n_desc": "Gửi key và SĐT; ROSA tạo mã lần đếm. Đọc kết quả mỗi #1002 giây.",
           "n_natural": "",
-          "n_content": "// Bản cơ bản: ROSA tạo UUID; không tự gửi lại ai-count khi mất ACK\nD4#1,\"\"\nD23,#801,#1,\"ai-count\",#1001\n[#1<>\"OK\"](D4#104,\"submit_error\"D4#101,0D8)\nD4#103,#3\nD4#104,#4\nL(\n W#1002\n D4#1,\"\"\n D4#6,\"\"\n D23,#801,#1,\"ai-count-result\",#103\n [#1=\"OK\"](\n  D4#104,#4\n  [#4=\"succeeded\"|#4=\"failed\"|#4=\"partial\"|#4=\"busy\"|#4=\"unknown\"](\n   // API hiện chỉ có c1..c5; c6 đầy đủ JSON chưa được cung cấp\n   D6N22,#6\n   D8\n  )\n )\n)\n",
+          "n_content": "D4#1,\"\"\nD23,#801,#1,\"ai-count\",#105\n[#1<>\"OK\"]([#106<>\"\"](D23,#801,,\"data\",\"retail-pilot-io-fail\",#105,#106,\"COUNT_SUBMIT_UNCONFIRMED\")D4#104,\"submit_error\"D4#105,\"\"D4#101,0D8)\nD4#103,#2\nD4#104,#3\nL(\n W#1002\n D4#1,\"\"\n D4#4,\"\"\n D4#5,\"\"\n D4#6,\"\"\n D4#7,\"\"\n D23,#801,#1,\"ai-count-result\",#103\n [#1=\"OK\"](\n  D4#104,#3\n  [#3=\"succeeded\"|#3=\"failed\"|#3=\"partial\"|#3=\"busy\"|#3=\"unknown\"](\n   D6N22,#2,#3,#4,#5,#6,#7\n   D8\n  )\n )\n)\n",
           "n_local_def": [
             {
               "l_id": 2101,
               "l_type": "variable",
               "l_cm": "#1",
-              "l_natural": "Mã phản hồi API — c1"
+              "l_natural": "Mã phản hồi"
             },
             {
               "l_id": 2102,
               "l_type": "variable",
               "l_cm": "#2",
-              "l_natural": "Cờ phản hồi API — c2"
+              "l_natural": "Mã lần đếm ROSA tự tạo"
             },
             {
               "l_id": 2103,
               "l_type": "variable",
               "l_cm": "#3",
-              "l_natural": "UUID phản hồi — c3"
+              "l_natural": "Trạng thái"
             },
             {
               "l_id": 2104,
               "l_type": "variable",
               "l_cm": "#4",
-              "l_natural": "Trạng thái đếm — c4"
+              "l_natural": "Danh sách mã Vision"
             },
             {
               "l_id": 2105,
               "l_type": "variable",
               "l_cm": "#5",
-              "l_natural": "Danh sách sản phẩm JSON — c5"
+              "l_natural": "Danh sách số lượng"
             },
             {
               "l_id": 2106,
               "l_type": "variable",
               "l_cm": "#6",
-              "l_natural": "JSON kết quả đầy đủ — chờ hợp đồng API"
+              "l_natural": "URL ảnh nếu có"
+            },
+            {
+              "l_id": 2107,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Lỗi nếu có"
             }
           ]
         },
@@ -163,35 +278,70 @@
           "n_id": "22",
           "n_mode": "1",
           "n_name": "Ghi kết quả kiểm kê vào kho",
-          "n_desc": "Điểm nối báo kho; chưa hoạt động trọn luồng vì API đếm chưa có c6 JSON đầy đủ. Dừng rõ lỗi missing_result_json thay vì ghi sai tồn.",
+          "n_desc": "Gửi lại key nhận từ N20 cùng kết quả. Giữ mã lần đếm khi gửi lại; xóa key tạm khi xong.",
           "n_natural": "",
-          "n_content": "// #1 phải chứa JSON đầy đủ, không phải chỉ danh sách sản phẩm c5\n[#1=\"\"](D4#104,\"missing_result_json\"D4#101,0D8)\nL(\n D4#2,\"\"\n D23,#801,#2,\"data\",\"warehouse-io-result\",#1,#102\n [#2=\"OK\"](D4#104,\"reported\"D4#101,0D8)\n W#1003\n)\n",
+          "n_content": "L(\n D4#9,\"\"\n [#106=\"\"](D23,#801,#9,\"data\",\"warehouse-io-result\",#105,#1,#2,#3,#4,#5,#102,#6)(D23,#801,#9,\"data\",\"retail-pilot-io-result\",#105,#1,#2,#3,#4,#5,#102,#6,#106)\n [#9=\"OK\"](D4#104,\"reported\"D4#105,\"\"D4#101,0D8)\n W#1003\n)\n",
           "n_local_def": [
             {
               "l_id": 2201,
               "l_type": "variable",
               "l_cm": "#1",
-              "l_natural": "JSON đầy đủ của lần đếm"
+              "l_natural": "Mã lần đếm"
             },
             {
               "l_id": 2202,
               "l_type": "variable",
               "l_cm": "#2",
-              "l_natural": "Mã xác nhận ghi kho — c1"
+              "l_natural": "Trạng thái"
             },
             {
               "l_id": 2203,
               "l_type": "variable",
               "l_cm": "#3",
-              "l_natural": "UUID đã ghi kho — c2"
+              "l_natural": "Danh sách mã Vision"
             },
             {
               "l_id": 2204,
               "l_type": "variable",
               "l_cm": "#4",
-              "l_natural": "Trạng thái bản ghi kho — c3"
+              "l_natural": "Danh sách số lượng"
+            },
+            {
+              "l_id": 2205,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "URL ảnh nếu có"
+            },
+            {
+              "l_id": 2206,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Lỗi nếu có"
+            },
+            {
+              "l_id": 2209,
+              "l_type": "variable",
+              "l_cm": "#9",
+              "l_natural": "ACK ghi kho"
             }
           ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 24,
+      "io_group": "Cửa kho Retail",
+      "io_group_desc": "O1 mở đúng một giây tại thiết bị; không thu tiền tại IO.",
+      "io_n_list": [
+        {
+          "n_id": "24",
+          "n_mode": "1",
+          "n_name": "Mở khóa O1 một giây",
+          "n_desc": "Chỉ gọi sau kiểm tra số dư phía ROSA.",
+          "n_natural": "",
+          "n_content": "D1O1\nW1\nD2O1\n",
+          "n_local_def": [],
+          "n_returncm": true
         }
       ]
     }

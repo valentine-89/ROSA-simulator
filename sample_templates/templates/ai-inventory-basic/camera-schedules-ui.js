@@ -26,7 +26,7 @@ export async function mount(form, camera, cfg, macro) {
   let saved=camera?(await macro('warehouse-schedule-get',{camera_id:camera.camera_id}))[0]:null;
   if(camera&&!saved)throw Error('Thiếu cấu hình lịch camera.');
   enabled.checked=!!saved&&saved.mode!=='off';enabled.disabled=false;mode.value=saved?.mode==='window'?'window':'all';start.value=String(saved?.start_hour??6);end.value=String(saved?.end_hour??18);
-  form.querySelector('#add-map').closest('.panel-heading').before(box);
+  form.querySelector('.camera-footer').before(box);
   const render=()=>{mode.disabled=!enabled.checked;box.querySelector('[data-auto-window]').hidden=!enabled.checked||mode.value!=='window';};enabled.onchange=render;mode.onchange=render;render();
   const ioid=cfg.databaseSessionId.split('@')[0];
   async function backend(body) {

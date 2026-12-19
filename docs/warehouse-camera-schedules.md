@@ -23,7 +23,9 @@ Prompt mẫu:
 Trong Simulator, tạo `.sim/state/mock-camera-counts.json` (hoặc trong `SIM_STATE_DIR`):
 
 ```json
-{"IO123abcd":{"camera-id":{"type1":12,"type2":5}}}
+{"IO123abcd":{"camera-id":{"SP1":12,"SP2":5}}}
 ```
 
-Số đếm chưa khai báo là 0. Kết quả có `simulated:true`, giá AI 0 và không có ảnh; không truy cập camera hoặc Vision thật. Mở backend vừa tạo, dùng **+1 giờ mô phỏng** tới lần chạy. Đồng hồ này chỉ đổi lịch; `Date.now()`/khung giờ vẫn là thời gian máy, nên chọn Cả ngày khi muốn thử ngay. Kiểm tra lịch sử có actor Tự động và tồn kho đúng dữ liệu giả. Khi đưa sang ROSA phải đặt SyncID thật, phát hành và bật lịch riêng.
+Khai báo SP1 và SP2 trong danh sách sản phẩm của kho trước khi thử. Simulator chỉ gửi các mã có trong tệp. Nếu đếm được 0 sản phẩm, hãy ghi rõ số 0 cho mã đó.
+
+Kết quả có `simulated:true`, giá AI 0 và không có ảnh. Simulator không truy cập camera hoặc Vision thật. Mở backend vừa tạo, dùng **+1 giờ mô phỏng** tới lần chạy. Đồng hồ này chỉ đổi lịch, còn `Date.now()` và khung giờ vẫn theo thời gian máy. Chọn Cả ngày khi muốn thử ngay. Kiểm tra lịch sử có actor Tự động và tồn kho đúng dữ liệu giả. Khi đưa sang ROSA phải đặt SyncID thật, phát hành và bật lịch riêng.

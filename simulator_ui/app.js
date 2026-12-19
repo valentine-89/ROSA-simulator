@@ -12,16 +12,15 @@
       "context.loading": "Loading...",
       "context.value": "DeviceId: {sessionId} | SyncId: {syncId}",
       "template.panelTitle": "Template",
-      "template.label": "Template",
-      "template.variant": "Variant",
+      "template.label": "Application",
+      "template.variant": "Version",
       "template.noneSelected": "No template selected.",
       "template.selected": "Selected: {name}",
       "template.previewLoaded": "Preview loaded.",
       "template.noId": "Selected template has no id.",
-      "template.defaultVariant": "Default",
       "action.reloadTemplates": "Reload templates",
-      "action.preview": "Preview",
-      "action.exportTemplate": "Export template package",
+      "action.preview": "Load template",
+      "action.exportTemplate": "Download ZIP",
       "action.loadSampleDb": "Load sample database",
       "action.clearDatabases": "Clear simulated databases",
       "action.copyGatewayCommand": "Copy gateway command",
@@ -106,16 +105,15 @@
       "context.loading": "Đang tải...",
       "context.value": "DeviceId: {sessionId} | SyncId: {syncId}",
       "template.panelTitle": "Mẫu trang",
-      "template.label": "Mẫu trang",
-      "template.variant": "Biến thể",
+      "template.label": "Ứng dụng",
+      "template.variant": "Phiên bản",
       "template.noneSelected": "Chưa chọn mẫu trang.",
       "template.selected": "Đã chọn: {name}",
-      "template.previewLoaded": "Đã tải preview.",
+      "template.previewLoaded": "Đã nạp mẫu.",
       "template.noId": "Mẫu trang đang chọn không có id.",
-      "template.defaultVariant": "Mặc định",
       "action.reloadTemplates": "Tải lại danh sách mẫu",
-      "action.preview": "Xem thử",
-      "action.exportTemplate": "Xuất gói template",
+      "action.preview": "Nạp mẫu",
+      "action.exportTemplate": "Tải ZIP",
       "action.loadSampleDb": "Nạp database mẫu",
       "action.clearDatabases": "Xóa database giả lập",
       "action.copyGatewayCommand": "Sao chép lệnh gateway",
@@ -218,6 +216,7 @@
     contextReady: false,
     manifest: { samples: [] },
     activeSample: null,
+    selectedVersions: new Map(),
     activeLocaleKey: "",
     activeLocale: null,
     activeConfig: null,
@@ -259,8 +258,8 @@
     if (!button) return;
     button.setAttribute("title", label);
     button.setAttribute("aria-label", label);
-    var srOnly = button.querySelector(".sr-only");
-    if (srOnly) srOnly.textContent = label;
+    var caption = button.querySelector("span");
+    if (caption) caption.textContent = label;
   }
 
   function updateContextPill() {
@@ -377,6 +376,7 @@
 
   function icon(name) {
     var paths = {
+      load: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path fill="currentColor" stroke="none" d="M10 6v8l6-4Z"/>',
       refresh: '<path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M18.8 9A7 7 0 0 0 7.2 5.2L4 8"/><path d="M5.2 15A7 7 0 0 0 16.8 18.8L20 16"/>',
       preview: '<path d="M5 12s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z"/><circle cx="12" cy="12" r="2.5"/>',
       settings: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M19.4 15a1.8 1.8 0 0 0 .36 2l.06.06-2.12 2.12-.06-.06a1.8 1.8 0 0 0-2-.36 1.8 1.8 0 0 0-1.1 1.65V20h-3v-.09a1.8 1.8 0 0 0-1.1-1.65 1.8 1.8 0 0 0-2 .36l-.06.06-2.12-2.12.06-.06a1.8 1.8 0 0 0 .36-2 1.8 1.8 0 0 0-1.65-1.1H5v-3h.09a1.8 1.8 0 0 0 1.65-1.1 1.8 1.8 0 0 0-.36-2l-.06-.06L8.44 5.1l.06.06a1.8 1.8 0 0 0 2 .36A1.8 1.8 0 0 0 11.6 3.9V3h3v.9a1.8 1.8 0 0 0 1.1 1.65 1.8 1.8 0 0 0 2-.36l.06-.06 2.12 2.12-.06.06a1.8 1.8 0 0 0-.36 2 1.8 1.8 0 0 0 1.65 1.1H22v3h-.9a1.8 1.8 0 0 0-1.7 1.6Z"/>',
@@ -400,7 +400,8 @@
     Array.prototype.forEach.call((root || document).querySelectorAll("[data-icon]"), function (button) {
       var label = button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent.trim();
       button.classList.add("icon-button");
-      button.innerHTML = icon(button.getAttribute("data-icon")) + '<span class="sr-only">' + esc(label) + '</span>';
+      var captionClass = button.classList.contains("labeled-action") ? "" : "sr-only";
+      button.innerHTML = icon(button.getAttribute("data-icon")) + '<span class="' + captionClass + '">' + esc(label) + '</span>';
     });
   }
 
@@ -506,6 +507,7 @@
 
   function persistLastSelection() {
     if (!state.activeSample || !state.activeLocaleKey) return;
+    state.selectedVersions.set(state.activeSample.id, state.activeLocaleKey);
     try {
       window.localStorage.setItem(LAST_SELECTION_KEY, JSON.stringify({
         templateId: state.activeSample.id,
@@ -619,25 +621,30 @@
     els.templateSelect.innerHTML = "";
     (state.manifest.samples || []).forEach(function (sample) {
       var option = document.createElement("option");
-      var labelLocale = state.activeSample && state.activeSample.id === sample.id
-        ? state.activeLocale
-        : preferredLocaleForUi(sample, "", state.uiLocale);
+      var localized = sample.locales && sample.locales.en && sample.locales[state.uiLocale];
+      var count = localeEntries(sample).length;
       option.value = sample.id;
-      option.textContent = labelLocale && labelLocale.name || sample.name || sample.id;
+      option.textContent = (localized && localized.name || sample.name || sample.id)
+        + (count > 1 ? " (" + count + ")" : "");
       option.selected = state.activeSample && state.activeSample.id === sample.id;
       els.templateSelect.appendChild(option);
     });
   }
 
   function renderLocaleSelect() {
-    els.localeSelect.innerHTML = "";
-    if (!state.activeSample) return;
-    localeEntries(state.activeSample).forEach(function (entry) {
-      var option = document.createElement("option");
-      option.value = entry.locale;
-      option.textContent = entry.label || entry.name || (entry.locale === "default" ? t("template.defaultVariant", "Default") : entry.locale);
-      option.selected = entry.locale === state.activeLocaleKey;
-      els.localeSelect.appendChild(option);
+    var entries = state.activeSample ? localeEntries(state.activeSample) : [];
+    els.localeSelect.closest("fieldset").hidden = entries.length < 2;
+    els.localeSelect.replaceChildren();
+    entries.forEach(function (entry) {
+      var label = document.createElement("label");
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "template-version";
+      radio.value = entry.locale;
+      radio.checked = entry.locale === state.activeLocaleKey;
+      var language = { vi: "Tiếng Việt", en: "English" }[entry.locale];
+      label.append(radio, entry.label || language || entry.name || entry.locale);
+      els.localeSelect.appendChild(label);
     });
   }
 
@@ -645,14 +652,21 @@
     var sample = (state.manifest.samples || []).find(function (entry) { return entry.id === sampleId; });
     if (!sample) return;
     state.activeSample = sample;
-    state.activeLocale = activeLocaleFor(sample, localeKey || sample.defaultLocale);
-    state.activeLocaleKey = state.activeLocale.locale;
-    state.activeConfig = null;
-    state.activeHtmlPath = state.activeLocale.html || sample.html || "";
-    persistLastSelection();
-    setTemplateStatus("template.selected", "Selected: {name}", { name: state.activeLocale.name || sample.name || sample.id });
+    selectVersion(activeLocaleFor(sample, localeKey || state.selectedVersions.get(sample.id)));
     renderTemplates();
     renderLocaleSelect();
+  }
+
+  function selectVersion(entry) {
+    if (state.previewStatus.key === "preview.rendering") setPreviewStatus("preview.waiting", "Waiting");
+    state.activeLocale = entry;
+    state.activeLocaleKey = entry.locale;
+    state.activeConfig = null;
+    state.activeHtmlPath = entry.html || state.activeSample.html || "";
+    persistLastSelection();
+    setTemplateStatus("template.selected", "Selected: {name}", {
+      name: entry.name || state.activeSample.name || state.activeSample.id
+    });
     syncTemplateTools();
     renderMacroExamples({ resetPayload: true });
     refreshDefaultFields();
@@ -663,12 +677,13 @@
       toast(t("toast.selectTemplate", "Select a template first."));
       return Promise.resolve();
     }
-    state.activeHtmlPath = state.activeLocale.html || state.activeSample.html || "";
+    var version = state.activeLocale;
     setPreviewStatus("preview.rendering", "Rendering");
     return postJson("/sim/api/render", {
       htmlPath: state.activeHtmlPath,
       config: state.activeConfig === null ? undefined : state.activeConfig
     }).then(function (payload) {
+      if (version !== state.activeLocale) return;
       state.activeConfig = payload.config || state.activeConfig || {};
       els.dashboardFrame.srcdoc = payload.html;
       els.previewTitle.textContent = state.activeLocale.name || state.activeSample.name || t("preview.title", "Preview");
@@ -680,6 +695,7 @@
       setTemplateStatus("template.previewLoaded", "Preview loaded.");
       refreshDefaultFields();
     }).catch(function (error) {
+      if (version !== state.activeLocale) return;
       setPreviewStatus("preview.error", "Error");
       toast(error.message);
     });
@@ -996,13 +1012,16 @@
       renderDefaultFields();
       return Promise.resolve();
     }
+    var version = state.activeLocale;
     return postJson("/sim/api/default-fields", {
       templateId: state.activeSample.id,
       locale: state.activeLocaleKey
     }).then(function (payload) {
+      if (version !== state.activeLocale) return;
       state.defaultFields = payload.fields || [];
       renderDefaultFields();
     }).catch(function (error) {
+      if (version !== state.activeLocale) return;
       state.defaultFields = [];
       renderDefaultFields();
       toast(error.message);
@@ -1096,18 +1115,8 @@
     if (!state.activeSample || !state.activeLocale) return false;
     var nextLocale = matchingLocaleForUiSwitch(state.activeSample, state.activeLocaleKey, uiLocale);
     if (!nextLocale || nextLocale.locale === state.activeLocaleKey) return false;
-    state.activeLocale = nextLocale;
-    state.activeLocaleKey = nextLocale.locale;
-    state.activeConfig = null;
-    state.activeHtmlPath = state.activeLocale.html || state.activeSample.html || "";
-    persistLastSelection();
-    setTemplateStatus("template.selected", "Selected: {name}", {
-      name: state.activeLocale.name || state.activeSample.name || state.activeSample.id
-    });
+    selectVersion(nextLocale);
     renderLocaleSelect();
-    syncTemplateTools();
-    renderMacroExamples({ resetPayload: true });
-    refreshDefaultFields();
     return true;
   }
 
@@ -1196,18 +1205,8 @@
     els.templateSelect.addEventListener("change", function () {
       selectSample(els.templateSelect.value);
     });
-    els.localeSelect.addEventListener("change", function () {
-      state.activeLocaleKey = els.localeSelect.value;
-      state.activeLocale = activeLocaleFor(state.activeSample, state.activeLocaleKey);
-      state.activeConfig = null;
-      state.activeHtmlPath = state.activeLocale.html || state.activeSample.html || "";
-      persistLastSelection();
-      setTemplateStatus("template.selected", "Selected: {name}", {
-        name: state.activeLocale.name || state.activeSample.name || state.activeSample.id
-      });
-      syncTemplateTools();
-      renderMacroExamples({ resetPayload: true });
-      refreshDefaultFields();
+    els.localeSelect.addEventListener("change", function (event) {
+      selectVersion(activeLocaleFor(state.activeSample, event.target.value));
     });
 
     window.addEventListener("message", function (event) {
@@ -1245,16 +1244,19 @@
   function loadManifest() {
     return request("/sim/api/manifest").then(function (manifest) {
       state.manifest = manifest;
-      if (state.activeSample) {
-        var refreshed = (manifest.samples || []).find(function (sample) { return sample.id === state.activeSample.id; });
-        var currentLocale = state.activeLocaleKey;
-        state.activeSample = null;
-        if (refreshed) selectSample(refreshed.id, currentLocale);
-      } else if (manifest.samples && manifest.samples.length) {
-        var lastSelection = readLastSelection();
-        var storedSample = (manifest.samples || []).find(function (sample) { return sample.id === lastSelection.templateId; });
-        selectSample(storedSample ? storedSample.id : manifest.samples[0].id, storedSample ? lastSelection.locale : "");
+      var samples = manifest.samples || [];
+      var last = state.activeSample
+        ? { templateId: state.activeSample.id, locale: state.activeLocaleKey }
+        : readLastSelection();
+      var selected = samples.find(function (sample) { return sample.id === last.templateId; });
+      if (!selected && last.templateId === "shrimp-feeding-mini") {
+        selected = samples.find(function (sample) { return sample.id === "monitoring-aquaculture-ponds"; });
+        last.locale = "shrimp-feeding-vi";
       }
+      if (selected) return selectSample(selected.id, last.locale);
+      if (samples.length) return selectSample(samples[0].id);
+      state.activeSample = state.activeLocale = null;
+      setTemplateStatus("template.noneSelected", "No template selected.");
       renderTemplates();
       renderLocaleSelect();
       syncTemplateTools();

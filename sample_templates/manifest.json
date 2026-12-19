@@ -1,222 +1,6 @@
 {
   "samples": [
     {
-      "id":"backend-lab","name":"Backend Lab — V8 / SQLite / IoT",
-      "description":"Mẫu backend lưu trong database, gọi macro và đọc IoT bằng SDK, thử offline rồi phát hành. Nạp sample DB, mở Backend, cấu hình SIM_SYNC và phát hành kiem-tra-ton-kho.",
-      "html":"/sample_dashboards/backend-lab/dashboard.html","image":"/sample_dashboards/backend-lab/sample.svg","sampleDatabase":"/sample_dashboards/backend-lab/sample.sqlite","defaultLocale":"vi",
-      "default-fields":[{"field":"O101","kind":"onoff"},{"field":"temperature","kind":"timeseries","min":20,"max":35}],
-      "macro-examples":[{"label":"Tra tồn kho SP001","payload":{"macro":"stock-find","sku":"SP001"}}],
-      "tags":["backend","v8","sqlite","offline","iot"]
-    },
-    {
-      "id": "fuel-price-network",
-      "name": "Quản lý bảng giá xăng dầu",
-      "description": "Tổng quan:\nDashboard bảng giá xăng dầu dành cho một trạm. Mỗi tài khoản/Device key đăng nhập chỉ xem và điều khiển trạm của mình, với bảng LED 5 chữ số theo hồ sơ kỹ thuật.\n\nLoại:\ntelemetry + commands + nguồn dữ liệu công khai qua frontend\n\nChức năng chính:\n- Quản lý 5 mặt hàng: E10 RON 95-V, E10 RON 95-III, E5 RON 92-II, DO 0,001S-V và DO 0,05S-II\n- Tải tự động giá Vùng 1/Vùng 2 từ Petrolimex hoặc nhập tay\n- Xem trước và xác nhận bảng giá trước khi gửi xuống thiết bị tính tiền\n- Theo dõi ACK phiên bản, kết nối, độ sáng và nhiệt bộ điều khiển\n- Chỉnh độ sáng ngay hoặc cấu hình nhiều mốc giờ/phút/độ sáng\n- Bảng log ghi lấy giá, gửi lệnh, lỗi và trạng thái kết nối realtime\n- GUI setup cho trạm, sản phẩm, lịch độ sáng, field và giao thức thiết bị\n\nGhi chú:\n- Không bao gồm Dầu hỏa và Mazút.\n- Mỗi tài khoản quản lý một trạm; trạm khác dùng tài khoản/Device key khác nhưng cùng giao diện.\n- Giá online chỉ được nạp vào vùng chờ duyệt, không tự động phát hành.\n- Giá đi một chiều từ ROSA xuống thiết bị; firmware chỉ phản hồi ACK đúng phiên bản sau khi áp dụng.\n- Mẫu lệnh PRICESET/BRIGHT/BRIGHTSCHEDULE phải đổi theo firmware thực tế.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/fuel-price-network/sample.svg",
-      "html": "/sample_dashboards/fuel-price-network/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/fuel-price-network/setup_vi.html" },
-      "sampleDatabase": "/sample_dashboards/fuel-price-network/sample.sqlite",
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "1 trạm · 5 mặt hàng", "name": "Quản lý bảng giá xăng dầu", "description": "Một tài khoản quản lý một trạm, gồm 5 mặt hàng, lịch độ sáng, log và ACK thiết bị.", "html": "/sample_dashboards/fuel-price-network/dashboard_vi.html", "setup": { "page": "/sample_dashboards/fuel-price-network/setup_vi.html" } } },
-      "tags": ["fuel", "price-board", "petrolimex", "single-station", "commands", "brightness-schedule", "logs", "realtime"],
-      "default-fields": [
-        { "field": "fuel_online", "kind": "onoff" }, { "field": "fuel_ack_version", "kind": "number", "min": 20260101000000, "max": 20991231235959 }, { "field": "fuel_settings_ack", "kind": "number", "min": 20260101000000, "max": 20991231235959 }, { "field": "fuel_brightness", "kind": "number", "min": 4, "max": 10 }, { "field": "fuel_controller_temp", "kind": "timeseries", "min": 28, "max": 52 }
-      ],
-      "macro-examples": [
-        { "label": "Đọc cài đặt bảng LED", "payload": { "macro": "fuel-settings-state", "station_id": "default" } },
-        { "label": "Đọc log điều khiển", "payload": { "macro": "fuel-audit-list", "category": "control", "limit": 100 } },
-        { "label": "Đọc log cài đặt", "payload": { "macro": "fuel-audit-list", "category": "setting", "limit": 100 } },
-        { "label": "Ghi log thử nghiệm", "payload": { "macro": "fuel-audit-write", "category": "system", "action": "test", "status": "success", "station_id": "default", "detail": "Kiểm tra ghi log SQLite" } }
-      ]
-    },
-    {
-      "id": "smart-livestock",
-      "name": "Chăn nuôi thông minh",
-      "description": "Tổng quan:\nDashboard vận hành trang trại chuồng kín theo thời gian thực, kết hợp vi khí hậu, khí độc, sức khỏe đàn, thức ăn, nước uống và thiết bị.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI nhiệt độ, NH₃, mức silo thức ăn và bồn nước\n- Theo dõi độ ẩm, CO₂, công suất điện và biểu đồ nhiệt độ/NH₃\n- Quản lý nhiều khu chuồng với số lượng đàn, mức hoạt động, thức ăn, nước uống và hao hụt\n- Cảnh báo nhiệt độ, độ ẩm, NH₃, CO₂, thiếu nước, thiếu thức ăn và hoạt động đàn thấp\n- Điều khiển quạt, làm mát, cấp thức ăn và bơm nước có xác nhận\n- GUI setup cho field, ngưỡng, lệnh và từng khu chuồng\n\nGhi chú:\n- Cấu hình mặc định minh họa trang trại heo thịt chuồng kín; có thể đổi tên và field cho gia cầm hoặc vật nuôi khác.\n- Cảnh báo sức khỏe chỉ hỗ trợ vận hành, không thay thế chẩn đoán thú y.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/smart-livestock/sample.svg",
-      "html": "/sample_dashboards/smart-livestock/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/smart-livestock/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "3 khu chuồng tiêu chuẩn", "name": "Chăn nuôi thông minh", "description": "Giám sát vi khí hậu, khí độc, đàn vật nuôi, thức ăn, nước uống và thiết bị chuồng nuôi.", "html": "/sample_dashboards/smart-livestock/dashboard_vi.html", "setup": { "page": "/sample_dashboards/smart-livestock/setup_vi.html" } } },
-      "tags": ["livestock", "farm", "climate", "animal-health", "feeding", "commands", "timeseries"],
-      "default-fields": [
-        { "field": "lv_air_temperature", "kind": "timeseries", "min": 17, "max": 34 }, { "field": "lv_air_humidity", "kind": "timeseries", "min": 45, "max": 88 }, { "field": "lv_ammonia_ppm", "kind": "timeseries", "min": 5, "max": 28 }, { "field": "lv_co2_ppm", "kind": "timeseries", "min": 700, "max": 3200 }, { "field": "lv_water_tank_pct", "kind": "number", "min": 10, "max": 100 }, { "field": "lv_feed_silo_pct", "kind": "number", "min": 8, "max": 100 }, { "field": "lv_power_kw", "kind": "timeseries", "min": 4, "max": 38 }, { "field": "lv_fan", "kind": "onoff" }, { "field": "lv_cooling", "kind": "onoff" }, { "field": "lv_feeder", "kind": "onoff" }, { "field": "lv_water_pump", "kind": "onoff" }, { "field": "lv_alarm", "kind": "onoff" },
-        { "field": "lv_a_temperature", "kind": "timeseries", "min": 18, "max": 33 }, { "field": "lv_a_ammonia_ppm", "kind": "timeseries", "min": 6, "max": 27 }, { "field": "lv_a_water_lpm", "kind": "timeseries", "min": 8, "max": 35 }, { "field": "lv_a_feed_today_kg", "kind": "number", "min": 450, "max": 1300 }, { "field": "lv_a_animal_count", "kind": "number", "min": 430, "max": 500 }, { "field": "lv_a_activity_pct", "kind": "timeseries", "min": 28, "max": 90 }, { "field": "lv_a_mortality_today", "kind": "number", "min": 0, "max": 2 },
-        { "field": "lv_b_temperature", "kind": "timeseries", "min": 18, "max": 33 }, { "field": "lv_b_ammonia_ppm", "kind": "timeseries", "min": 6, "max": 27 }, { "field": "lv_b_water_lpm", "kind": "timeseries", "min": 8, "max": 35 }, { "field": "lv_b_feed_today_kg", "kind": "number", "min": 430, "max": 1250 }, { "field": "lv_b_animal_count", "kind": "number", "min": 420, "max": 490 }, { "field": "lv_b_activity_pct", "kind": "timeseries", "min": 28, "max": 90 }, { "field": "lv_b_mortality_today", "kind": "number", "min": 0, "max": 2 },
-        { "field": "lv_c_temperature", "kind": "timeseries", "min": 19, "max": 31 }, { "field": "lv_c_ammonia_ppm", "kind": "timeseries", "min": 5, "max": 22 }, { "field": "lv_c_water_lpm", "kind": "timeseries", "min": 1, "max": 8 }, { "field": "lv_c_feed_today_kg", "kind": "number", "min": 15, "max": 80 }, { "field": "lv_c_animal_count", "kind": "number", "min": 5, "max": 35 }, { "field": "lv_c_activity_pct", "kind": "timeseries", "min": 25, "max": 85 }, { "field": "lv_c_mortality_today", "kind": "number", "min": 0, "max": 2 }
-      ]
-    },
-    {
-      "id": "ev-charging-station",
-      "name": "Trạm sạc xe điện",
-      "description": "Tổng quan:\nDashboard vận hành trạm sạc xe điện hỗn hợp DC/AC theo thời gian thực, kết hợp giám sát điểm sạc, phụ tải nguồn lưới, điện mặt trời, điện năng và doanh thu.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI công suất trạm, điện năng, doanh thu và số điểm sạc sẵn sàng\n- Theo dõi nguồn lưới, điện mặt trời và giới hạn công suất trạm\n- Biểu đồ công suất theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Trạng thái kết nối xe, đang sạc, SOC, công suất, điện năng phiên và thời gian sạc\n- Cảnh báo lỗi trụ, quá nhiệt đầu nối, dừng khẩn cấp và vượt giới hạn phụ tải\n- Gửi lệnh bắt đầu/dừng sạc có bước xác nhận\n- GUI setup cho field, lệnh, biểu giá, ngưỡng và từng điểm sạc\n\nGhi chú:\n- Mặc định gồm 2 điểm DC nhanh và 2 điểm AC.\n- Thanh toán và tài khoản khách hàng không nằm trong phạm vi frontend-only của template.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/ev-charging-station/sample.svg",
-      "html": "/sample_dashboards/ev-charging-station/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/ev-charging-station/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "2 DC + 2 AC", "name": "Trạm sạc xe điện", "description": "Giám sát điểm sạc, phụ tải nguồn lưới, điện mặt trời, điện năng, doanh thu và cảnh báo vận hành.", "html": "/sample_dashboards/ev-charging-station/dashboard_vi.html", "setup": { "page": "/sample_dashboards/ev-charging-station/setup_vi.html" } } },
-      "tags": ["ev", "charging", "energy", "station", "commands", "timeseries", "realtime"],
-      "default-fields": [
-        { "field": "ev_grid_power_kw", "kind": "timeseries", "min": 20, "max": 220 }, { "field": "ev_solar_power_kw", "kind": "timeseries", "min": 0, "max": 65 }, { "field": "ev_energy_today_kwh", "kind": "number", "min": 120, "max": 900 }, { "field": "ev_revenue_today", "kind": "number", "min": 400000, "max": 3200000 }, { "field": "ev_sessions_today", "kind": "number", "min": 4, "max": 45 }, { "field": "ev_emergency", "kind": "onoff" },
-        { "field": "ev_dc01_connected", "kind": "onoff" }, { "field": "ev_dc01_charging", "kind": "onoff" }, { "field": "ev_dc01_power_kw", "kind": "timeseries", "min": 0, "max": 120 }, { "field": "ev_dc01_session_kwh", "kind": "number", "min": 0, "max": 75 }, { "field": "ev_dc01_soc_pct", "kind": "timeseries", "min": 10, "max": 95 }, { "field": "ev_dc01_duration_min", "kind": "number", "min": 0, "max": 90 }, { "field": "ev_dc01_temp_c", "kind": "timeseries", "min": 28, "max": 72 }, { "field": "ev_dc01_fault", "kind": "onoff" },
-        { "field": "ev_dc02_connected", "kind": "onoff" }, { "field": "ev_dc02_charging", "kind": "onoff" }, { "field": "ev_dc02_power_kw", "kind": "timeseries", "min": 0, "max": 120 }, { "field": "ev_dc02_session_kwh", "kind": "number", "min": 0, "max": 75 }, { "field": "ev_dc02_soc_pct", "kind": "timeseries", "min": 10, "max": 95 }, { "field": "ev_dc02_duration_min", "kind": "number", "min": 0, "max": 90 }, { "field": "ev_dc02_temp_c", "kind": "timeseries", "min": 28, "max": 72 }, { "field": "ev_dc02_fault", "kind": "onoff" },
-        { "field": "ev_ac01_connected", "kind": "onoff" }, { "field": "ev_ac01_charging", "kind": "onoff" }, { "field": "ev_ac01_power_kw", "kind": "timeseries", "min": 0, "max": 22 }, { "field": "ev_ac01_session_kwh", "kind": "number", "min": 0, "max": 45 }, { "field": "ev_ac01_soc_pct", "kind": "timeseries", "min": 10, "max": 95 }, { "field": "ev_ac01_duration_min", "kind": "number", "min": 0, "max": 300 }, { "field": "ev_ac01_temp_c", "kind": "timeseries", "min": 25, "max": 60 }, { "field": "ev_ac01_fault", "kind": "onoff" },
-        { "field": "ev_ac02_connected", "kind": "onoff" }, { "field": "ev_ac02_charging", "kind": "onoff" }, { "field": "ev_ac02_power_kw", "kind": "timeseries", "min": 0, "max": 22 }, { "field": "ev_ac02_session_kwh", "kind": "number", "min": 0, "max": 45 }, { "field": "ev_ac02_soc_pct", "kind": "timeseries", "min": 10, "max": 95 }, { "field": "ev_ac02_duration_min", "kind": "number", "min": 0, "max": 300 }, { "field": "ev_ac02_temp_c", "kind": "timeseries", "min": 25, "max": 60 }, { "field": "ev_ac02_fault", "kind": "onoff" }
-      ]
-    },
-    {
-      "id": "factory-energy-monitor",
-      "name": "Giám sát điện năng nhà xưởng",
-      "description": "Tổng quan:\nDashboard giám sát điện năng nhiều khu vực trong nhà xưởng theo thời gian thực, tập trung vào phụ tải, chất lượng điện 3 pha, điện năng và chi phí.\n\nLoại:\ntelemetry + timeseries qua SSE\n\nChức năng chính:\n- KPI tổng công suất, điện năng hôm nay, chi phí tạm tính và hệ số công suất\n- Biểu đồ công suất theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Theo dõi điện áp và dòng điện từng pha L1/L2/L3\n- Phân bổ phụ tải giữa các khu vực\n- Cảnh báo điện áp, tần số, hệ số công suất, mất cân bằng dòng và quá tải\n- GUI setup cho đơn giá điện, ngưỡng, Device key và field của từng đồng hồ\n\nGhi chú:\n- Đây là dashboard giám sát, không phát lệnh đóng/cắt máy cắt từ xa.\n- Có thể dùng một hoặc nhiều Device key.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/factory-energy-monitor/sample.svg",
-      "html": "/sample_dashboards/factory-energy-monitor/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/factory-energy-monitor/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "3 khu vực tiêu chuẩn", "name": "Giám sát điện năng nhà xưởng", "description": "Theo dõi phụ tải, chất lượng điện 3 pha, điện năng và chi phí cho nhiều khu vực nhà xưởng.", "html": "/sample_dashboards/factory-energy-monitor/dashboard_vi.html", "setup": { "page": "/sample_dashboards/factory-energy-monitor/setup_vi.html" } } },
-      "tags": ["energy", "factory", "three-phase", "power-quality", "monitoring", "timeseries", "multi-device"],
-      "default-fields": [
-        { "field": "press_voltage_l1", "kind": "timeseries", "min": 208, "max": 235 }, { "field": "press_voltage_l2", "kind": "timeseries", "min": 208, "max": 235 }, { "field": "press_voltage_l3", "kind": "timeseries", "min": 208, "max": 235 },
-        { "field": "press_current_l1", "kind": "timeseries", "min": 25, "max": 85 }, { "field": "press_current_l2", "kind": "timeseries", "min": 25, "max": 85 }, { "field": "press_current_l3", "kind": "timeseries", "min": 25, "max": 85 },
-        { "field": "press_power_kw", "kind": "timeseries", "min": 18, "max": 62 }, { "field": "press_energy_today_kwh", "kind": "number", "min": 120, "max": 520 }, { "field": "press_power_factor", "kind": "number", "min": 0.76, "max": 0.99 }, { "field": "press_frequency_hz", "kind": "timeseries", "min": 49.6, "max": 50.4 },
-        { "field": "pack_voltage_l1", "kind": "timeseries", "min": 210, "max": 232 }, { "field": "pack_voltage_l2", "kind": "timeseries", "min": 210, "max": 232 }, { "field": "pack_voltage_l3", "kind": "timeseries", "min": 210, "max": 232 },
-        { "field": "pack_current_l1", "kind": "timeseries", "min": 12, "max": 45 }, { "field": "pack_current_l2", "kind": "timeseries", "min": 12, "max": 45 }, { "field": "pack_current_l3", "kind": "timeseries", "min": 12, "max": 45 },
-        { "field": "pack_power_kw", "kind": "timeseries", "min": 8, "max": 35 }, { "field": "pack_energy_today_kwh", "kind": "number", "min": 70, "max": 280 }, { "field": "pack_power_factor", "kind": "number", "min": 0.8, "max": 0.99 }, { "field": "pack_frequency_hz", "kind": "timeseries", "min": 49.6, "max": 50.4 },
-        { "field": "utility_voltage_l1", "kind": "timeseries", "min": 206, "max": 234 }, { "field": "utility_voltage_l2", "kind": "timeseries", "min": 206, "max": 234 }, { "field": "utility_voltage_l3", "kind": "timeseries", "min": 206, "max": 234 },
-        { "field": "utility_current_l1", "kind": "timeseries", "min": 18, "max": 60 }, { "field": "utility_current_l2", "kind": "timeseries", "min": 18, "max": 60 }, { "field": "utility_current_l3", "kind": "timeseries", "min": 18, "max": 60 },
-        { "field": "utility_power_kw", "kind": "timeseries", "min": 12, "max": 48 }, { "field": "utility_energy_today_kwh", "kind": "number", "min": 90, "max": 360 }, { "field": "utility_power_factor", "kind": "number", "min": 0.78, "max": 0.99 }, { "field": "utility_frequency_hz", "kind": "timeseries", "min": 49.6, "max": 50.4 }
-      ]
-    },
-    {
-      "id": "smart-greenhouse",
-      "name": "Nhà kính thông minh",
-      "description": "Tổng quan:\nDashboard vận hành nhà kính theo thời gian thực, kết hợp vi khí hậu, độ ẩm đất, bồn nước và điều khiển thiết bị.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI nhiệt độ, độ ẩm không khí, mực nước và độ ẩm đất trung bình\n- Theo dõi ánh sáng, CO₂, EC và pH\n- Biểu đồ nhiệt độ và độ ẩm theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Cảnh báo nhiệt độ, độ ẩm, CO₂, nước và độ ẩm đất ngoài ngưỡng\n- Điều khiển bơm tưới, quạt, phun sương, mái che và đèn trồng cây\n- Quản lý nhiều khu vực trồng với cảm biến đất và van tưới riêng\n- GUI setup cho field, ngưỡng, lệnh và khu vực trồng\n\nGhi chú:\n- Cảnh báo được suy ra từ telemetry và ngưỡng cấu hình.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/smart-greenhouse/sample.svg",
-      "html": "/sample_dashboards/smart-greenhouse/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/smart-greenhouse/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "3 khu vực tiêu chuẩn", "name": "Nhà kính thông minh", "description": "Giám sát vi khí hậu, độ ẩm đất, bồn nước và điều khiển hệ thống nhà kính.", "html": "/sample_dashboards/smart-greenhouse/dashboard_vi.html", "setup": { "page": "/sample_dashboards/smart-greenhouse/setup_vi.html" } } },
-      "tags": ["greenhouse", "agriculture", "irrigation", "climate", "telemetry", "commands", "realtime"],
-      "default-fields": [
-        { "field": "gh_air_temperature", "kind": "timeseries", "min": 16, "max": 38 },
-        { "field": "gh_air_humidity", "kind": "timeseries", "min": 38, "max": 92 },
-        { "field": "gh_light_lux", "kind": "timeseries", "min": 4000, "max": 70000 },
-        { "field": "gh_co2_ppm", "kind": "timeseries", "min": 350, "max": 1250 },
-        { "field": "gh_water_level_pct", "kind": "number", "min": 15, "max": 100 },
-        { "field": "gh_ec_ms", "kind": "number", "min": 0.8, "max": 2.8 },
-        { "field": "gh_ph", "kind": "number", "min": 5.3, "max": 7.5 },
-        { "field": "gh_pump", "kind": "onoff" },
-        { "field": "gh_fan", "kind": "onoff" },
-        { "field": "gh_mist", "kind": "onoff" },
-        { "field": "gh_roof", "kind": "onoff" },
-        { "field": "gh_grow_light", "kind": "onoff" },
-        { "field": "gh_alarm", "kind": "onoff" },
-        { "field": "gh_soil_a", "kind": "timeseries", "min": 22, "max": 78 },
-        { "field": "gh_valve_a", "kind": "onoff" },
-        { "field": "gh_soil_b", "kind": "timeseries", "min": 28, "max": 84 },
-        { "field": "gh_valve_b", "kind": "onoff" },
-        { "field": "gh_soil_c", "kind": "timeseries", "min": 18, "max": 72 },
-        { "field": "gh_valve_c", "kind": "onoff" }
-      ]
-    },
-    {
-      "id": "smart-parking",
-      "name": "Bãi đỗ xe thông minh",
-      "description": "Tổng quan:\nDashboard vận hành bãi đỗ xe theo thời gian thực với sơ đồ chỗ trống, lượt xe, doanh thu, môi trường và điều khiển cổng.\n\nLoại:\ntelemetry + commands qua SSE\n\nChức năng chính:\n- Sơ đồ vị trí trống/đã có xe theo từng khu\n- KPI sức chứa, tỷ lệ lấp đầy, lượt vào/ra và doanh thu\n- Lọc nhanh chỗ trống hoặc chỗ đã có xe\n- Trạng thái và lệnh mở/đóng cổng vào, cổng ra\n- Cảnh báo CO vượt ngưỡng, khẩn cấp và mất kết nối\n- GUI setup thêm/xóa khu, vị trí, field và lệnh cổng\n\nGhi chú:\n- ON mặc định nghĩa là vị trí đã có xe.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
-      "image": "/sample_dashboards/smart-parking/sample.svg",
-      "html": "/sample_dashboards/smart-parking/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/smart-parking/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "2 khu - 12 vị trí", "name": "Bãi đỗ xe thông minh", "description": "Giám sát vị trí trống, lượt xe, doanh thu, khí CO và điều khiển cổng bãi xe.", "html": "/sample_dashboards/smart-parking/dashboard_vi.html", "setup": { "page": "/sample_dashboards/smart-parking/setup_vi.html" } } },
-      "tags": ["parking", "occupancy", "gates", "telemetry", "commands", "realtime"],
-      "default-fields": [
-        { "field": "parking_entries_today", "kind": "number", "min": 40, "max": 160 }, { "field": "parking_exits_today", "kind": "number", "min": 30, "max": 150 }, { "field": "parking_revenue_today", "kind": "number", "min": 1500000, "max": 8000000 }, { "field": "parking_co_ppm", "kind": "timeseries", "min": 8, "max": 65 }, { "field": "parking_emergency", "kind": "onoff" }, { "field": "parking_gate_in", "kind": "onoff" }, { "field": "parking_gate_out", "kind": "onoff" },
-        { "field": "parking_a01", "kind": "onoff" }, { "field": "parking_a02", "kind": "onoff" }, { "field": "parking_a03", "kind": "onoff" }, { "field": "parking_a04", "kind": "onoff" }, { "field": "parking_a05", "kind": "onoff" }, { "field": "parking_a06", "kind": "onoff" },
-        { "field": "parking_b01", "kind": "onoff" }, { "field": "parking_b02", "kind": "onoff" }, { "field": "parking_b03", "kind": "onoff" }, { "field": "parking_b04", "kind": "onoff" }, { "field": "parking_b05", "kind": "onoff" }, { "field": "parking_b06", "kind": "onoff" }
-      ]
-    },
-    {
-      "id": "cold-storage-monitor",
-      "name": "Giám sát kho lạnh",
-      "description": "Tổng quan:\nDashboard giám sát nhiều kho lạnh theo thời gian thực, tập trung vào nhiệt độ, độ ẩm, cửa kho, máy nén, nguồn điện, công suất và cảnh báo.\n\nLoại:\ntelemetry + timeseries qua SSE\n\nChức năng chính:\n- KPI số kho trực tuyến, kho cảnh báo, nhiệt độ trung bình và tổng công suất\n- Biểu đồ nhiệt độ 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Ngưỡng nhiệt độ và độ ẩm riêng cho từng kho\n- Cảnh báo cửa mở, mất nguồn, nhiệt độ vượt ngưỡng, độ ẩm cao và alarm thiết bị\n- Trạng thái máy nén, nguồn và thời gian cập nhật cuối\n- GUI setup thêm/xóa kho, chỉnh ngưỡng và field\n\nGhi chú:\n- Có thể dùng một hoặc nhiều Device key.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend bổ sung.",
-      "image": "/sample_dashboards/cold-storage-monitor/sample.svg",
-      "html": "/sample_dashboards/cold-storage-monitor/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/cold-storage-monitor/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": { "vi": { "label": "3 kho tiêu chuẩn", "name": "Giám sát kho lạnh", "description": "Theo dõi nhiệt độ, độ ẩm, cửa, máy nén, nguồn điện và cảnh báo cho nhiều kho lạnh.", "html": "/sample_dashboards/cold-storage-monitor/dashboard_vi.html", "setup": { "page": "/sample_dashboards/cold-storage-monitor/setup_vi.html" } } },
-      "tags": ["cold-storage", "cold-chain", "monitoring", "alerts", "timeseries", "multi-device"],
-      "default-fields": [
-        { "field": "freezer_temperature", "kind": "timeseries", "min": -24, "max": -16 }, { "field": "freezer_humidity", "kind": "timeseries", "min": 60, "max": 88 }, { "field": "freezer_door", "kind": "onoff" }, { "field": "freezer_compressor", "kind": "onoff" }, { "field": "freezer_power", "kind": "onoff" }, { "field": "freezer_power_w", "kind": "timeseries", "min": 600, "max": 3500 }, { "field": "freezer_alarm", "kind": "onoff" },
-        { "field": "cooler_temperature", "kind": "timeseries", "min": 2.5, "max": 7.5 }, { "field": "cooler_humidity", "kind": "timeseries", "min": 55, "max": 82 }, { "field": "cooler_door", "kind": "onoff" }, { "field": "cooler_compressor", "kind": "onoff" }, { "field": "cooler_power", "kind": "onoff" }, { "field": "cooler_power_w", "kind": "timeseries", "min": 450, "max": 2600 }, { "field": "cooler_alarm", "kind": "onoff" },
-        { "field": "produce_temperature", "kind": "timeseries", "min": 8.5, "max": 13.5 }, { "field": "produce_humidity", "kind": "timeseries", "min": 65, "max": 92 }, { "field": "produce_door", "kind": "onoff" }, { "field": "produce_compressor", "kind": "onoff" }, { "field": "produce_power", "kind": "onoff" }, { "field": "produce_power_w", "kind": "timeseries", "min": 350, "max": 2200 }, { "field": "produce_alarm", "kind": "onoff" }
-      ]
-    },
-    {
-      "id": "rental-utilities",
-      "name": "Điện nước nhà trọ",
-      "description": "Tổng quan:\nDashboard quản lý điện, nước và tiền phòng cho nhà trọ. Tự tính lượng tiêu thụ trong tháng từ chỉ số đầu kỳ, áp dụng đơn giá, phí dịch vụ và hiển thị trạng thái thanh toán của từng phòng.\n\nLoại:\ntelemetry + timeseries + commands\n\nChức năng chính:\n- Tổng hợp số phòng, điện, nước và doanh thu dự kiến\n- Chi tiết tiền phòng, tiền điện, tiền nước, phí dịch vụ\n- Trạng thái đã/chưa thanh toán\n- Công suất tức thời và điều khiển nguồn điện từng phòng\n- Lọc phòng theo trạng thái thanh toán\n- GUI setup cho đơn giá, ngày thu, phòng, field và lệnh\n\nGhi chú:\n- Chỉ số tiêu thụ = chỉ số công tơ hiện tại trừ chỉ số đầu tháng trong config.\n- Có thể dùng một Device key chung hoặc Device key riêng cho từng phòng.\n- Context-aware với <<sessionid>> và <<syncid>>.",
-      "image": "/sample_dashboards/rental-utilities/sample.svg",
-      "html": "/sample_dashboards/rental-utilities/dashboard_vi.html",
-      "setup": { "page": "/sample_dashboards/rental-utilities/setup_vi.html" },
-      "defaultLocale": "vi",
-      "locales": {
-        "vi": {
-          "label": "4 phòng tiêu chuẩn",
-          "name": "Điện nước nhà trọ",
-          "description": "Quản lý chỉ số điện nước, tiền phòng, công suất, thanh toán và nguồn điện từng phòng.",
-          "html": "/sample_dashboards/rental-utilities/dashboard_vi.html",
-          "setup": { "page": "/sample_dashboards/rental-utilities/setup_vi.html" }
-        }
-      },
-      "tags": ["rental", "utilities", "billing", "energy", "multi-room", "context-aware"],
-      "default-fields": [
-        { "field": "p101_electricity_kwh", "kind": "timeseries", "min": 1250, "max": 1380 }, { "field": "p101_water_m3", "kind": "number", "min": 86, "max": 98 }, { "field": "p101_power_w", "kind": "timeseries", "min": 80, "max": 1800 }, { "field": "p101_paid", "kind": "onoff" }, { "field": "O101", "kind": "onoff" },
-        { "field": "p102_electricity_kwh", "kind": "timeseries", "min": 980, "max": 1140 }, { "field": "p102_water_m3", "kind": "number", "min": 63, "max": 76 }, { "field": "p102_power_w", "kind": "timeseries", "min": 100, "max": 2200 }, { "field": "p102_paid", "kind": "onoff" }, { "field": "O102", "kind": "onoff" },
-        { "field": "p201_electricity_kwh", "kind": "timeseries", "min": 1440, "max": 1580 }, { "field": "p201_water_m3", "kind": "number", "min": 102, "max": 116 }, { "field": "p201_power_w", "kind": "timeseries", "min": 60, "max": 1950 }, { "field": "p201_paid", "kind": "onoff" }, { "field": "O201", "kind": "onoff" },
-        { "field": "p202_electricity_kwh", "kind": "timeseries", "min": 720, "max": 880 }, { "field": "p202_water_m3", "kind": "number", "min": 48, "max": 62 }, { "field": "p202_power_w", "kind": "timeseries", "min": 120, "max": 2500 }, { "field": "p202_paid", "kind": "onoff" }, { "field": "O202", "kind": "onoff" }
-      ]
-    },
-    {
-      "id": "smart-home",
-      "name": "Nhà thông minh",
-      "description": "Tổng quan:\nBảng điều khiển nhà thông minh context-aware, tối ưu cho cả máy tính và điện thoại. Theo dõi môi trường, an ninh, điện năng và điều khiển đèn, điều hòa, rèm cửa theo thời gian thực.\n\nLoại:\ntelemetry + timeseries + commands\n\nCác tham số chính:\n- Môi trường: temperature, humidity, air_quality\n- Thiết bị: O1 (đèn), O2 (điều hòa), curtain (rèm)\n- An ninh: door_status, smoke\n- Năng lượng: power_w, energy_kwh\n- Lệnh: D1/D2 cho công tắc, D1O3'{value}' cho rèm và lệnh tắt toàn bộ đèn\n\nAPI cài vào thiết bị:\n#801=rosa.technology/api/<<sessionid>>/<<syncid>>\n\nGhi chú:\n- Context-aware: <<sessionid>> và <<syncid>> được thay tự động khi mở template.\n- Trang setup cho phép đổi tên dashboard, khu vực, Device key, field và lệnh.\n- Có thể nhân rộng groups[] để quản lý nhiều tầng hoặc nhiều bộ điều khiển.",
-      "image": "/sample_dashboards/smart-home/sample.svg",
-      "html": "/sample_dashboards/smart-home/dashboard_vi.html",
-      "setup": {
-        "page": "/sample_dashboards/smart-home/setup_vi.html"
-      },
-      "defaultLocale": "vi",
-      "locales": {
-        "vi": {
-          "label": "Bản tiêu chuẩn",
-          "name": "Nhà thông minh",
-          "description": "Bảng điều khiển nhà thông minh gồm môi trường, thiết bị, an ninh và năng lượng; có giao diện setup để cấu hình khu vực, Device key, field và lệnh.",
-          "html": "/sample_dashboards/smart-home/dashboard_vi.html",
-          "setup": {
-            "page": "/sample_dashboards/smart-home/setup_vi.html"
-          }
-        }
-      },
-      "tags": [
-        "smart-home",
-        "iot",
-        "security",
-        "energy",
-        "context-aware"
-      ],
-      "default-fields": [
-        { "field": "temperature", "kind": "timeseries", "min": 18, "max": 36 },
-        { "field": "humidity", "kind": "number", "min": 30, "max": 90 },
-        { "field": "air_quality", "kind": "number", "min": 10, "max": 180 },
-        { "field": "O1", "kind": "onoff" },
-        { "field": "O2", "kind": "onoff" },
-        { "field": "curtain", "kind": "number", "min": 0, "max": 100 },
-        { "field": "door_status", "kind": "onoff" },
-        { "field": "smoke", "kind": "onoff" },
-        { "field": "power_w", "kind": "number", "min": 100, "max": 3500 },
-        { "field": "energy_kwh", "kind": "number", "min": 0, "max": 30 }
-      ]
-    },
-    {
       "id": "media-only",
       "dataSources": [
         "device",
@@ -678,69 +462,6 @@
           "kind": "timeseries",
           "min": 40,
           "max": 80
-        }
-      ]
-    },
-    {
-      "id": "shrimp-feeding-mini",
-      "name": "Cho tôm ăn · IO Mini",
-      "description": "Mỗi ao dùng một IO Mini IO262. Thêm nhiều ao trên cùng dashboard. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
-      "html": "/sample_dashboards/shrimp-feeding-mini/dashboard_vi.html",
-      "setup": {
-        "page": "/sample_dashboards/shrimp-feeding-mini/setup_vi.html"
-      },
-      "sampleDatabase": "/sample_dashboards/shrimp-feeding-mini/sample.sqlite",
-      "default-fields": [
-        {
-          "field": "T",
-          "kind": "number",
-          "min": 17,
-          "max": 17
-        },
-        {
-          "field": "count",
-          "kind": "number",
-          "min": 1,
-          "max": 1
-        },
-        {
-          "field": "N",
-          "kind": "number",
-          "min": 4,
-          "max": 4
-        }
-      ],
-      "sampleDevice": "/sample_dashboards/shrimp-feeding-mini/shrimp-feeding-mini.iodata",
-      "image": "/sample_dashboards/shrimp-feeding-mini/sample.png",
-      "tags": [
-        "ao tôm",
-        "cho ăn",
-        "Vision",
-        "IO Mini"
-      ],
-      "defaultLocale": "vi",
-      "locales": {
-        "vi": {
-          "label": "Tiếng Việt",
-          "name": "Cho tôm ăn · IO Mini",
-          "description": "Mỗi ao dùng một IO Mini IO262. Thêm nhiều ao trên cùng dashboard. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
-          "html": "/sample_dashboards/shrimp-feeding-mini/dashboard_vi.html",
-          "setup": {
-            "page": "/sample_dashboards/shrimp-feeding-mini/setup_vi.html"
-          },
-          "sampleDatabase": "/sample_dashboards/shrimp-feeding-mini/sample.sqlite",
-          "sampleDevice": "/sample_dashboards/shrimp-feeding-mini/shrimp-feeding-mini.iodata"
-        }
-      },
-      "macro-examples": [
-        {
-          "label": "Lịch sử nhá · Ao 01",
-          "payload": {
-            "macro": "shrimp-history",
-            "device": "IO2620001",
-            "pond": 1,
-            "camera": "CAM01"
-          }
         }
       ]
     },
@@ -1514,6 +1235,50 @@
               "kind": "timeseries",
               "min": 0,
               "max": 1000
+            }
+          ]
+        },
+        "shrimp-feeding-vi": {
+          "label": "Cho tôm ăn · IO Mini",
+          "name": "Cho tôm ăn · IO Mini",
+          "description": "Mỗi ao dùng một IO Mini IO262. Thêm nhiều ao trên cùng dashboard. Điều chỉnh máy rải, vị trí hạ nhá và xem ảnh theo lượt.",
+          "html": "/sample_dashboards/shrimp-feeding-mini/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/shrimp-feeding-mini/setup_vi.html"
+          },
+          "sampleDevice": "/sample_dashboards/shrimp-feeding-mini/shrimp-feeding-mini.iodata",
+          "sampleDatabase": "/sample_dashboards/shrimp-feeding-mini/sample.sqlite",
+          "language": "vi",
+          "image": "/sample_dashboards/shrimp-feeding-mini/sample.png",
+          "default-fields": [
+            {
+              "field": "T",
+              "kind": "number",
+              "min": 17,
+              "max": 17
+            },
+            {
+              "field": "count",
+              "kind": "number",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "field": "N",
+              "kind": "number",
+              "min": 4,
+              "max": 4
+            }
+          ],
+          "macro-examples": [
+            {
+              "label": "Lịch sử nhá · Ao 01",
+              "payload": {
+                "macro": "shrimp-history",
+                "device": "IO2620001",
+                "pond": 1,
+                "camera": "CAM01"
+              }
             }
           ]
         }
@@ -2377,8 +2142,8 @@
     {
       "id": "mixer-management",
       "name": "Quản lý máy pha chế",
-      "description": "Tổng quan:\nTemplate quản lý máy pha chế tự động theo hướng database-first, dựng lại từ Bubble `/mixer_admin` và `/mixer`. Admin cấu hình distributor, máy, nhân viên, nguyên liệu, vị trí, menu, định lượng và link public; thiết bị đọc nguyên liệu/công thức theo batch thay vì tải toàn bộ một lần. Trang `/mixer` chạy qua iot-page và public macro, không render API key.\n\nLoại:\ndatabase + IoT pages + public macro API + secure command mẫu\n\nCác bảng chính:\n- mixer_distributors, mixer_machines, mixer_stages, mixer_machine_positions\n- mixer_menus, mixer_menu_ingredients, mixer_staff, mixer_links\n- mixer_works, mixer_transactions, mixer_events\n\nMacro Bubble-compatible:\n- mixer-io-get-positions\n- mixer-io-get-positions-8\n- mixer-io-get-allstages-8\n- mixer-io-query-menu\n- mixer-io-query-menu-bynum\n- mixer-io-done, mixer-io-done-noorder, mixer-io-cancel, mixer-io-update-consume\n\nMacro admin/public:\n- mixer-admin-state, mixer-admin-event-list, mixer-admin-warning-list\n- mixer-admin-save-*, mixer-admin-delete-*\n- mixer-link-state, mixer-link-create-order\n\nAPI cài vào thiết bị:\n#801=rosa.technology/api/<<sessionid>>/<<syncid>>\n\nVí dụ đọc vị trí theo batch:\nD23,#801,,\"data\",\"mixer-io-get-positions-8\",\"<<ioid>>\",1,2,3,4,5,6,7,8\n\nVí dụ đọc nguyên liệu theo batch:\nD23,#801,,\"data\",\"mixer-io-get-allstages-8\",\"<<ioid>>\",1,2,3,4,5,6,7,8\n\nGhi chú:\n- Context-aware: <<sessionid>>, <<syncid>> và <<ioid>> được thay tự động khi nạp template.\n- Có CRUD admin, import/export JSON, filter dữ liệu, cảnh báo cấu hình, phân trang log và public mobile order flow.\n- `io_key` chỉ là field legacy/admin, không render ở public `/mixer`.",
-      "image": "/sample_dashboards/mixer-management/sample.svg",
+      "description": "Quản lý máy pha chế, ngăn nguyên liệu và thực đơn từ một màn hình. Thêm, sửa nguyên liệu và chỉnh định lượng trực tiếp trong từng món. Quản lý nhân viên, liên kết đặt món và lịch sử vận hành.",
+      "image": "/sample_dashboards/mixer-management/sample.png",
       "html": "/sample_dashboards/mixer-management/dashboard_admin_vi.html",
       "setup": {
         "page": "/sample_dashboards/mixer-management/setup_vi.html"
@@ -2387,17 +2152,15 @@
       "tags": [
         "mixer",
         "database",
-        "iot-page",
-        "batch-api",
-        "bubble-rebuild"
+        "iot-page"
       ],
       "defaultLocale": "admin-vi",
       "locales": {
         "admin-vi": {
           "label": "Quản lý",
           "name": "Quản lý máy pha chế",
-          "description": "Tổng quan:\nDashboard quản lý máy pha chế tự động. Trang đọc SQLite macro để hiển thị máy, nguyên liệu, công thức và link mixer; có CRUD cho distributor/machine/staff/stage/menu/ingredient/position/link, import/export JSON cấu hình, filter theo distributor/từ khóa, cảnh báo cấu hình, phân trang event/work/transaction và public `/mixer` mobile order flow trong `system_pages`.\n\nLoại:\ndatabase + IoT pages + secure command mẫu\n\nMacro chính:\n- mixer-admin-state\n- mixer-admin-event-list\n- mixer-admin-warning-list\n- mixer-admin-save-*, mixer-admin-delete-*\n- mixer-link-state, mixer-link-create-order\n- mixer-io-get-positions\n- mixer-io-get-positions-8\n- mixer-io-get-allstages-8\n- mixer-io-query-menu\n- mixer-io-query-menu-bynum\n- mixer-io-done\n- mixer-io-done-noorder\n- mixer-io-cancel\n- mixer-io-update-consume\n\nGhi chú:\n- Setup page lưu cấu hình nháp cho dashboard.\n- DB mẫu có `system_pages.mixer-link-demo` với public macro allowlist để xác nhận public `/mixer` không lộ key.",
-          "image": "/sample_dashboards/mixer-management/sample.svg",
+          "description": "Quản lý máy pha chế, ngăn nguyên liệu và thực đơn từ một màn hình. Thêm, sửa nguyên liệu và chỉnh định lượng trực tiếp trong từng món. Quản lý nhân viên, liên kết đặt món và lịch sử vận hành.",
+          "image": "/sample_dashboards/mixer-management/sample.png",
           "html": "/sample_dashboards/mixer-management/dashboard_admin_vi.html",
           "setup": {
             "page": "/sample_dashboards/mixer-management/setup_vi.html"
@@ -2408,22 +2171,13 @@
       "default-fields": [],
       "macro-examples": [
         {
-          "label": "Đọc trạng thái quản lý",
+          "label": "Đọc danh mục",
           "payload": {
             "macro": "mixer-admin-state"
           }
         },
         {
-          "label": "Đọc vị trí nguyên liệu",
-          "payload": {
-            "macro": "mixer-io-get-positions",
-            "c1": "<<ioid>>",
-            "c2": 1
-          },
-          "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-get-positions\",\"<<ioid>>\",1"
-        },
-        {
-          "label": "Đọc vị trí theo batch 8",
+          "label": "Đọc ngăn máy",
           "payload": {
             "macro": "mixer-io-get-positions-8",
             "c1": "<<ioid>>",
@@ -2439,7 +2193,7 @@
           "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-get-positions-8\",\"<<ioid>>\",1,2,3,4,5,6,7,8"
         },
         {
-          "label": "Đọc nguyên liệu theo batch 8",
+          "label": "Đọc nguyên liệu",
           "payload": {
             "macro": "mixer-io-get-allstages-8",
             "c1": "<<ioid>>",
@@ -2453,108 +2207,6 @@
             "c9": 8
           },
           "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-get-allstages-8\",\"<<ioid>>\",1,2,3,4,5,6,7,8"
-        },
-        {
-          "label": "Tra công thức theo tên",
-          "payload": {
-            "macro": "mixer-io-query-menu",
-            "c1": "<<ioid>>",
-            "c2": "Cà phê"
-          }
-        },
-        {
-          "label": "Tra công thức theo số",
-          "payload": {
-            "macro": "mixer-io-query-menu-bynum",
-            "c1": "<<ioid>>",
-            "c2": 1
-          },
-          "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-query-menu-bynum\",\"<<ioid>>\",1"
-        },
-        {
-          "label": "Thiết bị báo xong đơn",
-          "payload": {
-            "macro": "mixer-io-done",
-            "c1": "<<ioid>>",
-            "c2": 1,
-            "c3": "12,30"
-          },
-          "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-done\",\"<<ioid>>\",1,\"12,30\""
-        },
-        {
-          "label": "Thiết bị cập nhật tiêu hao",
-          "payload": {
-            "macro": "mixer-io-update-consume",
-            "c1": "<<ioid>>",
-            "c2": "12,30,18,8"
-          },
-          "gatewayCommand": "D23,#801,,\"data\",\"mixer-io-update-consume\",\"<<ioid>>\",\"12,30,18,8\""
-        },
-        {
-          "label": "Admin lưu máy",
-          "payload": {
-            "macro": "mixer-admin-save-machine",
-            "machine_id": "MIXER-01",
-            "distributor_id": "DIST-DEMO",
-            "name": "Mixer 01",
-            "ioid": "<<ioid>>",
-            "io_key": "",
-            "realtime_url": "",
-            "last_order_no": 0,
-            "enabled": 1
-          }
-        },
-        {
-          "label": "Admin lưu vị trí máy",
-          "payload": {
-            "macro": "mixer-admin-save-position",
-            "machine_id": "MIXER-01",
-            "position_number": 1,
-            "stage_id": 1,
-            "sort_order": 1
-          }
-        },
-        {
-          "label": "Admin apply link /mixer",
-          "payload": {
-            "macro": "mixer-admin-save-link",
-            "link_id": "LINK-DEMO",
-            "distributor_id": "DIST-DEMO",
-            "machine_id": "MIXER-01",
-            "staff_id": "STAFF-DEMO",
-            "page_id": "mixer-link-demo",
-            "title": "Mixer 01",
-            "enabled": 1
-          }
-        },
-        {
-          "label": "Admin phân trang work",
-          "payload": {
-            "macro": "mixer-admin-event-list",
-            "dataset": "works",
-            "limit": 10,
-            "offset": 0
-          }
-        },
-        {
-          "label": "Public link state",
-          "payload": {
-            "macro": "mixer-link-state",
-            "link_id": "LINK-DEMO",
-            "machine_id": "MIXER-01",
-            "staff_id": "STAFF-DEMO"
-          }
-        },
-        {
-          "label": "Public tạo order",
-          "payload": {
-            "macro": "mixer-link-create-order",
-            "link_id": "LINK-DEMO",
-            "machine_id": "MIXER-01",
-            "staff_id": "STAFF-DEMO",
-            "menu_id": "MENU-COFFEE-MILK",
-            "client_request_id": "REQ-DEMO-001"
-          }
         }
       ]
     },
@@ -2763,6 +2415,1372 @@
       ]
     },
     {
+      "id": "fuel-price-network",
+      "name": "Quản lý bảng giá xăng dầu",
+      "description": "Tổng quan:\nDashboard bảng giá xăng dầu dành cho một trạm. Mỗi tài khoản/Device key đăng nhập chỉ xem và điều khiển trạm của mình, với bảng LED 5 chữ số theo hồ sơ kỹ thuật.\n\nLoại:\ntelemetry + commands + nguồn dữ liệu công khai qua frontend\n\nChức năng chính:\n- Quản lý 5 mặt hàng: E10 RON 95-V, E10 RON 95-III, E5 RON 92-II, DO 0,001S-V và DO 0,05S-II\n- Tải tự động giá Vùng 1/Vùng 2 từ Petrolimex hoặc nhập tay\n- Xem trước và xác nhận bảng giá trước khi gửi xuống thiết bị tính tiền\n- Theo dõi ACK phiên bản, kết nối, độ sáng và nhiệt bộ điều khiển\n- Chỉnh độ sáng ngay hoặc cấu hình nhiều mốc giờ/phút/độ sáng\n- Bảng log ghi lấy giá, gửi lệnh, lỗi và trạng thái kết nối realtime\n- GUI setup cho trạm, sản phẩm, lịch độ sáng, field và giao thức thiết bị\n\nGhi chú:\n- Không bao gồm Dầu hỏa và Mazút.\n- Mỗi tài khoản quản lý một trạm; trạm khác dùng tài khoản/Device key khác nhưng cùng giao diện.\n- Giá online chỉ được nạp vào vùng chờ duyệt, không tự động phát hành.\n- Giá đi một chiều từ ROSA xuống thiết bị; firmware chỉ phản hồi ACK đúng phiên bản sau khi áp dụng.\n- Mẫu lệnh PRICESET/BRIGHT/BRIGHTSCHEDULE phải đổi theo firmware thực tế.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/fuel-price-network/sample.svg",
+      "html": "/sample_dashboards/fuel-price-network/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/fuel-price-network/setup_vi.html"
+      },
+      "sampleDatabase": "/sample_dashboards/fuel-price-network/sample.sqlite",
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "1 trạm · 5 mặt hàng",
+          "name": "Quản lý bảng giá xăng dầu",
+          "description": "Một tài khoản quản lý một trạm, gồm 5 mặt hàng, lịch độ sáng, log và ACK thiết bị.",
+          "html": "/sample_dashboards/fuel-price-network/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/fuel-price-network/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "fuel",
+        "price-board",
+        "petrolimex",
+        "single-station",
+        "commands",
+        "brightness-schedule",
+        "logs",
+        "realtime"
+      ],
+      "default-fields": [
+        {
+          "field": "fuel_online",
+          "kind": "onoff"
+        },
+        {
+          "field": "fuel_ack_version",
+          "kind": "number",
+          "min": 20260101000000,
+          "max": 20991231235959
+        },
+        {
+          "field": "fuel_settings_ack",
+          "kind": "number",
+          "min": 20260101000000,
+          "max": 20991231235959
+        },
+        {
+          "field": "fuel_brightness",
+          "kind": "number",
+          "min": 4,
+          "max": 10
+        },
+        {
+          "field": "fuel_controller_temp",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 52
+        }
+      ],
+      "macro-examples": [
+        {
+          "label": "Đọc cài đặt bảng LED",
+          "payload": {
+            "macro": "fuel-settings-state",
+            "station_id": "default"
+          }
+        },
+        {
+          "label": "Đọc log điều khiển",
+          "payload": {
+            "macro": "fuel-audit-list",
+            "category": "control",
+            "limit": 100
+          }
+        },
+        {
+          "label": "Đọc log cài đặt",
+          "payload": {
+            "macro": "fuel-audit-list",
+            "category": "setting",
+            "limit": 100
+          }
+        },
+        {
+          "label": "Ghi log thử nghiệm",
+          "payload": {
+            "macro": "fuel-audit-write",
+            "category": "system",
+            "action": "test",
+            "status": "success",
+            "station_id": "default",
+            "detail": "Kiểm tra ghi log SQLite"
+          }
+        }
+      ]
+    },
+    {
+      "id": "smart-livestock",
+      "name": "Chăn nuôi thông minh",
+      "description": "Tổng quan:\nDashboard vận hành trang trại chuồng kín theo thời gian thực, kết hợp vi khí hậu, khí độc, sức khỏe đàn, thức ăn, nước uống và thiết bị.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI nhiệt độ, NH₃, mức silo thức ăn và bồn nước\n- Theo dõi độ ẩm, CO₂, công suất điện và biểu đồ nhiệt độ/NH₃\n- Quản lý nhiều khu chuồng với số lượng đàn, mức hoạt động, thức ăn, nước uống và hao hụt\n- Cảnh báo nhiệt độ, độ ẩm, NH₃, CO₂, thiếu nước, thiếu thức ăn và hoạt động đàn thấp\n- Điều khiển quạt, làm mát, cấp thức ăn và bơm nước có xác nhận\n- GUI setup cho field, ngưỡng, lệnh và từng khu chuồng\n\nGhi chú:\n- Cấu hình mặc định minh họa trang trại heo thịt chuồng kín; có thể đổi tên và field cho gia cầm hoặc vật nuôi khác.\n- Cảnh báo sức khỏe chỉ hỗ trợ vận hành, không thay thế chẩn đoán thú y.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/smart-livestock/sample.svg",
+      "html": "/sample_dashboards/smart-livestock/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/smart-livestock/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "3 khu chuồng tiêu chuẩn",
+          "name": "Chăn nuôi thông minh",
+          "description": "Giám sát vi khí hậu, khí độc, đàn vật nuôi, thức ăn, nước uống và thiết bị chuồng nuôi.",
+          "html": "/sample_dashboards/smart-livestock/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/smart-livestock/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "livestock",
+        "farm",
+        "climate",
+        "animal-health",
+        "feeding",
+        "commands",
+        "timeseries"
+      ],
+      "default-fields": [
+        {
+          "field": "lv_air_temperature",
+          "kind": "timeseries",
+          "min": 17,
+          "max": 34
+        },
+        {
+          "field": "lv_air_humidity",
+          "kind": "timeseries",
+          "min": 45,
+          "max": 88
+        },
+        {
+          "field": "lv_ammonia_ppm",
+          "kind": "timeseries",
+          "min": 5,
+          "max": 28
+        },
+        {
+          "field": "lv_co2_ppm",
+          "kind": "timeseries",
+          "min": 700,
+          "max": 3200
+        },
+        {
+          "field": "lv_water_tank_pct",
+          "kind": "number",
+          "min": 10,
+          "max": 100
+        },
+        {
+          "field": "lv_feed_silo_pct",
+          "kind": "number",
+          "min": 8,
+          "max": 100
+        },
+        {
+          "field": "lv_power_kw",
+          "kind": "timeseries",
+          "min": 4,
+          "max": 38
+        },
+        {
+          "field": "lv_fan",
+          "kind": "onoff"
+        },
+        {
+          "field": "lv_cooling",
+          "kind": "onoff"
+        },
+        {
+          "field": "lv_feeder",
+          "kind": "onoff"
+        },
+        {
+          "field": "lv_water_pump",
+          "kind": "onoff"
+        },
+        {
+          "field": "lv_alarm",
+          "kind": "onoff"
+        },
+        {
+          "field": "lv_a_temperature",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 33
+        },
+        {
+          "field": "lv_a_ammonia_ppm",
+          "kind": "timeseries",
+          "min": 6,
+          "max": 27
+        },
+        {
+          "field": "lv_a_water_lpm",
+          "kind": "timeseries",
+          "min": 8,
+          "max": 35
+        },
+        {
+          "field": "lv_a_feed_today_kg",
+          "kind": "number",
+          "min": 450,
+          "max": 1300
+        },
+        {
+          "field": "lv_a_animal_count",
+          "kind": "number",
+          "min": 430,
+          "max": 500
+        },
+        {
+          "field": "lv_a_activity_pct",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 90
+        },
+        {
+          "field": "lv_a_mortality_today",
+          "kind": "number",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "field": "lv_b_temperature",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 33
+        },
+        {
+          "field": "lv_b_ammonia_ppm",
+          "kind": "timeseries",
+          "min": 6,
+          "max": 27
+        },
+        {
+          "field": "lv_b_water_lpm",
+          "kind": "timeseries",
+          "min": 8,
+          "max": 35
+        },
+        {
+          "field": "lv_b_feed_today_kg",
+          "kind": "number",
+          "min": 430,
+          "max": 1250
+        },
+        {
+          "field": "lv_b_animal_count",
+          "kind": "number",
+          "min": 420,
+          "max": 490
+        },
+        {
+          "field": "lv_b_activity_pct",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 90
+        },
+        {
+          "field": "lv_b_mortality_today",
+          "kind": "number",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "field": "lv_c_temperature",
+          "kind": "timeseries",
+          "min": 19,
+          "max": 31
+        },
+        {
+          "field": "lv_c_ammonia_ppm",
+          "kind": "timeseries",
+          "min": 5,
+          "max": 22
+        },
+        {
+          "field": "lv_c_water_lpm",
+          "kind": "timeseries",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "field": "lv_c_feed_today_kg",
+          "kind": "number",
+          "min": 15,
+          "max": 80
+        },
+        {
+          "field": "lv_c_animal_count",
+          "kind": "number",
+          "min": 5,
+          "max": 35
+        },
+        {
+          "field": "lv_c_activity_pct",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 85
+        },
+        {
+          "field": "lv_c_mortality_today",
+          "kind": "number",
+          "min": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "ev-charging-station",
+      "name": "Trạm sạc xe điện",
+      "description": "Tổng quan:\nDashboard vận hành trạm sạc xe điện hỗn hợp DC/AC theo thời gian thực, kết hợp giám sát điểm sạc, phụ tải nguồn lưới, điện mặt trời, điện năng và doanh thu.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI công suất trạm, điện năng, doanh thu và số điểm sạc sẵn sàng\n- Theo dõi nguồn lưới, điện mặt trời và giới hạn công suất trạm\n- Biểu đồ công suất theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Trạng thái kết nối xe, đang sạc, SOC, công suất, điện năng phiên và thời gian sạc\n- Cảnh báo lỗi trụ, quá nhiệt đầu nối, dừng khẩn cấp và vượt giới hạn phụ tải\n- Gửi lệnh bắt đầu/dừng sạc có bước xác nhận\n- GUI setup cho field, lệnh, biểu giá, ngưỡng và từng điểm sạc\n\nGhi chú:\n- Mặc định gồm 2 điểm DC nhanh và 2 điểm AC.\n- Thanh toán và tài khoản khách hàng không nằm trong phạm vi frontend-only của template.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/ev-charging-station/sample.svg",
+      "html": "/sample_dashboards/ev-charging-station/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/ev-charging-station/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "2 DC + 2 AC",
+          "name": "Trạm sạc xe điện",
+          "description": "Giám sát điểm sạc, phụ tải nguồn lưới, điện mặt trời, điện năng, doanh thu và cảnh báo vận hành.",
+          "html": "/sample_dashboards/ev-charging-station/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/ev-charging-station/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "ev",
+        "charging",
+        "energy",
+        "station",
+        "commands",
+        "timeseries",
+        "realtime"
+      ],
+      "default-fields": [
+        {
+          "field": "ev_grid_power_kw",
+          "kind": "timeseries",
+          "min": 20,
+          "max": 220
+        },
+        {
+          "field": "ev_solar_power_kw",
+          "kind": "timeseries",
+          "min": 0,
+          "max": 65
+        },
+        {
+          "field": "ev_energy_today_kwh",
+          "kind": "number",
+          "min": 120,
+          "max": 900
+        },
+        {
+          "field": "ev_revenue_today",
+          "kind": "number",
+          "min": 400000,
+          "max": 3200000
+        },
+        {
+          "field": "ev_sessions_today",
+          "kind": "number",
+          "min": 4,
+          "max": 45
+        },
+        {
+          "field": "ev_emergency",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc01_connected",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc01_charging",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc01_power_kw",
+          "kind": "timeseries",
+          "min": 0,
+          "max": 120
+        },
+        {
+          "field": "ev_dc01_session_kwh",
+          "kind": "number",
+          "min": 0,
+          "max": 75
+        },
+        {
+          "field": "ev_dc01_soc_pct",
+          "kind": "timeseries",
+          "min": 10,
+          "max": 95
+        },
+        {
+          "field": "ev_dc01_duration_min",
+          "kind": "number",
+          "min": 0,
+          "max": 90
+        },
+        {
+          "field": "ev_dc01_temp_c",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 72
+        },
+        {
+          "field": "ev_dc01_fault",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc02_connected",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc02_charging",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_dc02_power_kw",
+          "kind": "timeseries",
+          "min": 0,
+          "max": 120
+        },
+        {
+          "field": "ev_dc02_session_kwh",
+          "kind": "number",
+          "min": 0,
+          "max": 75
+        },
+        {
+          "field": "ev_dc02_soc_pct",
+          "kind": "timeseries",
+          "min": 10,
+          "max": 95
+        },
+        {
+          "field": "ev_dc02_duration_min",
+          "kind": "number",
+          "min": 0,
+          "max": 90
+        },
+        {
+          "field": "ev_dc02_temp_c",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 72
+        },
+        {
+          "field": "ev_dc02_fault",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac01_connected",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac01_charging",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac01_power_kw",
+          "kind": "timeseries",
+          "min": 0,
+          "max": 22
+        },
+        {
+          "field": "ev_ac01_session_kwh",
+          "kind": "number",
+          "min": 0,
+          "max": 45
+        },
+        {
+          "field": "ev_ac01_soc_pct",
+          "kind": "timeseries",
+          "min": 10,
+          "max": 95
+        },
+        {
+          "field": "ev_ac01_duration_min",
+          "kind": "number",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "field": "ev_ac01_temp_c",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 60
+        },
+        {
+          "field": "ev_ac01_fault",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac02_connected",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac02_charging",
+          "kind": "onoff"
+        },
+        {
+          "field": "ev_ac02_power_kw",
+          "kind": "timeseries",
+          "min": 0,
+          "max": 22
+        },
+        {
+          "field": "ev_ac02_session_kwh",
+          "kind": "number",
+          "min": 0,
+          "max": 45
+        },
+        {
+          "field": "ev_ac02_soc_pct",
+          "kind": "timeseries",
+          "min": 10,
+          "max": 95
+        },
+        {
+          "field": "ev_ac02_duration_min",
+          "kind": "number",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "field": "ev_ac02_temp_c",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 60
+        },
+        {
+          "field": "ev_ac02_fault",
+          "kind": "onoff"
+        }
+      ]
+    },
+    {
+      "id": "factory-energy-monitor",
+      "name": "Giám sát điện năng nhà xưởng",
+      "description": "Tổng quan:\nDashboard giám sát điện năng nhiều khu vực trong nhà xưởng theo thời gian thực, tập trung vào phụ tải, chất lượng điện 3 pha, điện năng và chi phí.\n\nLoại:\ntelemetry + timeseries qua SSE\n\nChức năng chính:\n- KPI tổng công suất, điện năng hôm nay, chi phí tạm tính và hệ số công suất\n- Biểu đồ công suất theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Theo dõi điện áp và dòng điện từng pha L1/L2/L3\n- Phân bổ phụ tải giữa các khu vực\n- Cảnh báo điện áp, tần số, hệ số công suất, mất cân bằng dòng và quá tải\n- GUI setup cho đơn giá điện, ngưỡng, Device key và field của từng đồng hồ\n\nGhi chú:\n- Đây là dashboard giám sát, không phát lệnh đóng/cắt máy cắt từ xa.\n- Có thể dùng một hoặc nhiều Device key.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/factory-energy-monitor/sample.svg",
+      "html": "/sample_dashboards/factory-energy-monitor/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/factory-energy-monitor/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "3 khu vực tiêu chuẩn",
+          "name": "Giám sát điện năng nhà xưởng",
+          "description": "Theo dõi phụ tải, chất lượng điện 3 pha, điện năng và chi phí cho nhiều khu vực nhà xưởng.",
+          "html": "/sample_dashboards/factory-energy-monitor/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/factory-energy-monitor/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "energy",
+        "factory",
+        "three-phase",
+        "power-quality",
+        "monitoring",
+        "timeseries",
+        "multi-device"
+      ],
+      "default-fields": [
+        {
+          "field": "press_voltage_l1",
+          "kind": "timeseries",
+          "min": 208,
+          "max": 235
+        },
+        {
+          "field": "press_voltage_l2",
+          "kind": "timeseries",
+          "min": 208,
+          "max": 235
+        },
+        {
+          "field": "press_voltage_l3",
+          "kind": "timeseries",
+          "min": 208,
+          "max": 235
+        },
+        {
+          "field": "press_current_l1",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 85
+        },
+        {
+          "field": "press_current_l2",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 85
+        },
+        {
+          "field": "press_current_l3",
+          "kind": "timeseries",
+          "min": 25,
+          "max": 85
+        },
+        {
+          "field": "press_power_kw",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 62
+        },
+        {
+          "field": "press_energy_today_kwh",
+          "kind": "number",
+          "min": 120,
+          "max": 520
+        },
+        {
+          "field": "press_power_factor",
+          "kind": "number",
+          "min": 0.76,
+          "max": 0.99
+        },
+        {
+          "field": "press_frequency_hz",
+          "kind": "timeseries",
+          "min": 49.6,
+          "max": 50.4
+        },
+        {
+          "field": "pack_voltage_l1",
+          "kind": "timeseries",
+          "min": 210,
+          "max": 232
+        },
+        {
+          "field": "pack_voltage_l2",
+          "kind": "timeseries",
+          "min": 210,
+          "max": 232
+        },
+        {
+          "field": "pack_voltage_l3",
+          "kind": "timeseries",
+          "min": 210,
+          "max": 232
+        },
+        {
+          "field": "pack_current_l1",
+          "kind": "timeseries",
+          "min": 12,
+          "max": 45
+        },
+        {
+          "field": "pack_current_l2",
+          "kind": "timeseries",
+          "min": 12,
+          "max": 45
+        },
+        {
+          "field": "pack_current_l3",
+          "kind": "timeseries",
+          "min": 12,
+          "max": 45
+        },
+        {
+          "field": "pack_power_kw",
+          "kind": "timeseries",
+          "min": 8,
+          "max": 35
+        },
+        {
+          "field": "pack_energy_today_kwh",
+          "kind": "number",
+          "min": 70,
+          "max": 280
+        },
+        {
+          "field": "pack_power_factor",
+          "kind": "number",
+          "min": 0.8,
+          "max": 0.99
+        },
+        {
+          "field": "pack_frequency_hz",
+          "kind": "timeseries",
+          "min": 49.6,
+          "max": 50.4
+        },
+        {
+          "field": "utility_voltage_l1",
+          "kind": "timeseries",
+          "min": 206,
+          "max": 234
+        },
+        {
+          "field": "utility_voltage_l2",
+          "kind": "timeseries",
+          "min": 206,
+          "max": 234
+        },
+        {
+          "field": "utility_voltage_l3",
+          "kind": "timeseries",
+          "min": 206,
+          "max": 234
+        },
+        {
+          "field": "utility_current_l1",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 60
+        },
+        {
+          "field": "utility_current_l2",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 60
+        },
+        {
+          "field": "utility_current_l3",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 60
+        },
+        {
+          "field": "utility_power_kw",
+          "kind": "timeseries",
+          "min": 12,
+          "max": 48
+        },
+        {
+          "field": "utility_energy_today_kwh",
+          "kind": "number",
+          "min": 90,
+          "max": 360
+        },
+        {
+          "field": "utility_power_factor",
+          "kind": "number",
+          "min": 0.78,
+          "max": 0.99
+        },
+        {
+          "field": "utility_frequency_hz",
+          "kind": "timeseries",
+          "min": 49.6,
+          "max": 50.4
+        }
+      ]
+    },
+    {
+      "id": "smart-greenhouse",
+      "name": "Nhà kính thông minh",
+      "description": "Tổng quan:\nDashboard vận hành nhà kính theo thời gian thực, kết hợp vi khí hậu, độ ẩm đất, bồn nước và điều khiển thiết bị.\n\nLoại:\ntelemetry + timeseries + commands qua SSE\n\nChức năng chính:\n- KPI nhiệt độ, độ ẩm không khí, mực nước và độ ẩm đất trung bình\n- Theo dõi ánh sáng, CO₂, EC và pH\n- Biểu đồ nhiệt độ và độ ẩm theo 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Cảnh báo nhiệt độ, độ ẩm, CO₂, nước và độ ẩm đất ngoài ngưỡng\n- Điều khiển bơm tưới, quạt, phun sương, mái che và đèn trồng cây\n- Quản lý nhiều khu vực trồng với cảm biến đất và van tưới riêng\n- GUI setup cho field, ngưỡng, lệnh và khu vực trồng\n\nGhi chú:\n- Cảnh báo được suy ra từ telemetry và ngưỡng cấu hình.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/smart-greenhouse/sample.svg",
+      "html": "/sample_dashboards/smart-greenhouse/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/smart-greenhouse/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "3 khu vực tiêu chuẩn",
+          "name": "Nhà kính thông minh",
+          "description": "Giám sát vi khí hậu, độ ẩm đất, bồn nước và điều khiển hệ thống nhà kính.",
+          "html": "/sample_dashboards/smart-greenhouse/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/smart-greenhouse/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "greenhouse",
+        "agriculture",
+        "irrigation",
+        "climate",
+        "telemetry",
+        "commands",
+        "realtime"
+      ],
+      "default-fields": [
+        {
+          "field": "gh_air_temperature",
+          "kind": "timeseries",
+          "min": 16,
+          "max": 38
+        },
+        {
+          "field": "gh_air_humidity",
+          "kind": "timeseries",
+          "min": 38,
+          "max": 92
+        },
+        {
+          "field": "gh_light_lux",
+          "kind": "timeseries",
+          "min": 4000,
+          "max": 70000
+        },
+        {
+          "field": "gh_co2_ppm",
+          "kind": "timeseries",
+          "min": 350,
+          "max": 1250
+        },
+        {
+          "field": "gh_water_level_pct",
+          "kind": "number",
+          "min": 15,
+          "max": 100
+        },
+        {
+          "field": "gh_ec_ms",
+          "kind": "number",
+          "min": 0.8,
+          "max": 2.8
+        },
+        {
+          "field": "gh_ph",
+          "kind": "number",
+          "min": 5.3,
+          "max": 7.5
+        },
+        {
+          "field": "gh_pump",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_fan",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_mist",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_roof",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_grow_light",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_alarm",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_soil_a",
+          "kind": "timeseries",
+          "min": 22,
+          "max": 78
+        },
+        {
+          "field": "gh_valve_a",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_soil_b",
+          "kind": "timeseries",
+          "min": 28,
+          "max": 84
+        },
+        {
+          "field": "gh_valve_b",
+          "kind": "onoff"
+        },
+        {
+          "field": "gh_soil_c",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 72
+        },
+        {
+          "field": "gh_valve_c",
+          "kind": "onoff"
+        }
+      ]
+    },
+    {
+      "id": "smart-parking",
+      "name": "Bãi đỗ xe thông minh",
+      "description": "Tổng quan:\nDashboard vận hành bãi đỗ xe theo thời gian thực với sơ đồ chỗ trống, lượt xe, doanh thu, môi trường và điều khiển cổng.\n\nLoại:\ntelemetry + commands qua SSE\n\nChức năng chính:\n- Sơ đồ vị trí trống/đã có xe theo từng khu\n- KPI sức chứa, tỷ lệ lấp đầy, lượt vào/ra và doanh thu\n- Lọc nhanh chỗ trống hoặc chỗ đã có xe\n- Trạng thái và lệnh mở/đóng cổng vào, cổng ra\n- Cảnh báo CO vượt ngưỡng, khẩn cấp và mất kết nối\n- GUI setup thêm/xóa khu, vị trí, field và lệnh cổng\n\nGhi chú:\n- ON mặc định nghĩa là vị trí đã có xe.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend hoặc database bổ sung.",
+      "image": "/sample_dashboards/smart-parking/sample.svg",
+      "html": "/sample_dashboards/smart-parking/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/smart-parking/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "2 khu - 12 vị trí",
+          "name": "Bãi đỗ xe thông minh",
+          "description": "Giám sát vị trí trống, lượt xe, doanh thu, khí CO và điều khiển cổng bãi xe.",
+          "html": "/sample_dashboards/smart-parking/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/smart-parking/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "parking",
+        "occupancy",
+        "gates",
+        "telemetry",
+        "commands",
+        "realtime"
+      ],
+      "default-fields": [
+        {
+          "field": "parking_entries_today",
+          "kind": "number",
+          "min": 40,
+          "max": 160
+        },
+        {
+          "field": "parking_exits_today",
+          "kind": "number",
+          "min": 30,
+          "max": 150
+        },
+        {
+          "field": "parking_revenue_today",
+          "kind": "number",
+          "min": 1500000,
+          "max": 8000000
+        },
+        {
+          "field": "parking_co_ppm",
+          "kind": "timeseries",
+          "min": 8,
+          "max": 65
+        },
+        {
+          "field": "parking_emergency",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_gate_in",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_gate_out",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a01",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a02",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a03",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a04",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a05",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_a06",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b01",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b02",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b03",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b04",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b05",
+          "kind": "onoff"
+        },
+        {
+          "field": "parking_b06",
+          "kind": "onoff"
+        }
+      ]
+    },
+    {
+      "id": "cold-storage-monitor",
+      "name": "Giám sát kho lạnh",
+      "description": "Tổng quan:\nDashboard giám sát nhiều kho lạnh theo thời gian thực, tập trung vào nhiệt độ, độ ẩm, cửa kho, máy nén, nguồn điện, công suất và cảnh báo.\n\nLoại:\ntelemetry + timeseries qua SSE\n\nChức năng chính:\n- KPI số kho trực tuyến, kho cảnh báo, nhiệt độ trung bình và tổng công suất\n- Biểu đồ nhiệt độ 1 giờ, 6 giờ, 24 giờ hoặc 7 ngày\n- Ngưỡng nhiệt độ và độ ẩm riêng cho từng kho\n- Cảnh báo cửa mở, mất nguồn, nhiệt độ vượt ngưỡng, độ ẩm cao và alarm thiết bị\n- Trạng thái máy nén, nguồn và thời gian cập nhật cuối\n- GUI setup thêm/xóa kho, chỉnh ngưỡng và field\n\nGhi chú:\n- Có thể dùng một hoặc nhiều Device key.\n- Context-aware với <<sessionid>> và <<syncid>>.\n- Không cần backend bổ sung.",
+      "image": "/sample_dashboards/cold-storage-monitor/sample.svg",
+      "html": "/sample_dashboards/cold-storage-monitor/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/cold-storage-monitor/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "3 kho tiêu chuẩn",
+          "name": "Giám sát kho lạnh",
+          "description": "Theo dõi nhiệt độ, độ ẩm, cửa, máy nén, nguồn điện và cảnh báo cho nhiều kho lạnh.",
+          "html": "/sample_dashboards/cold-storage-monitor/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/cold-storage-monitor/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "cold-storage",
+        "cold-chain",
+        "monitoring",
+        "alerts",
+        "timeseries",
+        "multi-device"
+      ],
+      "default-fields": [
+        {
+          "field": "freezer_temperature",
+          "kind": "timeseries",
+          "min": -24,
+          "max": -16
+        },
+        {
+          "field": "freezer_humidity",
+          "kind": "timeseries",
+          "min": 60,
+          "max": 88
+        },
+        {
+          "field": "freezer_door",
+          "kind": "onoff"
+        },
+        {
+          "field": "freezer_compressor",
+          "kind": "onoff"
+        },
+        {
+          "field": "freezer_power",
+          "kind": "onoff"
+        },
+        {
+          "field": "freezer_power_w",
+          "kind": "timeseries",
+          "min": 600,
+          "max": 3500
+        },
+        {
+          "field": "freezer_alarm",
+          "kind": "onoff"
+        },
+        {
+          "field": "cooler_temperature",
+          "kind": "timeseries",
+          "min": 2.5,
+          "max": 7.5
+        },
+        {
+          "field": "cooler_humidity",
+          "kind": "timeseries",
+          "min": 55,
+          "max": 82
+        },
+        {
+          "field": "cooler_door",
+          "kind": "onoff"
+        },
+        {
+          "field": "cooler_compressor",
+          "kind": "onoff"
+        },
+        {
+          "field": "cooler_power",
+          "kind": "onoff"
+        },
+        {
+          "field": "cooler_power_w",
+          "kind": "timeseries",
+          "min": 450,
+          "max": 2600
+        },
+        {
+          "field": "cooler_alarm",
+          "kind": "onoff"
+        },
+        {
+          "field": "produce_temperature",
+          "kind": "timeseries",
+          "min": 8.5,
+          "max": 13.5
+        },
+        {
+          "field": "produce_humidity",
+          "kind": "timeseries",
+          "min": 65,
+          "max": 92
+        },
+        {
+          "field": "produce_door",
+          "kind": "onoff"
+        },
+        {
+          "field": "produce_compressor",
+          "kind": "onoff"
+        },
+        {
+          "field": "produce_power",
+          "kind": "onoff"
+        },
+        {
+          "field": "produce_power_w",
+          "kind": "timeseries",
+          "min": 350,
+          "max": 2200
+        },
+        {
+          "field": "produce_alarm",
+          "kind": "onoff"
+        }
+      ]
+    },
+    {
+      "id": "rental-utilities",
+      "name": "Điện nước nhà trọ",
+      "description": "Tổng quan:\nDashboard quản lý điện, nước và tiền phòng cho nhà trọ. Tự tính lượng tiêu thụ trong tháng từ chỉ số đầu kỳ, áp dụng đơn giá, phí dịch vụ và hiển thị trạng thái thanh toán của từng phòng.\n\nLoại:\ntelemetry + timeseries + commands\n\nChức năng chính:\n- Tổng hợp số phòng, điện, nước và doanh thu dự kiến\n- Chi tiết tiền phòng, tiền điện, tiền nước, phí dịch vụ\n- Trạng thái đã/chưa thanh toán\n- Công suất tức thời và điều khiển nguồn điện từng phòng\n- Lọc phòng theo trạng thái thanh toán\n- GUI setup cho đơn giá, ngày thu, phòng, field và lệnh\n\nGhi chú:\n- Chỉ số tiêu thụ = chỉ số công tơ hiện tại trừ chỉ số đầu tháng trong config.\n- Có thể dùng một Device key chung hoặc Device key riêng cho từng phòng.\n- Context-aware với <<sessionid>> và <<syncid>>.",
+      "image": "/sample_dashboards/rental-utilities/sample.svg",
+      "html": "/sample_dashboards/rental-utilities/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/rental-utilities/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "4 phòng tiêu chuẩn",
+          "name": "Điện nước nhà trọ",
+          "description": "Quản lý chỉ số điện nước, tiền phòng, công suất, thanh toán và nguồn điện từng phòng.",
+          "html": "/sample_dashboards/rental-utilities/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/rental-utilities/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "rental",
+        "utilities",
+        "billing",
+        "energy",
+        "multi-room",
+        "context-aware"
+      ],
+      "default-fields": [
+        {
+          "field": "p101_electricity_kwh",
+          "kind": "timeseries",
+          "min": 1250,
+          "max": 1380
+        },
+        {
+          "field": "p101_water_m3",
+          "kind": "number",
+          "min": 86,
+          "max": 98
+        },
+        {
+          "field": "p101_power_w",
+          "kind": "timeseries",
+          "min": 80,
+          "max": 1800
+        },
+        {
+          "field": "p101_paid",
+          "kind": "onoff"
+        },
+        {
+          "field": "O101",
+          "kind": "onoff"
+        },
+        {
+          "field": "p102_electricity_kwh",
+          "kind": "timeseries",
+          "min": 980,
+          "max": 1140
+        },
+        {
+          "field": "p102_water_m3",
+          "kind": "number",
+          "min": 63,
+          "max": 76
+        },
+        {
+          "field": "p102_power_w",
+          "kind": "timeseries",
+          "min": 100,
+          "max": 2200
+        },
+        {
+          "field": "p102_paid",
+          "kind": "onoff"
+        },
+        {
+          "field": "O102",
+          "kind": "onoff"
+        },
+        {
+          "field": "p201_electricity_kwh",
+          "kind": "timeseries",
+          "min": 1440,
+          "max": 1580
+        },
+        {
+          "field": "p201_water_m3",
+          "kind": "number",
+          "min": 102,
+          "max": 116
+        },
+        {
+          "field": "p201_power_w",
+          "kind": "timeseries",
+          "min": 60,
+          "max": 1950
+        },
+        {
+          "field": "p201_paid",
+          "kind": "onoff"
+        },
+        {
+          "field": "O201",
+          "kind": "onoff"
+        },
+        {
+          "field": "p202_electricity_kwh",
+          "kind": "timeseries",
+          "min": 720,
+          "max": 880
+        },
+        {
+          "field": "p202_water_m3",
+          "kind": "number",
+          "min": 48,
+          "max": 62
+        },
+        {
+          "field": "p202_power_w",
+          "kind": "timeseries",
+          "min": 120,
+          "max": 2500
+        },
+        {
+          "field": "p202_paid",
+          "kind": "onoff"
+        },
+        {
+          "field": "O202",
+          "kind": "onoff"
+        }
+      ]
+    },
+    {
+      "id": "smart-home",
+      "name": "Nhà thông minh",
+      "description": "Tổng quan:\nBảng điều khiển nhà thông minh context-aware, tối ưu cho cả máy tính và điện thoại. Theo dõi môi trường, an ninh, điện năng và điều khiển đèn, điều hòa, rèm cửa theo thời gian thực.\n\nLoại:\ntelemetry + timeseries + commands\n\nCác tham số chính:\n- Môi trường: temperature, humidity, air_quality\n- Thiết bị: O1 (đèn), O2 (điều hòa), curtain (rèm)\n- An ninh: door_status, smoke\n- Năng lượng: power_w, energy_kwh\n- Lệnh: D1/D2 cho công tắc, D1O3'{value}' cho rèm và lệnh tắt toàn bộ đèn\n\nAPI cài vào thiết bị:\n#801=rosa.technology/api/<<sessionid>>/<<syncid>>\n\nGhi chú:\n- Context-aware: <<sessionid>> và <<syncid>> được thay tự động khi mở template.\n- Trang setup cho phép đổi tên dashboard, khu vực, Device key, field và lệnh.\n- Có thể nhân rộng groups[] để quản lý nhiều tầng hoặc nhiều bộ điều khiển.",
+      "image": "/sample_dashboards/smart-home/sample.svg",
+      "html": "/sample_dashboards/smart-home/dashboard_vi.html",
+      "setup": {
+        "page": "/sample_dashboards/smart-home/setup_vi.html"
+      },
+      "defaultLocale": "vi",
+      "locales": {
+        "vi": {
+          "label": "Bản tiêu chuẩn",
+          "name": "Nhà thông minh",
+          "description": "Bảng điều khiển nhà thông minh gồm môi trường, thiết bị, an ninh và năng lượng; có giao diện setup để cấu hình khu vực, Device key, field và lệnh.",
+          "html": "/sample_dashboards/smart-home/dashboard_vi.html",
+          "setup": {
+            "page": "/sample_dashboards/smart-home/setup_vi.html"
+          }
+        }
+      },
+      "tags": [
+        "smart-home",
+        "iot",
+        "security",
+        "energy",
+        "context-aware"
+      ],
+      "default-fields": [
+        {
+          "field": "temperature",
+          "kind": "timeseries",
+          "min": 18,
+          "max": 36
+        },
+        {
+          "field": "humidity",
+          "kind": "number",
+          "min": 30,
+          "max": 90
+        },
+        {
+          "field": "air_quality",
+          "kind": "number",
+          "min": 10,
+          "max": 180
+        },
+        {
+          "field": "O1",
+          "kind": "onoff"
+        },
+        {
+          "field": "O2",
+          "kind": "onoff"
+        },
+        {
+          "field": "curtain",
+          "kind": "number",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "field": "door_status",
+          "kind": "onoff"
+        },
+        {
+          "field": "smoke",
+          "kind": "onoff"
+        },
+        {
+          "field": "power_w",
+          "kind": "number",
+          "min": 100,
+          "max": 3500
+        },
+        {
+          "field": "energy_kwh",
+          "kind": "number",
+          "min": 0,
+          "max": 30
+        }
+      ]
+    },
+    {
       "id": "biomass-burner-management",
       "name": "Quản lý lò đốt sinh khối",
       "description": "Dashboard production cho fleet lò sinh khối compact-v2, chỉ dùng các luồng chuẩn sẵn có của ROSA. Database fleet quản lý meter, phút đã mua, batch mã nhiên liệu dùng một lần, trang IoT nạp nhiên liệu mobile và nguồn public batch telemetry dùng chung. Dashboard dùng system_macros/system_pages, batch telemetry chuẩn và iot-cmd/system_cmds; tuyệt đối không có API, manager, action c1, auth hay billing riêng cho biomass. Điều khiển đốt luôn chạy cục bộ và không phụ thuộc cloud hoặc số phút đã mua.\n\nLệnh thiết bị chuẩn (telemetry dày c1..c20):\nD23,#801,,\"telemetry\",#101,#894,#1003,#1005,#1006,#1007,#1008,#1009,#1010,#1011,#1012,#1013,#1014,#1015,#1016,#105,#106,#1022,#1017,#1018\nD23,#801,#1,\"data\",\"IO-biomass-meter\",#1001,#894,#101\nN26 nhận mã lô + phút, lưu phút tham khảo vào #1022 và phải trả OK trước khi server redeem mã.",
@@ -2952,7 +3970,9 @@
           "description": "Tổng quan doanh thu, đơn hàng, máy online, cảnh báo tồn kho, hiệu quả cửa hàng và hoạt động mới nhất.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_overview_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         },
         "machines-vi": {
@@ -2961,7 +3981,9 @@
           "description": "Theo dõi trạng thái máy, vị trí sản phẩm, sức chứa và lượng hàng khả dụng theo từng ngăn.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_machines_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         },
         "inventory-vi": {
@@ -2970,7 +3992,9 @@
           "description": "Quản lý danh mục, SKU, barcode, hình ảnh, giá bán, giá vốn, tồn khả dụng và ngưỡng nhập hàng.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_inventory_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         },
         "sales-vi": {
@@ -2979,7 +4003,9 @@
           "description": "Doanh thu 14 ngày, giá trị đơn trung bình, sản phẩm bán chạy và bảng trạng thái đơn hàng.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_sales_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         },
         "links-vi": {
@@ -2988,7 +4014,9 @@
           "description": "Tạo iot-page mua hàng theo cửa hàng hoặc máy, có context cố định, macro allowlist, xác thực SĐT và rate limit.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_links_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         },
         "users-vi": {
@@ -2997,7 +4025,9 @@
           "description": "Tìm kiếm và quản lý khách hàng, nhân viên, quản trị viên cùng tổng hợp đơn hàng và chi tiêu.",
           "image": "/sample_dashboards/retail-chain/sample.png",
           "html": "/sample_dashboards/retail-chain/dashboard_users_vi.html",
-          "setup": { "page": "/sample_dashboards/retail-chain/setup_vi.html" },
+          "setup": {
+            "page": "/sample_dashboards/retail-chain/setup_vi.html"
+          },
           "default-fields": []
         }
       },
@@ -3005,55 +4035,123 @@
       "macro-examples": [
         {
           "label": "Đọc tổng quan retail",
-          "payload": { "macro": "retail-admin-overview", "store_id": "" }
+          "payload": {
+            "macro": "retail-admin-overview",
+            "store_id": ""
+          }
         },
         {
           "label": "Thiết bị đọc vị trí máy",
-          "payload": { "macro": "retail-io-catalog", "c1": "VM-HCM-01" },
+          "payload": {
+            "macro": "retail-io-catalog",
+            "c1": "VM-HCM-01"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-catalog\",\"VM-HCM-01\""
         },
         {
           "label": "Thiết bị kho đọc tồn",
-          "payload": { "macro": "retail-io-stock-levels", "c1": "STORE-HCM", "c2": "DRK-WATER-500" },
+          "payload": {
+            "macro": "retail-io-stock-levels",
+            "c1": "STORE-HCM",
+            "c2": "DRK-WATER-500"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-stock-levels\",\"STORE-HCM\",\"DRK-WATER-500\""
         },
         {
           "label": "Thiết bị kho nhập hàng",
-          "payload": { "macro": "retail-io-stock-report", "c1": "WH-REQ-001", "c2": "STORE-HCM", "c3": "DRK-WATER-500", "c4": 12, "c5": "stock_in", "c6": "PO-001", "c7": "Nhập kho tự động" },
+          "payload": {
+            "macro": "retail-io-stock-report",
+            "c1": "WH-REQ-001",
+            "c2": "STORE-HCM",
+            "c3": "DRK-WATER-500",
+            "c4": 12,
+            "c5": "stock_in",
+            "c6": "PO-001",
+            "c7": "Nhập kho tự động"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-stock-report\",\"WH-REQ-001\",\"STORE-HCM\",\"DRK-WATER-500\",12,\"stock_in\",\"PO-001\",\"Nhập kho tự động\""
         },
         {
           "label": "Thiết bị tiếp hàng vào máy",
-          "payload": { "macro": "retail-io-machine-restock", "c1": "RESTOCK-001", "c2": "VM-HCM-01", "c3": 1, "c4": 2, "c5": "Tiếp hàng vị trí 1" },
+          "payload": {
+            "macro": "retail-io-machine-restock",
+            "c1": "RESTOCK-001",
+            "c2": "VM-HCM-01",
+            "c3": 1,
+            "c4": 2,
+            "c5": "Tiếp hàng vị trí 1"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-machine-restock\",\"RESTOCK-001\",\"VM-HCM-01\",1,2,\"Tiếp hàng vị trí 1\""
         },
         {
           "label": "Máy báo bán hàng trực tiếp",
-          "payload": { "macro": "retail-io-sale-report", "c1": "SALE-REQ-001", "c2": "VM-HCM-01", "c3": "[{\"position\":1,\"qty\":1}]", "c4": "cash", "c5": "Bán tại máy" },
+          "payload": {
+            "macro": "retail-io-sale-report",
+            "c1": "SALE-REQ-001",
+            "c2": "VM-HCM-01",
+            "c3": "[{\"position\":1,\"qty\":1}]",
+            "c4": "cash",
+            "c5": "Bán tại máy"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-sale-report\",\"SALE-REQ-001\",\"VM-HCM-01\",\"[{\\\"position\\\":1,\\\"qty\\\":1}]\",\"cash\",\"Bán tại máy\""
         },
         {
           "label": "Máy đọc đơn tiếp theo",
-          "payload": { "macro": "retail-io-order-next", "c1": "VM-HCM-01" },
+          "payload": {
+            "macro": "retail-io-order-next",
+            "c1": "VM-HCM-01"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-order-next\",\"VM-HCM-01\""
         },
         {
           "label": "Máy xác nhận hoàn tất đơn",
-          "payload": { "macro": "retail-io-order-complete", "c1": "DONE-REQ-001", "c2": "VM-HCM-01", "c3": "R-DEMO-001", "c4": "fulfilled", "c5": "Đã nhả hàng" },
+          "payload": {
+            "macro": "retail-io-order-complete",
+            "c1": "DONE-REQ-001",
+            "c2": "VM-HCM-01",
+            "c3": "R-DEMO-001",
+            "c4": "fulfilled",
+            "c5": "Đã nhả hàng"
+          },
           "gatewayCommand": "D23,#801,,\"data\",\"retail-io-order-complete\",\"DONE-REQ-001\",\"VM-HCM-01\",\"R-DEMO-001\",\"fulfilled\",\"Đã nhả hàng\""
         },
         {
           "label": "Public đọc cửa hàng",
-          "payload": { "macro": "retail-link-state", "link_id": "SHOP-HCM", "store_id": "STORE-HCM", "machine_id": "" }
+          "payload": {
+            "macro": "retail-link-state",
+            "link_id": "SHOP-HCM",
+            "store_id": "STORE-HCM",
+            "machine_id": ""
+          }
         },
         {
           "label": "Public tạo đơn mẫu",
-          "payload": { "macro": "retail-link-create-order", "link_id": "SHOP-HCM", "store_id": "STORE-HCM", "machine_id": "", "cart_json": "[{\"product_id\":\"P-WATER\",\"qty\":1}]", "client_request_id": "WEB-DEMO-001", "payment_method": "cod", "note": "", "phone": "0912345678", "username": "Phạm Gia Huy" }
+          "payload": {
+            "macro": "retail-link-create-order",
+            "link_id": "SHOP-HCM",
+            "store_id": "STORE-HCM",
+            "machine_id": "",
+            "cart_json": "[{\"product_id\":\"P-WATER\",\"qty\":1}]",
+            "client_request_id": "WEB-DEMO-001",
+            "payment_method": "cod",
+            "note": "",
+            "phone": "0912345678",
+            "username": "Phạm Gia Huy"
+          }
         }
-      ]
+      ],
+      "dataSources": [
+        "device",
+        "account"
+      ],
+      "accountHtml": "/sample_dashboards/retail-chain/dashboard_account_overview_vi.html",
+      "accountSetup": "/sample_dashboards/retail-chain/setup_account_vi.html"
     },
     {
       "id": "server-health-monitor",
+      "dataSources": ["device", "account"],
+      "accountHtml": "/sample_dashboards/server-health-monitor/dashboard_account.html",
+      "accountSetup": "/sample_dashboards/server-health-monitor/setup_account.html",
       "name": "Giám sát server",
       "description": "Tổng quan:\nDashboard giám sát tình trạng nhiều server cùng lúc, chỉ tập trung vào các thông tin cơ bản mà hầu hết server đều có: CPU, RAM, Network In/Out và dung lượng ổ đĩa chính. Mỗi server nằm trong một card riêng, gộp nhiều tham số vào cùng một biểu đồ để trình bày được nhiều máy trên một màn hình.\n\nLoại:\ntelemetry + timeseries qua SSE\n\nCác tham số chính:\n- Cấp cao nhất: syncId, historyMinutes, thresholds, servers[]\n- historyMinutes là khung thời gian mặc định của dropdown biểu đồ, không phải chu kỳ refresh.\n- Cấp server: name, sessionId, accent, fields{}\n- Field mặc định: CPU_Percent, RAM_Percent, Network_In_Mbps, Network_Out_Mbps, Disk_Main_Used_GB, Disk_Main_Total_GB\n\nLuồng dữ liệu:\n- Dashboard đọc snapshot telemetry và lịch sử timeseries một lần khi mở trang.\n- Khi đổi dropdown khung thời gian, dashboard query lại iotimeseries với from/to tương ứng.\n- Sau đó cập nhật realtime bằng SSE stream /api/<sessionId>/stream.\n\nGhi chú:\n- Context-aware: <<sessionid>> và <<syncid>> được thay tự động khi tải từ bộ chọn trang mẫu.\n- Có thể hiển thị nhiều server bằng cách thêm phần tử trong servers[].\n- Template chỉ dùng HTML/CSS/JavaScript frontend và các endpoint telemetry/timeseries có sẵn, không cần backend bổ sung.",
       "image": "/sample_dashboards/server-health-monitor/sample.svg",
@@ -3267,7 +4365,7 @@
       },
       "id": "ai-inventory-basic",
       "sampleDatabase": "/sample_dashboards/ai-inventory-basic/sample.sqlite",
-      "description": "Quản lý kho bằng SightCount Vision với hai phiên bản: Kho AI cơ bản và Kho AI kèm IoT. Dùng chung dashboard, nhiều camera theo khu vực, QR nhân viên, ánh xạ sản phẩm, ảnh và lịch sử kiểm kê. Giữ tồn hợp lệ gần nhất khi đếm lỗi.",
+      "description": "Quản lý kho bằng SightCount Vision với hai phiên bản: Kho AI cơ bản và Kho AI kèm IoT. Dùng chung dashboard, nhiều camera theo khu vực, QR nhân viên, danh mục sản phẩm dùng chung, ảnh và lịch sử kiểm kê. Vision trả trực tiếp mã sản phẩm; không dùng type1/type2. Giữ tồn hợp lệ gần nhất khi đếm lỗi. Bản cơ bản chỉ hỗ trợ sửa số lượng; thanh toán qua thiết bị chỉ có ở bản kèm IoT.",
       "image": "/sample_dashboards/ai-inventory-basic/sample-ai.png",
       "tags": [
         "inventory",
@@ -3303,13 +4401,14 @@
           "setup": {
             "page": "/sample_dashboards/ai-inventory-basic/setup_vi.html"
           },
-          "sampleDatabase": "/sample_dashboards/ai-inventory-basic/sample.sqlite"
+          "sampleDatabase": "/sample_dashboards/ai-inventory-basic/sample.sqlite",
+          "description": "Kho AI cơ bản: xem ảnh, tồn kho, lịch sử và sửa số lượng. Không có nút, cấu hình chương trình hoặc macro thanh toán."
         },
         "ai-iot-vi": {
           "name": "Quản lý kho",
           "label": "Kho AI kèm IoT",
           "language": "vi",
-          "description": "Dùng chung giao diện kho AI. Nhân viên xác minh số điện thoại rồi bấm Cập nhật để gửi N20,\"số điện thoại\" xuống IO. IO hoặc cảm biến tự gọi ai-count, đọc kết quả và báo vào macro warehouse-io-result. Mỗi camera có QR, chương trình IO và lịch sử riêng. Giữ tồn hợp lệ gần nhất khi đếm lỗi. Có chương trình thiết bị mẫu N20–N23 để nạp bằng giao diện trang mẫu; khai báo đầy đủ tên tham số và nhóm chương trình. Bản nháp chưa test; bước báo kho còn cần JSON đầy đủ từ API (c6 chưa có).",
+          "description": "Kho AI kèm IoT: nhân viên xác minh SĐT, bấm Cập nhật để gọi chương trình dùng chung (mặc định N20) với API key camera và SĐT. IO báo kết quả qua warehouse-io-result. Mỗi camera có QR và lịch sử riêng. Chương trình đếm và thanh toán cài khi nạp/sửa trang.\n\n# Thanh toán từ lịch sử Kho AI kèm IoT\n\nChỉ nút **Thanh toán** mới gửi lệnh; mở trang, nạp template và sửa cấu hình không gửi lệnh thanh toán. Cấu hình `paymentCommand` dùng chung cho trang, mặc định `N25`, chỉ có trong form nạp/sửa trang của bản kèm IoT. Bản cơ bản chỉ có Sửa, không có nút, cấu hình hoặc macro thanh toán. Thiết bị nhận lệnh là IOID của `databaseSessionId`; thiết bị phải đã được đăng ký/xác minh trong ROSA. Template không tự tạo logic thu tiền cho N25.\n\n## Lệnh gửi xuống thiết bị\n\n```text\nN25,\"EVENT_ID\",\"0912345678\",\"SP01,SP02\",\"12,18\",\"2,-2\"\n```\n\nSau tên chương trình có đúng **5 tham số**, không có tham số rỗng chen giữa:\n\n1. ID dòng lịch sử `warehouse_events.request_id`, khóa chống lặp cho toàn bộ thanh toán.\n2. SĐT đã xác minh của người bấm nút, ROSA chèn từ phiên đăng nhập.\n3. Danh sách mã sản phẩm (SKU), sắp theo mã.\n4. Danh sách tồn kho tại chính lần kiểm kê đó, cùng thứ tự mã.\n5. Danh sách chênh lệch có dấu, cùng thứ tự mã.\n\nGửi tất cả sản phẩm của dòng. Chênh lệch chưa có mốc so sánh (`NULL`) là một phần tử rỗng trong danh sách; thiết bị phải bỏ qua phần tử đó và phần tử bằng 0 khi tính thanh toán. Phải giữ nguyên vị trí phần tử rỗng khi tách CSV. Ví dụ delta `\"2,,0\"` có ba phần tử. Không dùng mã sản phẩm chứa dấu phẩy, dấu nháy kép, gạch chéo ngược, dấu `<`, `>` hoặc xuống dòng cho thanh toán.\n\nNút chỉ hiện khi `status=applied` và có ít nhất một sản phẩm `delta<>0` (không lấy tổng delta để quyết định, vì +2 và -2 có thể triệt tiêu). Lần đầu `delta=NULL`, không chênh lệch, dòng lỗi và dòng `paid` không có nút. Số lượng và chênh lệch được chốt trong `warehouse_payments` khi bấm. Gửi lại dùng cùng lệnh và cùng ID; không tự thử lại khi lỗi mạng. Yêu cầu đang xử lý chỉ được gửi lại từ cùng SĐT đã tạo yêu cầu. Đổi chương trình trong cấu hình chỉ áp dụng cho yêu cầu mới.\n\n## API của thiết bị\n\nDùng URL/cấu hình IO đã có, không đưa device key hoặc SyncID thật vào tài liệu/chia sẻ công khai:\n\n```text\n#801=rosa.technology/api/<<sessionid>>/<<syncid>>\n```\n\n### 1. Kiểm tra và đối chiếu dữ liệu trước khi xử lý\n\n```http\nPOST https://rosa.technology/api/<<sessionid>>/<<syncid>>/data\nContent-Type: application/json\n\n{\"macro\":\"warehouse-payment-check\",\"c1\":\"EVENT_ID\"}\n```\n\nDạng API tổng, dùng cùng luồng `data` có sẵn:\n\n```json\n{\"c1\":\"data\",\"c2\":\"warehouse-payment-check\",\"c3\":\"EVENT_ID\"}\n```\n\nVí dụ chương trình IO (`#201` là ID được nhận ở tham số 1; `#211` là vị trí bắt đầu chứa kết quả):\n\n```text\nD23,#801,#211,\"data\",\"warehouse-payment-check\",#201\n```\n\nKết quả macro là một dòng:\n\n- `c1`: `READY` / `PAID` / `NOT_FOUND`.\n- `c2`: ID lịch sử.\n- `c3`: trạng thái yêu cầu `pending` / `paid`.\n- `c4`: SĐT đã tạo yêu cầu.\n- `c5`, `c6`, `c7`: danh sách mã, tồn kho, chênh lệch đã chốt.\n\nThiết bị phải đối chiếu ID, SĐT và cả ba danh sách với lệnh nhận được. `NOT_FOUND` hoặc dữ liệu không khớp: không xử lý thanh toán. `PAID`: không thu lại.\n\n**Chống lặp bắt buộc tại thiết bị/hệ thống thanh toán:** dùng `EVENT_ID` làm idempotency key, ghi bền vững/khóa nguyên tử trước khi xử lý. API check chỉ đọc trạng thái, không phải khóa giao dịch. Hai lệnh cùng ID phải dùng chung một giao dịch, kể cả sau khởi động lại. Nếu đã thu tiền nhưng callback mất, chỉ gửi lại callback với cùng mã giao dịch, không thu lại. Template không tự quyết định đơn giá hoặc chiều thu/chi từ delta âm/dương; N25 xử lý theo nghiệp vụ thiết bị.\n\n### 2. Báo thanh toán hoàn tất\n\nChỉ gọi sau khi thiết bị đã xác nhận thanh toán thành công:\n\n```http\nPOST https://rosa.technology/api/<<sessionid>>/<<syncid>>/data\nContent-Type: application/json\n\n{\"macro\":\"warehouse-payment-result\",\"c1\":\"EVENT_ID\",\"c2\":\"paid\",\"c3\":\"TXN_001\",\"c4\":\"Da thanh toan\"}\n```\n\n- `c1`: ID lịch sử đã được tạo yêu cầu thanh toán.\n- `c2`: mã trạng thái, chỉ nhận `paid`.\n- `c3`: mã giao dịch ổn định, bắt buộc, tối đa 160 ký tự.\n- `c4`: ghi chú tùy chọn, tối đa 500 ký tự; có thể bỏ.\n\nDạng API tổng:\n\n```json\n{\"c1\":\"data\",\"c2\":\"warehouse-payment-result\",\"c3\":\"EVENT_ID\",\"c4\":\"paid\",\"c5\":\"TXN_001\",\"c6\":\"Da thanh toan\"}\n```\n\n```text\nD23,#801,#211,\"data\",\"warehouse-payment-result\",#201,\"paid\",\"TXN_001\",\"Da thanh toan\"\n```\n\nPhản hồi thành công:\n\n```json\n[{\"c1\":\"OK\",\"c2\":\"EVENT_ID\",\"c3\":\"paid\",\"c4\":\"TXN_001\"}]\n```\n\nGọi lại cùng ID và mã giao dịch trả cùng kết quả, giữ nguyên thời điểm/ghi chú đầu tiên. Cùng ID nhưng mã giao dịch khác bị từ chối. Macro giới hạn theo SyncID của kho, chỉ nhận dòng đã có yêu cầu thanh toán. Không thể tự đánh dấu dòng bất kỳ chỉ bằng ID. Callback cập nhật `warehouse_events.status=paid`, ghi mã giao dịch/ghi chú/thời điểm vào `warehouse_payments`, vô hiệu hóa lệnh đã hoàn tất; không đổi tồn kho, số lượng, delta hoặc SĐT của người đếm/sửa trước đó. SĐT thanh toán lưu riêng trong `warehouse_payments.phone`.\n\nACK gửi lệnh chưa phải thanh toán xong. Chưa có callback thì dòng vẫn là `applied`, yêu cầu thanh toán là `pending`. Không đổi sang `paid` khi thiết bị báo lỗi hoặc mất kết nối. Không có timeout tự động mở khóa hoặc tự thu lại. Dòng đã chốt thanh toán và các dòng làm mốc ảnh hưởng đến số chênh lệch đã chốt không cho sửa số lượng để tránh đổi giao dịch đang/đã xử lý.\n\n## Mã trạng thái dòng lịch sử\n\n| Mã | Hiển thị |\n| --- | --- |\n| `applied` | Đã cập nhật |\n| `paid` | Đã thanh toán |\n| `needs_review` | Cần kiểm tra |\n| `stale` | Cấu hình đã đổi |\n| `failed` | Đếm lỗi |\n| `partial` | Kết quả chưa đủ |\n| `busy` | Camera đang bận |\n| `unknown` | Chưa xác định |\n\n`pending` chỉ là trạng thái yêu cầu thanh toán trong bảng `warehouse_payments`, không thay thế trạng thái dòng kiểm kê. `succeeded` là mã kết quả từ Vision; callback kho chuyển kết quả hợp lệ thành `applied`. `IMAGE_TOO_DARK` là mã lỗi của ảnh, không phải trạng thái mới.\n\n## API giao diện (tham khảo)\n\nGiao diện đọc SĐT phiên đăng nhập, sau đó gọi `warehouse-payment-prepare` qua `/api/<<sessionid>>/<<syncid>>/data` với `camera_id`, `request_id`, `program`, `phone`. Macro chốt dữ liệu từ SQLite và cấp mã lệnh ngẫu nhiên. Giao diện gọi `POST /api/iot-cmd/IOID/COMMAND_ID` với body `{}`; ROSA yêu cầu SĐT đã xác minh và tự chèn `<<phone>>`. Client không truyền chuỗi lệnh, số lượng hay số điện thoại vào endpoint gửi lệnh. Không công khai mã lệnh nhận được; macro chuẩn bị không được đưa vào allowlist trang QR nhân viên. Thiết bị chỉ cần hai macro check/result ở trên.\n",
           "html": "/sample_dashboards/ai-inventory-basic/dashboard_iot_vi.html",
           "setup": {
             "page": "/sample_dashboards/ai-inventory-basic/setup_vi.html"
@@ -3336,26 +4435,44 @@
               "label": "IO báo kết quả đếm (phiên bản kèm IoT)",
               "payload": {
                 "macro": "warehouse-io-result",
-                "c1": {
-                  "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-                  "camera_id": "CAMERA_ID",
-                  "status": "succeeded",
-                  "items": [
-                    {
-                      "code": "type1",
-                      "quantity": 12
-                    }
-                  ],
-                  "image_url": "https://vision.ioeasy.com/count-images/example.jpg",
-                  "captured_at": "2026-09-17T12:00:00Z",
-                  "cost": 0.01
-                },
-                "c2": "0901234567"
+                "c1": "CAMERA_API_KEY",
+                "c2": "AAAAAAAAAAAAAAAAAAAAAA",
+                "c3": "succeeded",
+                "c4": "11839,11840",
+                "c5": "12,18",
+                "c6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "c7": "0912345678",
+                "c8": ""
+              }
+            },
+            {
+              "label": "Kiểm tra yêu cầu thanh toán (thiết bị)",
+              "payload": {
+                "macro": "warehouse-payment-check",
+                "c1": "EVENT_ID"
+              }
+            },
+            {
+              "label": "Thiết bị xác nhận đã thanh toán",
+              "payload": {
+                "macro": "warehouse-payment-result",
+                "c1": "EVENT_ID",
+                "c2": "paid",
+                "c3": "TXN_001",
+                "c4": "Da thanh toan"
               }
             }
           ]
         }
       }
+    },
+    {
+      "id":"backend-lab","name":"Backend Lab — V8 / SQLite / IoT",
+      "description":"Mẫu backend lưu trong database, gọi macro và đọc IoT bằng SDK, thử offline rồi phát hành. Nạp sample DB, mở Backend, cấu hình SIM_SYNC và phát hành kiem-tra-ton-kho.",
+      "html":"/sample_dashboards/backend-lab/dashboard.html","image":"/sample_dashboards/backend-lab/sample.svg","sampleDatabase":"/sample_dashboards/backend-lab/sample.sqlite","defaultLocale":"vi",
+      "default-fields":[{"field":"O101","kind":"onoff"},{"field":"temperature","kind":"timeseries","min":20,"max":35}],
+      "macro-examples":[{"label":"Tra tồn kho SP001","payload":{"macro":"stock-find","sku":"SP001"}}],
+      "tags":["backend","v8","sqlite","offline","iot"]
     }
   ]
 }

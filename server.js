@@ -341,12 +341,17 @@ function buildTemplatePackage(templateId) {
     }
   ];
 
-  walkFiles(templateDir).forEach((file) => {
-    entries.push({
-      name: `sample_templates/templates/${templateFolder}/${file.relativePath}`,
-      data: fs.readFileSync(file.filePath)
+  // One application can reference separate folders for different versions.
+  for (const folder of new Set([templateFolder, ...folderCandidates])) {
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(folder)) throw new Error('Invalid template folder.');
+    const dir = path.join(TEMPLATE_ROOT, folder);
+    walkFiles(dir).forEach((file) => {
+      entries.push({
+        name: `sample_templates/templates/${folder}/${file.relativePath}`,
+        data: fs.readFileSync(file.filePath)
+      });
     });
-  });
+  }
   walkFiles(SHARED_ROOT).forEach((file) => {
     entries.push({
       name: `sample_templates/shared/${file.relativePath}`,
@@ -378,6 +383,9 @@ function serveFile(res, filePath) {
 function staticFileFor(urlPath) {
   if (urlPath === '/' || urlPath === '/index.html') return path.join(UI_ROOT, 'index.html');
   if (urlPath.startsWith('/simulator/')) return safeJoin(UI_ROOT, urlPath.replace(/^\/simulator\//, ''));
+  // Public pages embedded in ROSA sample databases retain their original asset URLs.
+  if (urlPath.startsWith('/sample_templates/templates/')) return safeJoin(TEMPLATE_ROOT, urlPath.slice('/sample_templates/templates/'.length));
+  if (urlPath.startsWith('/sample_templates/shared/')) return safeJoin(SHARED_ROOT, urlPath.slice('/sample_templates/shared/'.length));
   if (urlPath === '/sample_dashboards/manifest.json') return path.join(SAMPLE_ROOT, 'manifest.json');
   if (urlPath === '/sample_dashboards/setup_bridge.js') return path.join(SHARED_ROOT, 'setup_bridge.js');
   if (urlPath === '/sample_dashboards/setup_shared.css') return path.join(SHARED_ROOT, 'setup_shared.css');
