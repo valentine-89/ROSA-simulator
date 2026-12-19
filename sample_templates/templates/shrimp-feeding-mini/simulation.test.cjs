@@ -201,7 +201,7 @@ test('N5 lowers once to the updated depth after SET during lift even if the resu
 test('N5 uses the final depth even when the change comes after HOME timeout',()=>{
   const [s,p]=setup('lost');s.live=true;p.homeTimeout=true;
   L.advance(s,229);
-  assert.equal(L.telemetry(s,'A').O102,'GOHOME');
+  assert.equal(L.telemetry(s,'A').O102,'SETHOME');
   assert.equal(L.phase(s,p),'Chưa về HOME');
   assert.ok(require('./simulator.cjs').accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,"0600",1780311600,2789'}));
   L.advance(s,1);
@@ -214,7 +214,8 @@ test('after 30 s without HOME, capture, wait 20 s and lower to the saved depth b
   L.advance(s,209);assert.equal(p.checks,checks);assert.equal(L.phase(s,p),'Kéo nhá');
   L.advance(s,1);assert.equal(p.checks,checks+1);assert.equal(p.last.ready-p.hoist,30);
   assert.equal(L.phase(s,p),'Chưa về HOME');
-  L.advance(s,19);assert.equal(L.telemetry(s,'A').O102,'GOHOME');
+  assert.equal(L.telemetry(s,'A').O102,'SETHOME');
+  L.advance(s,19);assert.equal(L.telemetry(s,'A').O102,'SETHOME');
   assert.equal(p.stopped,false);assert.equal(p.checks,checks+1);
   assert.equal(p.last.photo.flash,true);
   L.advance(s,1);assert.equal(p.hoist,null);assert.equal(p.stopped,false);
@@ -224,6 +225,7 @@ test('after 30 s without HOME, capture, wait 20 s and lower to the saved depth b
   p.homeTimeout=false;
   L.advance(s,240);assert.equal(L.telemetry(s,'A').O102,'GOHOME');
   L.advance(s,30);assert.equal(L.telemetry(s,'A').O102,2647);
+  assert.equal(s.log.filter(x=>x.id===1&&x.text.startsWith('SETHOME')).length,1);
 });
 test('manual stop cancels the run, leaves other ponds active and allows the next slot',()=>{
   const s=L.seed(),p=s.ponds[0];

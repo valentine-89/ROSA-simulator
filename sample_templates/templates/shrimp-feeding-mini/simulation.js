@@ -197,6 +197,7 @@
       const elapsed=n-p.hoist;
       if(elapsed===p.homeWait){
         p.homeMissed=!!p.homeTimeout;
+        if(p.homeMissed)log(s,p,'SETHOME · Đặt vị trí hiện tại về 0');
         if(!p.stopped||p.manualTray)readTray(s,p);
       }
       if(p.exposure?.at===n){
@@ -259,7 +260,7 @@
   function telemetry(s,io) {
     const payload={Link:s.links[io]?'ON':'OFF'};
     for(const p of s.ponds.filter(p=>p.io===io)){
-      payload.O102=p.hoist?'GOHOME':(p.hoistTarget??p.cfg.down);
+      payload.O102=p.hoist?(p.homeMissed?'SETHOME':'GOHOME'):(p.hoistTarget??p.cfg.down);
       const addr='O101';
       payload[addr+'.1']=payload[addr+'.2']=p.run?'ON':'OFF';
       payload.T=p.cfg.seconds;

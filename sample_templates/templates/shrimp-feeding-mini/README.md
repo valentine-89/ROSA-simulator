@@ -33,15 +33,17 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 2 | Dừng N4, N5, N7, N8 bằng D14, tắt O101.1, O101.2 và hạ O102 |
 | 3 | Nhận SET, STOP, RESUME và READ từ dashboard |
 | 4 | `T#1001.6` hẹn giờ bật mỗi ngày, `#904>=#1001.7` kết thúc lịch trong ngày |
-| 5 | Gửi `GOHOME`, chờ `W30I102-1`, kiểm tra `[#100>0]`, gọi chụp và hạ sau 20 giây |
+| 5 | Gửi `GOHOME`, chỉ gửi `SETHOME` khi hết 30 giây chờ, chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,"nhận xét"` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
 | 8 | Tự đọc `#1001.1`, `#904` và gọi `ai-count` qua #801 |
 | 9 | Gửi telemetry và trạng thái N4 qua #801 |
 
-N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Hết 30 giây thì `#100` bằng 1 và IO chỉ báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi `D4O102,#1001.8`. Nếu đổi độ sâu trong lúc kéo hoặc chờ chụp, ngay lần hạ này sẽ dùng giá trị mới. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
+N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 thì `#100` bằng 0. Nếu hết 30 giây mà chưa có sự kiện, `#100` bằng 1. N5 gửi `D4O102,"SETHOME"` trước khi yêu cầu ảnh và báo `HOME TIMEOUT`. Với cả lịch tự động và đọc tay, hai trường hợp đều gọi chụp một lần, chờ 20 giây rồi gửi `D4O102,#1001.8`. Nếu đổi độ sâu trong lúc kéo hoặc chờ chụp, ngay lần hạ này sẽ dùng giá trị mới. Lịch rải tiếp tục. Chỉ thao tác tạm dừng của người dùng mới khóa lịch.
 
-**Lưu ý cơ khí**. N5 không gửi lệnh giữ vị trí hoặc STOP khi hết 30 giây. Nếu công tắc HOME không tác động, U567 có thể tiếp tục kéo trong lúc chờ chụp. Kiểm tra giới hạn hành trình độc lập trước khi vận hành. Sự kiện DES1 báo trục dừng, không xác nhận vị trí thực.
+**Cài công tắc HOME của U567**. Nạp firmware hỗ trợ `SETHOME` trước khi dùng N5 mới. Đọc `O102'HOME_NC'` để xem cấu hình trục 1. Dùng `O102'HOME_NC=0'` cho tiếp điểm thường hở (mặc định) hoặc `O102'HOME_NC=1'` cho tiếp điểm thường đóng. Cài đặt lưu riêng theo trục. Với NC, hở dây cũng được hiểu là đã chạm HOME.
+
+**Khi hết thời gian chờ**, U567 nhận `SETHOME` sẽ dừng phát xung và gán cả vị trí hiện tại lẫn đích bằng 0, giữ nguyên EN và không phát thêm sự kiện DES. Mốc này có thể khác HOME cơ khí. N5 vẫn chụp và hạ theo độ sâu cài đặt kể cả khi U567 mất liên lạc. Kiểm tra cữ hành trình độc lập và nguyên nhân timeout trước khi chạy thử có tải.
 
 Khi N4 bắt đầu, IO đưa mốc tắt về đúng ngày tại ao theo `#914` và chỉ ghi lại `#1001.7` nếu mốc này thay đổi. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
 

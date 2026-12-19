@@ -28,6 +28,7 @@ src=src[:w]+r'''
         int a=0;
         if(payload&&*payload){
             if(!strcmp(payload,"GOHOME"))go_home();
+            else if(!strcmp(payload,"SETHOME"))pos[a]=0;
             else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[a]=atoi(payload);
         }
         if(!a && (!payload||!*payload))fprintf(stderr,"READ %u O102\n",(unsigned)(now-1780279200));
@@ -124,6 +125,7 @@ io_host_interface_status_t __wrap_io_host_interface_set_o(io_host_interface_t *h
  if(index==0 && sub<=2)outputs[0][sub]=atoi(payload);
  else if(index==1){
     if(!strcmp(payload,"GOHOME"))go_home();
+    else if(!strcmp(payload,"SETHOME"))pos[0]=0;
     else if(strcmp(payload,"STOP") && strcmp(payload,"T"))pos[0]=atoi(payload);
  }else abort();
  return IO_HOST_INTERFACE_STATUS_OK;
@@ -216,7 +218,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert not re.search(r'#(?:10|1009)\b',' '.join(c for c in installed if not c.startswith('N3=')))
     n5=next(c for c in installed if c.startswith('N5='))
     assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
-    assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
+    assert n5.count('D4O102,"SETHOME"')==1 and '[#100>0](D4O102,"SETHOME"' in n5,n5
+    assert n5.index('"SETHOME"')<n5.index('D5N8')<n5.index('W20D4O102,#1001.8'),n5
+    assert n5.count("O102")==4 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
     assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:10,4:1,6:4,7:1}
@@ -274,7 +278,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert '67 #101.3 -> 17' in bus and bus.count('#101.3 -> 17')==2 and triggers==[exposure(121,15)],(bus,triggers)
         elif case=='TIMEOUT_SET':
             check_motors(cycle(60)+cycle(180))
-            assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(170,'2790')],(bus,triggers)
+            assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(150,'SETHOME'),(170,'2790')],(bus,triggers)
         elif case=='CLOSE':
             check_motors(cycle(60))
             assert not triggers and '#101.5 -> 1780279380' in bus,bus
@@ -313,7 +317,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='REPEAT':
             # Two consecutive missed HOME events and no AI replies must not lock the pond.
             check_motors(cycle(60)+cycle(180)+cycle(300))
-            assert tray_bus==[(120,'GOHOME'),(170,'2000'),(240,'GOHOME'),(290,'2000')],tray_bus
+            assert tray_bus==[(120,'GOHOME'),(150,'SETHOME'),(170,'2000'),(240,'GOHOME'),(270,'SETHOME'),(290,'2000')],tray_bus
             assert triggers==[exposure(at) for at in (150,270)],triggers
             assert '#101 -> SAN SANG,1,17,0,' in bus and '#1001 -> 17,60,70,120,1,0901,1780282800,2000,OFF' in bus,bus
         elif case=='ONE':check_motors(cycle(60,1,58,68))
@@ -351,7 +355,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert 'BUS 120 102.0=GOHOME' in bus
             assert f'BUS {at+20} 102.0=2000' in bus
             assert '102.0=STOP' not in bus and '102.0=-10000000' not in bus
-            assert tray_bus==[(120,'GOHOME'),(at+20,'2000')],tray_bus
+            expected=[(120,'GOHOME')]+([(150,'SETHOME')] if timeout else [])+[(at+20,'2000')]
+            assert tray_bus==expected,tray_bus
             assert triggers==[exposure(at)],triggers
             states=[b.get('state') for u,b,h in calls if u=='/api' and b.get('stop')=='OFF']
             assert ('HOME TIMEOUT' in states)==timeout and ('CHUP' in states)!=timeout,states
