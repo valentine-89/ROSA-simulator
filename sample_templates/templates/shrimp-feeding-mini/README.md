@@ -22,7 +22,7 @@ Bật **Trả kết quả khi gọi** cho N3 (lệnh dashboard) và N6 (nhận s
 
 Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI4`. Giờ bật dùng HHMM. Giờ tắt dùng timestamp Unix theo giây. Khi nâng cấp, cập nhật cả chương trình và giá trị `#1001.7` trên mỗi IO. Dashboard chỉ điều khiển bản MINI4.
 
-`N3,"SET",17,60,70,300,4,"0600",1780311600,2000` đặt lịch 06:00–18:00 ngày 01/06/2026 ở UTC+7. Dashboard tính mốc tắt theo ngày và múi giờ của IO (`now=#904`, `tz=#914`). Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
+`N3,"SET",17,60,70,300,4,"0600",1780311600,2000,3` đặt lịch 06:00–18:00 ngày 01/06/2026 ở UTC+7. Dashboard tính mốc tắt theo ngày và múi giờ của IO (`now=#904`, `tz=#914`). Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
 
 Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Hai mốc giờ gửi trong dấu ngoặc kép, ví dụ `"0600"`. Thời lượng rải và chu kỳ vẫn tính bằng giây.
 
@@ -49,16 +49,18 @@ N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng 
 
 `#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở HHMM (giữ đủ 4 chữ số), giờ tắt Unix (giây), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 
-`#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
+`#1002` mặc định `0,22,1,6000,3` gồm tối thiểu, tối đa, bước chỉnh, giới hạn độ sâu và số lần dư mức 1 liên tiếp. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
 ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,"nhận xét"`. Khi thiếu nhận xét, lịch sử hiện `—` và IO nhận chuỗi rỗng `""`. Chỉ cám dư quyết định mức chỉnh. Vẫn kiểm tra ảnh, thước đo và thời gian chụp.
 
 | Cám dư | Số kết quả hợp lệ liên tiếp cùng mức | Điều chỉnh |
 |---|---:|---|
 | 0 | 2 | Tăng 1 bước |
-| 1 | 3 | Giảm 1 bước |
+| 1 | `#1002.5` (mặc định 3) | Giảm 1 bước |
 | 2 | 1 | Giảm 1 bước |
 | 3 | 1 | Giảm 2 bước |
+
+Trong **Cài đặt → Lịch rải và đọc nhá**, **Giảm khi dư mức 1 liên tiếp** nhận 1–1440 lần. N3 lưu tham số cuối vào `#1002.5`. Dashboard chờ N9 báo đúng `L1` trước khi xác nhận. IO chưa báo `L1` vẫn dùng lệnh SET cũ và ẩn ô này. **Đọc nhá sau** vẫn tính theo số lượt rải.
 
 `#103` lưu chuỗi riêng của ao. Đếm lại sau khi đủ số lần, khi đổi mức, lưu cài đặt hoặc bật lại. Nếu thiếu cám dư hoặc kết quả không hợp lệ thì bỏ lượt đó. Mỗi bước là `#1002.3` giây, giới hạn bởi `#1002.1` và `#1002.2`. Khi liều bằng 0 cần chỉnh lên bằng tay.
 

@@ -7,10 +7,10 @@ function variable(addr,ob_name,ob_desc,ob_value=''){
 }
 variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
 variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng Unix (s), độ sâu, tạm dừng','17,60,70,300,4,0600,1780311600,2000,ON');
-variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa','0,22,1,6000');
+variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa, số lần dư mức 1','0,22,1,6000,3');
 variable(101,'Vận hành','Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), giờ mở HHMM khi khởi động rồi lượt kế Unix (s)','TAM DUNG,0,0,0,0600');
 variable(102,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần kéo nhá','0');
-variable(103,'Chuỗi cám dư','1 là một lần mức 0. -1 và -2 là số lần liên tiếp mức 1.','0');
+variable(103,'Chuỗi cám dư','1 là một lần mức 0. Số âm đếm các lần liên tiếp mức 1.','0');
 let current;
 function group(io_group_id,io_group,io_group_desc){
   current={io_group_id,io_group,io_group_desc,io_n_list:[]};
@@ -57,6 +57,7 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
 )
 [#1="SET"](
   D4#1001,#2","#3","#4","#5","#6","#7","#8","#9","#1001.9
+  [#10>0](D4#1002.5,#10)
   [#2=0](D4#101.2,0)
 )(
   [#1<>"RESUME"|#101.4<>0|#1001.1=0|N2="RUNNING"](D9,"INVALID")
@@ -67,7 +68,7 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
 )
 D4#102,1 D4#103,0
 D5N9
-D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở HHMM','Đóng Unix (s)','Độ sâu']);
+D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở HHMM','Đóng Unix (s)','Độ sâu','Số lần dư mức 1']);
 
 group(4,'Lịch cho ăn','Hẹn buổi sáng, chờ theo chu kỳ');
 add(4,'Rải và đọc nhá',`T#1001.6
@@ -113,8 +114,9 @@ add(6,'Điều chỉnh theo cám dư',`[#1001.9<>"OFF"|#102=1|#1001.1=0](D9,"HOL
   D4#4,#1001.1+#1002.3
 )(
   [#1=1](
-    [#103+0=-1](D4#103,-2 D9,"HOLD")
-    [#103+0<>-2](D4#103,-1 D9,"HOLD")
+    [#103+0>0](D4#103,0)
+    D4#103,#103+0-1
+    [#103+#1002.5>0](D9,"HOLD")
   )
   D4#4,#1001.1-#1002.3
   [#1=3](D4#4,#4-#1002.3)
@@ -146,7 +148,7 @@ add(8,'Yêu cầu chụp có flash',`[#801=""|#101.4>=0](D8)
 D23,#801,,"ai-count","CAM01","ket-qua-nha",1,#1001.1,#904`);
 
 const fields={T:'1001.1',feed:'1001.2',scatter:'1001.3',period:'1001.4',N:'1001.5',start:'1001.6',end:'1001.7',down:'1001.8',
-  downMax:'1002.4',min:'1002.1',max:'1002.2',step:'1002.3',count:'101.2',next:'101.5',state:'101.1',stop:'1001.9'};
+  downMax:'1002.4',min:'1002.1',max:'1002.2',step:'1002.3',L1:'1002.5',count:'101.2',next:'101.5',state:'101.1',stop:'1001.9'};
 const payload=Object.entries(fields).map(([key,ref])=>'"'+key+'="#'+ref).join(',');
 add(9,'Gửi trạng thái ao và lịch',`[#801=""](D8)
 D23,#801,,"telemetry",${payload},"run="N4,"tz="#914,"now="#904,"ready=MINI4"`,[],true);

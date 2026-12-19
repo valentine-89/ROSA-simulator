@@ -179,6 +179,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#102
 .box b{font-weight:600}.box hr{border:none;border-top:1px solid var(--line)}
 .link{color:var(--accent);border:none;background:none;padding:0;min-height:26px}
 .fields{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.timing .fields>label:last-child:nth-child(odd){grid-column:1/-1}
 label{display:block;color:var(--muted);font-weight:550;font-size:13px;margin:0 0 12px;min-width:0}
 label>input,label>select,.field{width:100%;display:block;margin-top:5px;min-height:39px;color:var(--ink);font-size:14px;font-weight:500}
 .field{padding:0 11px 0 0;display:flex;align-items:center;color:var(--muted);gap:4px}

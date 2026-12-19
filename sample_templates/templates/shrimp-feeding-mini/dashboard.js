@@ -256,8 +256,8 @@ function events(rows,details=false) {
     (details&&e.details?.before?'<div class="diff">'+diff(e.details.before,e.details.after)+'</div>':'')).join('')||'<p class="empty">Chưa có hoạt động.</p>';
 }
 function diff(a,b) {
-  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá'};
-  const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':v??'—';
+  const labels={seconds:'Thời lượng',min:'Sàn',max:'Trần',step:'Bước',every:'Đọc nhá sau',start:'Mở',end:'Kết thúc',period:'Chu kỳ',feed:'Đẩy cám',scatter:'Đĩa rải',down:'Độ sâu thả nhá',reduceAfter:'Dư mức 1 liên tiếp'};
+  const val=(k,v)=>['start','end'].includes(k)?L.time(v):k==='period'?v/60+' phút':k==='seconds'?v+' s':k==='every'?v+' lượt':k==='reduceAfter'?v+' lần':v??'—';
   return Object.keys(b).filter(k=>k!=='mode' && (labels[k]||L.keys.includes(k)) && (k!=='disease_level'||diseaseText(b[k])) && a[k]!==b[k]).map(k=>esc(labels[k]||names[L.keys.indexOf(k)])+' <b>'+esc(val(k,a[k]))+' → '+esc(val(k,b[k]))+'</b>').join(' · ');
 }
 function showHistory(){
@@ -314,6 +314,7 @@ function fillSettings(p){
       '<details class="timing"><summary>Lịch rải và đọc nhá</summary><div class="fields">'+
         when('Bắt đầu','start',c.start)+when('Kết thúc','end',c.end)+
         field('Rải mỗi','period',c.period==null?'':c.period/60,1,1440,'phút')+field('Đọc nhá sau','every',c.every,1,1440,'lượt')+
+        (c.reduceAfter==null?'':field('Giảm khi dư mức 1 liên tiếp','reduceAfter',c.reduceAfter,1,1440,'lần'))+
       '</div><small id="estimate"></small></details></form>';
   const form=$('edit');
   form.oninput=updateControls;
@@ -370,6 +371,7 @@ function estimate(){
 function saveSettings(){
   const data=formData();if(!data)return;
   const c={...base.cfg};
+  if(data.reduceAfter!=null)c.reduceAfter=Number(data.reduceAfter);
   for(const k of ['seconds','start','end','period','every','feed','scatter','down']){
     const v=data[k];
     c[k]=['start','end'].includes(k)?v.replace(':',''):k==='period'?Number(v)*60:Number(v);

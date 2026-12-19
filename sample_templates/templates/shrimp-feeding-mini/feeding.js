@@ -26,6 +26,7 @@
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (!validTime(c.start) || !validTime(c.end) || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
+    if(c.reduceAfter!=null&&(!Number.isInteger(c.reduceAfter)||c.reduceAfter<1||c.reduceAfter>1440))throw Error('Số lần dư mức 1 phải từ 1 đến 1440.');
     if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
@@ -39,7 +40,7 @@
   const readings=p=>p.records;
   const feedAt=(_p,r)=>r.feedSeconds;
   const fields={seconds:'T',every:'N',period:'period',start:'start',end:'end',feed:'feed',scatter:'scatter',
-    min:'min',max:'max',step:'step',down:'down',downMax:'downMax'};
+    min:'min',max:'max',step:'step',down:'down',downMax:'downMax',reduceAfter:'L1'};
   const actions=['SET','STOP','RESUME','READ'];
   const number=value=>{
     if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+(?:\.0+)?$/.test(value.trim())))return null;
@@ -122,7 +123,9 @@
     if(action==='SET'){
       validate(c);
       for(const k of ['min','max','step','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
+      if((c.reduceAfter==null)!==(p.cfg.reduceAfter==null))throw Error('Cài đặt IO đã thay đổi.');
       parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,'"'+c.start+'"',p.midnight+seconds(c.end),c.down);
+      if(c.reduceAfter!=null)parts.push(c.reduceAfter);
     }
     return parts.join(',');
   }

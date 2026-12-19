@@ -59,7 +59,7 @@ test('settings remain available for inspection when a Mini stops sending telemet
   assert.equal(p.hasSettings,false);assert.equal(f.canIssue(p,'SET'),false);
   f.observe(p,data,true);
   assert.equal(p.hasSettings,true);assert.equal(f.canIssue(p,'SET'),true);
-  assert.match(f.command(p,'SET',base,{...p.cfg,down:2640}),/^N3,"SET",.*?,2640$/);
+  assert.match(f.command(p,'SET',base,{...p.cfg,down:2640}),/^N3,"SET",.*?,2640,3$/);
 });
 test('stale, incomplete, uncommissioned or changed device cannot accept a draft',()=>{
   const {p,data,base}=sample();
@@ -81,7 +81,7 @@ test('missing acknowledgement releases only its own request and never applies a 
   assert.throws(()=>f.command(p,'SET',base,cfg));
   t.mock.timers.tick(12000);
   assert.equal(expired,1);assert.equal(p.request,null);assert.equal(p.cfg.down,base.cfg.down);
-  assert.equal(p.result,undefined);assert.match(f.command(p,'SET',base,cfg),/,2777$/);
+  assert.equal(p.result,undefined);assert.match(f.command(p,'SET',base,cfg),/,2777,3$/);
 });
 test('pause can preempt SET, even if the original timeout or acknowledgement arrives later',t=>{
   t.mock.timers.enable({apis:['setTimeout']});
@@ -106,6 +106,50 @@ test('camera edits skip empty fields and preserve a stored key on disable',()=>{
   inputs[2].value='demo-one';
   assert.throws(()=>f.cameras.edits(inputs),/khóa riêng/);
 });
+test('threshold travels through SET and L1, independently of tray frequency and other ponds',()=>{
+  const {s,p,base,data}=sample();
+  assert.equal(data.L1,3);
+  const cfg={...p.cfg,reduceAfter:5};
+  const command=f.command(p,'SET',base,cfg);
+  assert.equal(command,'N3,"SET",17,60,70,300,4,"0600",1780311600,2000,5');
+  for(const reduceAfter of [null,0,-1,1.5,1441])assert.throws(()=>f.command(p,'SET',base,{...cfg,reduceAfter}));
+  p.request={action:'SET',cfg};
+  f.observe(p,data,true);
+  assert.ok(p.request);
+  s.live=true;
+  assert.ok(sim.accept(s,{ioid:s.ponds[0].ioid,command}));
+  f.observe(p,sim.payload(s,'A'),true);
+  assert.equal(p.request,null);
+  assert.equal(p.cfg.reduceAfter,5);
+  assert.equal(p.cfg.every,4);
+  assert.equal(sim.payload(s,'B').L1,3);
+});
+test('a Mini without L1 still uses the previous SET and cannot edit the threshold',()=>{
+  const {p,data}=sample();
+  delete data.L1;
+  f.observe(p,data,true);
+  const base={cfg:p.cfg,stopped:p.stopped};
+  assert.equal(p.cfg.reduceAfter,null);
+  assert.equal(f.command(p,'SET',base,p.cfg),'N3,"SET",17,60,70,300,4,"0600",1780311600,2000');
+  assert.throws(()=>f.command(p,'SET',base,{...p.cfg,reduceAfter:5}));
+});
+test('only consecutive level 1 readings use the configured threshold, without a disease report',()=>{
+  for(const limit of [1,2,3,5,1440]){
+    const {s}=sample(),pond=s.ponds[0];
+    pond.cfg.reduceAfter=limit;
+    const send=level=>assert.ok(sim.accept(s,{ioid:pond.ioid,command:'N6,'+level+',85,""'}));
+    const repeat=n=>{for(let i=0;i<n;i++)send(1);};
+    repeat(limit-1);send(0);repeat(limit-1);
+    assert.equal(pond.cfg.seconds,17);
+    send(1);
+    assert.equal(pond.cfg.seconds,16);
+    assert.equal(pond.streak,0);
+    repeat(limit);send(2);send(3);
+    assert.equal(pond.cfg.seconds,12);
+    send(0);send(0);
+    assert.equal(pond.cfg.seconds,13);
+  }
+});
 test('HHMM start and Unix end go through SET, simulator and telemetry',()=>{
   const {s,p,base,data}=sample();
   assert.equal(data.ready,'MINI4');
@@ -113,7 +157,7 @@ test('HHMM start and Unix end go through SET, simulator and telemetry',()=>{
   s.live=true;
   const cfg={...p.cfg,start:'0605',end:'1830'};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605",1780313400,2000');
+  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605",1780313400,2000,3');
   assert.ok(sim.accept(s,{ioid:s.ponds[0].ioid,command}));
   const result=sim.payload(s,'A');
   assert.equal(result.start,'0605');assert.equal(result.end,1780313400);
@@ -153,7 +197,7 @@ test('older devices and incomplete timestamp telemetry cannot receive a new sche
 test('a SET requires matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540",1780311600,2200');
+  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540",1780311600,2200,3');
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),false);
   p.request={action:'SET',cfg};
@@ -229,7 +273,7 @@ test('a single depth value passes unchanged through N3 and the IO echo for each 
     const {p,base,s}=sample(id);
     const down=2450+id;
     const command=f.command(p,'SET',base,{...p.cfg,down});
-    assert.equal(command.split(',').at(-1),String(down));
+    assert.equal(command.split(',')[9],String(down));
     s.live=true;
     assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
     assert.equal(sim.payload(s,s.ponds[id-1].io).down,down);

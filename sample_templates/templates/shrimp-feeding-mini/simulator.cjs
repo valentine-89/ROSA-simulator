@@ -60,14 +60,14 @@ function accept(state,entry){
   if(verb==='"STOP"'&&!args.length&&!p.stopped){lab.stop(state,p);return true;}
   if(p.pending)return false;
   if(verb==='"READ"'&&!args.length)return lab.lift(state,p,true);
-  if(verb==='"SET"'&&args.length===8){
-    const [seconds,feed,scatter,period,every,,,down]=args.map(Number);
+  if(verb==='"SET"'&&(args.length===8||args.length===9)){
+    const [seconds,feed,scatter,period,every,,,down,reduceAfter=p.cfg.reduceAfter]=args.map(Number);
     const clock=/^"\d{4}"$/.test(args[5])&&feeding.hhmm(args[5].slice(1,-1));
     if(!clock||!/^[1-9]\d{9}$/.test(args[6]))return false;
     const start=Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60;
     const end=(Number(args[6])+zone*3600)%86400;
     if(end<=start||end%60)return false;
-    lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down});
+    lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down,reduceAfter});
     if(state.live)commit(p);
   }else if(verb===(p.stopped?'"RESUME"':'"STOP"')&&!args.length)lab.stop(state,p);
   else return false;

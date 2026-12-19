@@ -18,6 +18,7 @@
     if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
     if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
       throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
+    if(!Number.isInteger(c.reduceAfter)||c.reduceAfter<1||c.reduceAfter>1440)throw Error('Số lần dư mức 1 phải từ 1 đến 1440.');
     if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
     if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
       throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
@@ -47,7 +48,7 @@
     const values=[metrics(2,84,"Nghi ngờ đốm trắng"),null,metrics(2,null,null),null];
     for(let i=0;i<4;i++){
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
-        every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
+        reduceAfter:3,every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
       const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
         streak:0,count:i===3?0:1,feedSeconds:i===3?0:cfg.seconds,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
@@ -79,7 +80,7 @@
     const c=p.cfg,level=v.leftover_level;
     if(!c.seconds||![0,1,2,3].includes(level))return null;
     const streak=level===0?Math.max(0,p.streak)+1:level===1?Math.min(0,p.streak)-1:0;
-    if(streak===1||streak===-1||streak===-2)return {seconds:null,streak};
+    if(streak===1||(streak<0&&-streak<c.reduceAfter))return {seconds:null,streak};
     const steps=level===0?1:level===3?-2:-1;
     const n=Math.max(c.min,Math.min(c.max,c.seconds+steps*c.step));
     return {seconds:n===c.seconds?null:n,streak:0};

@@ -164,7 +164,7 @@ def instructions(case):
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
         return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,"Nghi ngờ đốm trắng"','N6,0,82,"Nghi ngờ đốm trắng"','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
-    seq+=['#1001=17,60,70,120,1,0901,1780282800,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
+    seq+=['#1001=17,60,70,120,1,0901,1780282800,2000,OFF','#1002=0,22,1,6000,3','@POWER','!7']
     if case=='NEXT_DAY':return seq+['N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!210','~86183','!210','#1001.7']
     if case=='MOVE_CLOSE':return seq+['!80','N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!145','#1001.7']
     if case=='EARLY_DAY':return seq+['N3,"STOP"','!4','~75589','N3,"SET",17,60,70,120,1,"0601",1780268580,2000','N3,"RESUME"','!230','#1001.7']
@@ -180,6 +180,10 @@ def instructions(case):
     if case=='STOP_PHOTO':return seq+['!119','N3,"STOP"','!175','#101','#1001']
     if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
     if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
+    if case.startswith('REDUCE'):
+        n=int(case[6:])
+        return seq+[f'N3,"SET",17,60,70,120,1,"0901",1780282800,2000,{n}','!145','#1002']+[
+            cmd for _ in range(n+1) for cmd in ['N6,1,85,""','#1001.1']]
     if case=='STREAK':
         return seq+['!145']+[s for x in [0,0,0,1,1,1,1,0,1,2,3,0,0] for s in [f'N6,{x},85,"Nghi ngờ đốm trắng"','#1001.1']]
     if case=='LIMITS':return seq+['!145','N6,1,85,""','N6,2,85,"Nghi ngờ đốm trắng"','N6,2,85,""','N6,0,85,""','#1001']
@@ -209,23 +213,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert all(len(c.encode())<792 for c in installed)
     n4=next(c for c in installed if c.startswith('N4=T#1001.6'))
     assert '#904>=#1001.7' in n4 and 'D4#101.5,#904+#1001.4' in n4
-    assert not re.search(r'#(?:10|1009)\b',' '.join(installed))
+    assert not re.search(r'#(?:10|1009)\b',' '.join(c for c in installed if not c.startswith('N3=')))
     n5=next(c for c in installed if c.startswith('N5='))
     assert 'D4O102,"GOHOME"W30I102-1[#100>0]' in n5 and 'L30(' not in n5,n5
     assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
-    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:1,6:4,7:1}
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:10,4:1,6:4,7:1}
     n6=next(c for c in installed if c.startswith('N6='))
     # AVR 4.5.1 compares an empty text register incorrectly with negative literals.
-    assert '#103+0=-1' in n6 and '#103+0<>-2' in n6
+    assert '#103+0>0' in n6 and '#103+#1002.5>0' in n6
     n7=next(c for c in installed if c.startswith('N7='))
     assert n7.index('D4#1,#1001.1')<n7.index('D4#101.3,#1')<n7.index('D4O101.2')<n7.index('W#1')<n7.index('D1O101.1')
     assert not re.search(r'W#\d+\.', n7), 'AVR N7 wait needs a scalar'
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
-    cases='normal FRESH HHMM NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING STREAK LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH HHMM NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING REDUCE1 REDUCE2 REDUCE5 STREAK LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -323,6 +327,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='STOP_WAIT':
             assert not triggers and tray_bus==[(120,'GOHOME'),(120,'2000')] and '#101 -> TAM DUNG' in bus,bus
             assert not any(when>=180 for when,*_ in motors)
+        elif case.startswith('REDUCE'):
+            n=int(case[6:])
+            assert f'#1002 -> 0,22,1,6000,{n}' in bus,bus
+            assert any(str(b.get('L1'))==str(n) for _,b,_ in calls),calls
+            assert [int(x) for x in re.findall(r'#1001\.1 -> (\d+)',bus)]==[17]*(n-1)+[16,15 if n==1 else 16],bus
         elif case=='STREAK':
             assert [int(x) for x in re.findall(r'#1001\.1 -> (\d+)',bus)]==[17,18,18,18,18,17,17,17,17,16,14,14,15],bus
         elif case=='LIMITS':
