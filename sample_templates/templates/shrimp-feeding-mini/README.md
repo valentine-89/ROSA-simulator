@@ -45,13 +45,24 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 Khi N4 bắt đầu, IO đưa mốc tắt về đúng ngày tại ao theo `#914` và chỉ ghi lại `#1001.7` nếu mốc này thay đổi. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
 
-N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. Trước khi bật hai động cơ, N7 ghi `D4#101.3,#1001.1` rồi chờ `W#101.3` sau khi bật. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. N7 chốt thời lượng bằng `D4#1,#1001.1`, ghi `D4#101.3,#1`, bật hai động cơ rồi chờ `W#1` trước khi tắt. Lệnh W của AVR 4.5.1 chỉ đọc biến đơn. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 
 `#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở HHMM (giữ đủ 4 chữ số), giờ tắt Unix (giây), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 
 `#1002` mặc định `0,22,1,6000` gồm tối thiểu, tối đa, bước chỉnh và giới hạn độ sâu. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
-ROSA lưu ảnh và ba số đo trước khi gửi một bản sao về chính IO đó. Dư mức 0 tăng một bước, 1 giữ, 2–3 giảm một bước. Có dấu hiệu bệnh hoặc ảnh thiếu dữ liệu thì giữ liều. Mất camera vẫn chạy lịch. Trong **Lịch sử đọc nhá**, chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,bệnh`. Khi thiếu mức bệnh, lịch sử để trống và IO nhận `-1`. Chỉ cám dư quyết định mức chỉnh. Vẫn kiểm tra ảnh, thước đo và thời gian chụp.
+
+| Cám dư | Số kết quả hợp lệ liên tiếp cùng mức | Điều chỉnh |
+|---|---:|---|
+| 0 | 2 | Tăng 1 bước |
+| 1 | 3 | Giảm 1 bước |
+| 2 | 1 | Giảm 1 bước |
+| 3 | 1 | Giảm 2 bước |
+
+`#103` lưu chuỗi riêng của ao. Đếm lại sau khi đủ số lần, khi đổi mức, lưu cài đặt hoặc bật lại. Nếu thiếu cám dư hoặc kết quả không hợp lệ thì bỏ lượt đó. Mỗi bước là `#1002.3` giây, giới hạn bởi `#1002.1` và `#1002.2`. Khi liều bằng 0 cần chỉnh lên bằng tay.
+
+Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 

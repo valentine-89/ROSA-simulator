@@ -73,7 +73,7 @@ function install(db,macro){
           WHEN json_extract(:reading,'$.status')='succeeded' AND json_extract(:reading,'$.image_saved')=1
             AND (length(json_extract(:reading,'$.image_url'))>0 OR :sync_id='SIM_SYNC')
             AND (:sync_id='SIM_SYNC' OR json_type(:reading,'$.flash_requested')='true')
-            AND n=3 AND du IS NOT NULL AND mm IS NOT NULL AND benh IS NOT NULL
+            AND n IN (2,3) AND du IS NOT NULL AND mm IS NOT NULL
             AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN 'ok' ELSE 'unclear' END,
           json_object('leftover_level',du,'shrimp_length_mm',mm,'disease_level',benh)
         FROM m WHERE :camera='CAM01' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 0 AND 600;
@@ -88,7 +88,7 @@ function install(db,macro){
             AND t.id=(SELECT id FROM shrimp_trays WHERE sync_id=t.sync_id AND device=t.device
               AND pond=1 ORDER BY taken DESC,id DESC LIMIT 1));
     SELECT json_extract(raw,'$.leftover_level') du,json_extract(raw,'$.shrimp_length_mm') mm,
-           json_extract(raw,'$.disease_level') benh
+           coalesce(json_extract(raw,'$.disease_level'),-1) benh
       FROM shrimp_trays WHERE id=(SELECT tray FROM shrimp_sessions WHERE request=:capture) AND changes()=1
   `);
   const def=(name,source,properties,permissions)=>{
@@ -100,7 +100,7 @@ function install(db,macro){
   const devices={io:{ioid:'self',commands:['nhan-nha']}};
   db.prepare("INSERT INTO system_cmds VALUES('nhan-nha',?,0,0,?,?,1,0)").run(
     'N6,<<du>>,<<mm>>,<<benh>>',binding,
-    JSON.stringify({du:integer(0,3),mm:integer(1,999),benh:integer(0,3)}));
+    JSON.stringify({du:integer(0,3),mm:integer(1,999),benh:integer(-1,3)}));
   db.prepare(`INSERT INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,product_map,device_backend,capture_profile)
     VALUES('CAM01','Ao 01','',?,?,'ket-qua-nha','shrimp-tray')`).run(binding,JSON.stringify(metrics.map(code=>({code}))));
   const text={type:'string'};

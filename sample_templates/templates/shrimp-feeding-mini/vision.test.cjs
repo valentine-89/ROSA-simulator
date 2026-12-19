@@ -81,8 +81,8 @@ test('only setup supplies camera changes, bound to one dashboard load and curren
   assert.deepEqual(read(),{api_key:'demo-new',enabled:0,revision:4});
 });
 test('one backend saves each observation, sends N6 only once, honours flash, time, revision and operator edits',async t=>{
-  for (const [delay,flash,state,age,rev,expected,seconds=17] of [
-    [5,true,'succeeded',60,1,'ok',19],[2,true,'succeeded',8,1,'ok',0],[18,true,'succeeded',19,1,'ok'],
+  for (const [delay,flash,state,age,rev,expected,seconds=17,missingDisease=false] of [
+    [5,true,'succeeded',60,1,'ok',19],[5,true,'succeeded',12,1,'ok',17,true],[2,true,'succeeded',8,1,'ok',0],[18,true,'succeeded',19,1,'ok'],
     [19,true,'succeeded',20,1,'unclear'],[4,false,'succeeded',6,1,'unclear'],
     [3,true,'failed',7,1,'lost'],[3,true,'partial',8,1,'unclear'],
     [3,true,'succeeded',91,1,'ok'],[3,true,'succeeded',10,2,'ok']
@@ -94,7 +94,7 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     const input={request_id:randomUUID(),camera_id:'CAM01',camera_revision:rev,status:state,params:{c5:seconds,c6:ready},
       captured_at:new Date((ready+delay)*1000).toISOString(),flash_requested:flash,image_saved:true,
       image_url:'https://example.test/photo.jpg',items:Object.entries({leftover_level:2,shrimp_length_mm:85,disease_level:0})
-        .map(([code,quantity])=>({code,quantity}))};
+        .filter(([code])=>!missingDisease||code!=='disease_level').map(([code,quantity])=>({code,quantity}))};
     // ROSA's database worker stringifies scalar bindings and acknowledges an empty result.
     const worker=(name,args)=>{
       const rows=macro(name,Object.fromEntries(Object.entries(args).map(([k,v])=>[k,String(v)])));
@@ -117,6 +117,7 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     assert.equal(macro('shrimp-correct',{pond:1,tray:rows[0].id,camera:'CAM01',device:'IO2620001',
       patch:'{"leftover_level":1}',expected:0,operator:'test',reason:'test'})[0].saved,1);
     assert.equal((await deliver(input,rosa)).sent,false);
-    assert.deepEqual(calls,allowed?['N6,2,85,0']:[]);
+    assert.equal(JSON.parse(rows[0].raw).disease_level,missingDisease?null:0);
+    assert.deepEqual(calls,allowed?[missingDisease?'N6,2,85,-1':'N6,2,85,0']:[]);
   }
 });

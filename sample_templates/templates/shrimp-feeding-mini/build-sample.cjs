@@ -61,6 +61,15 @@ macro('shrimp-latest',`
 macro('shrimp-history',`
   SELECT ${columns} FROM shrimp_trays t WHERE ${scope} ORDER BY taken DESC,id DESC LIMIT 13
 `);
+// Freeze the newest ID while browsing, even if the next camera result arrives.
+const snapshot=`${scope} AND (CAST(:anchor AS INTEGER)=0 OR id<=CAST(:anchor AS INTEGER))`;
+macro('shrimp-history-page',`
+  SELECT ${columns},
+    (SELECT count(*) FROM shrimp_trays WHERE ${snapshot}) AS total,
+    (SELECT max(id) FROM shrimp_trays WHERE ${snapshot}) AS anchorId
+  FROM shrimp_trays t WHERE ${snapshot}
+  ORDER BY taken DESC,id DESC LIMIT 10 OFFSET max(0,CAST(:skip AS INTEGER))
+`);
 // Check the revision of the selected reading, independently of newer captures.
 macro('shrimp-correct',`
   INSERT INTO shrimp_edits(tray,revision,ts,operator,reason,before_json,after_json)

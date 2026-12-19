@@ -163,7 +163,7 @@ def instructions(case):
     if case=='FRESH':
         return seq+['@POWER','!7','#1001','#1002','!3','#101']
     if case=='FARM':
-        return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,0','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
+        return seq+['@POWER','!7','N3,"RESUME"','!1432','#101.2','!31','N6,0,82,1','N6,0,82,2','!55','#1001','N3,"STOP"','!6','@POWER','!7','#1001']
     seq+=['#1001=17,60,70,120,1,0901,1780282800,2000,OFF','#1002=0,22,1,6000','@POWER','!7']
     if case=='NEXT_DAY':return seq+['N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!210','~86183','!210','#1001.7']
     if case=='MOVE_CLOSE':return seq+['!80','N3,"SET",17,60,70,120,1,"0901",1780279380,2000','!145','#1001.7']
@@ -180,6 +180,8 @@ def instructions(case):
     if case=='STOP_PHOTO':return seq+['!119','N3,"STOP"','!175','#101','#1001']
     if case=='STOP_IDLE':return seq+['!33','N3,"STOP"','!320','#101','#1001']
     if case=='STOP_WAIT':return seq+['!113','+80','N3,"STOP"','!65','#101']
+    if case=='STREAK':
+        return seq+['!145']+[s for x in [0,0,0,1,1,1,1,0,1,2,3,0,0] for s in [f'N6,{x},85,2','#1001.1']]
     if case=='LIMITS':return seq+['!145','N6,1,85,0','N6,2,85,3','N6,2,85,0','N6,0,85,0','#1001']
     if case=='SET':return seq+['!59','N3,"SET",15,52,68,120,1,"0901",1780282800,2755','!138','#1001','#1001.6']
     if case=='DURING':return seq+['!118','N3,"SET",15,52,68,120,1,"0901",1780282800,2777','!20','N6,2,85,0','!135','#1001']
@@ -213,14 +215,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert n5.count("O102")==3 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
-    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:1,6:4}
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:9,4:1,6:4,7:1}
     n7=next(c for c in installed if c.startswith('N7='))
-    assert n7.index('D4#101.3,#1001.1')<n7.index('D4O101.2')<n7.index('W#101.3')<n7.index('D1O101.1')
-    assert not re.search(r'#1(?![0-9])',n7),n7
+    assert n7.index('D4#1,#1001.1')<n7.index('D4#101.3,#1')<n7.index('D4O101.2')<n7.index('W#1')<n7.index('D1O101.1')
+    assert not re.search(r'W#\d+\.', n7), 'AVR N7 wait needs a scalar'
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
-    cases='normal FRESH HHMM NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH HHMM NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT PAUSE SET DURING STREAK LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -318,8 +320,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='STOP_WAIT':
             assert not triggers and tray_bus==[(120,'GOHOME'),(120,'2000')] and '#101 -> TAM DUNG' in bus,bus
             assert not any(when>=180 for when,*_ in motors)
+        elif case=='STREAK':
+            assert [int(x) for x in re.findall(r'#1001\.1 -> (\d+)',bus)]==[17,18,18,18,18,17,17,17,17,16,14,14,15],bus
         elif case=='LIMITS':
-            assert bus.count(' -> HOLD')==2 and '#1001 -> 17,' in bus
+            assert bus.count(' -> HOLD')==2 and '#1001 -> 15,' in bus
         elif case=='LATE':
             check_motors(cycle(60)+cycle(180)+cycle(300,16))
         elif case in ('SET','DURING'):

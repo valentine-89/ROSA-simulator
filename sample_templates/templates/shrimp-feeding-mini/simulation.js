@@ -49,7 +49,7 @@
       const cfg={seconds:startFeed[i],min:0,max:22,step:1,period:300,start:i===2?20400:21600,end:64800,
         every:[4,4,8,1][i],feed:60,scatter:70,down:2000+i*100,downMax:6000};
       const p={id:i+1,io:'ABCD'[i],ioid:'IO262000'+(i+1),cfg,serial:0,stopped:false,next:slot(cfg,s.now),run:null,
-        count:i===3?0:1,feedSeconds:i===3?0:cfg.seconds,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
+        streak:0,count:i===3?0:1,feedSeconds:i===3?0:cfg.seconds,completed:[5,5,9,0][i],lastEnd:i===3?null:22800+cfg.seconds,
         pending:null,hoist:null,jobs:[],checks:i===3?0:1,
         cameraDelay:4,hasFlash:true,scenario:['fast','lost','unclear','slow'][i],example:metrics(2,84-i*3,0),history:[]};
       if(i!==3){
@@ -74,22 +74,23 @@
     return v===null || (k===keys[1] ? Number.isFinite(v)&&v>0 :
       Number.isInteger(v)&&v>=0&&v<=3);
   }
-  function dose(c,v) {
-    if(!c.seconds||v.disease_level!==0||v.leftover_level===1)return null;
-    const step=v.leftover_level===0?c.step:-c.step;
-    const n=Math.max(c.min,Math.min(c.max,c.seconds+step));
-    return n===c.seconds?null:n;
+  // Same signed count as IO #103. Compute without consuming a reading twice.
+  function dose(p,v){
+    const c=p.cfg,level=v.leftover_level;
+    if(!c.seconds||![0,1,2,3].includes(level))return null;
+    const streak=level===0?Math.max(0,p.streak)+1:level===1?Math.min(0,p.streak)-1:0;
+    if(streak===1||streak===-1||streak===-2)return {seconds:null,streak};
+    const steps=level===0?1:level===3?-2:-1;
+    const n=Math.max(c.min,Math.min(c.max,c.seconds+steps*c.step));
+    return {seconds:n===c.seconds?null:n,streak:0};
   }
-  // Standalone scenarios simulate ROSA checking a camera reading before issuing N6.
-  function propose(s,p) {
-    const r=p.last, c=p.cfg, v=effective(r);
-    if(!r||!active(p)||p.run?.at===s.now||r.used||p.manual||
-      s.now-(r.ready??r.at)>=90||!s.links[p.io]||keys.some(k=>v[k]==null)||v.disease_level!==0||
-      p.pending) return null;
-    // In the lab, successful feed and a reliable tray are the evidence for increasing.
-    if(v.leftover_level===0 && (!p.completed || !p.lastEnd)) return null;
-    return dose(c,v);
+  function decision(s,p) {
+    const r=p.last;
+    if(!r||r.status!=='ok'||!active(p)||p.run?.at===s.now||r.used||p.manual||r.edited||
+      s.now-(r.ready??r.at)>=90||!s.links[p.io]||r.raw?.shrimp_length_mm==null||p.pending)return null;
+    return dose(p,r.raw);
   }
+  const propose=(s,p)=>decision(s,p)?.seconds??null;
   function queue(s,p,cfg,source='tay') {
     validate(cfg);
     if(!s.links[p.io]) throw Error('IO mất kết nối. Chưa gửi thay đổi.');
@@ -99,7 +100,7 @@
     if(p.pending) log(s,p,'Hủy bản chờ cũ','ROSA');
     const at=p.next;
     if(source!=='tay' && Math.floor(at/DAY)!==Math.floor(s.now/DAY)) return;
-    if(source==='tay')p.manual=true;
+    if(source==='tay'){p.manual=true;p.streak=0;}
     p.pending={cfg:{...cfg},source,at,survey:source==='tay'?null:p.last.id};
     p.next=at;
     log(s,p,'Đã nhận '+cfg.seconds+' s · Chờ '+time(at),source==='tay'?'Người nuôi':'ROSA',
@@ -139,7 +140,7 @@
       p.next=s.now<day+p.cfg.start?day+p.cfg.start:s.now+p.cfg.period;
       if(p.next>=day+p.cfg.end)p.next=day+DAY+p.cfg.start;
     }
-    p.manual=true;
+    p.manual=true;p.streak=0;
     p.stopped=!p.stopped;
     log(s,p,p.stopped?'Đã dừng hai động cơ':'Đã tiếp tục lịch rải','Người nuôi');
   }
@@ -177,8 +178,10 @@
       (r.edited?' · Giữ bản sửa tay':''),'Vision');
     if(r!==p.last)return;
     if(s.onResult){s.onResult(p,r);return;}
-    const t=propose(s,p);
-    if(t!==null && !r.edited)queue(s,p,{...p.cfg,seconds:t},'auto');
+    const next=decision(s,p);
+    if(!next)return;
+    if(next.seconds!==null)queue(s,p,{...p.cfg,seconds:next.seconds},'auto');
+    p.streak=next.streak;
   }
   function tick(s,p) {
     const n=s.now;

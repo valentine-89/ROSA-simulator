@@ -78,28 +78,31 @@ function record(row){
     feedSeconds:row.feedSeconds==null||row.feedSeconds===''?null:Number(row.feedSeconds),
     image,offline:row.status==='offline',raw,patch,edits:parse(row.edits),edited:!!Object.keys(patch).length};
 }
-async function fetchHistory(p){
-  if(!sessions[p.io])return;
-  const n=p.loadId=(p.loadId||0)+1;
-  try{
-    const rows=await macro(p,{macro:'shrimp-history',...scope(p)});
-    if(n!==p.loadId)return;
-    p.records=rows.filter(row=>row.id!=null).map(record);
-    p.last=p.records[0]||null;
-    p.historyError=false;
-  }catch{if(n===p.loadId)p.historyError=true;}
+const pageSize=10;
+async function fetchHistory(p,page=1,anchor=0){
+  const rows=await macro(p,{macro:'shrimp-history-page',...scope(p),anchor,skip:(page-1)*pageSize});
+  const records=rows.filter(row=>row.id!=null).map(record);
+  if(!records.length&&page>1)throw Error('Trang này không còn dữ liệu. Mở lại lịch sử.');
+  p.records=records;
+  p.page=page;
+  p.total=Number(rows[0]?.total)||records.length;
+  p.anchor=Number(rows[0]?.anchorId)||0;
+}
+function historyFooter(p){
+  const pages=Math.ceil(p.total/pageSize);
+  if(pages<=1)return;
+  const move=(n,label)=>btn('history-page',label,'','data-value="'+n+'"'+(n<1||n>pages?' disabled':''));
+  footer(move(p.page-1,'‹ Trước')+'<span aria-live="polite">Trang '+p.page+' / '+pages+'</span>'+move(p.page+1,'Sau ›'));
 }
 async function refreshHistory(only){
   await Promise.all(ponds.filter(p=>!only||only===p.io).map(async p=>{
-    const version=p.loadId,token=p.latestToken=Symbol();
+    const token=p.latestToken=Symbol();
     try{
       const rows=await macro(p,{macro:'shrimp-latest',bindings:JSON.stringify([scope(p)])});
-      if(token!==p.latestToken||version!==p.loadId)return;
+      if(token!==p.latestToken)return;
       p.last=rows[0]?.id!=null?record(rows[0]):null;
       p.historyError=false;
-      if(p.last)p.records=[p.last,...p.records.filter(r=>r.id!==p.last.id)].slice(0,13);
-      else p.records=[];
-    }catch{if(token===p.latestToken&&version===p.loadId)p.historyError=true;}
+    }catch{if(token===p.latestToken)p.historyError=true;}
   }));
   render();
 }
@@ -275,7 +278,7 @@ function modal(view,id=focusId,recordId=null){
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
   footer('');
-  if(view==='readings')panel.innerHTML=trayLog(p);
+  if(view==='readings'){panel.innerHTML=trayLog(p);historyFooter(p);}
   if(view==='config'){
     base=null;
     panel.innerHTML='<div id="settings-state" role="status" hidden></div><div id="settings-form"></div>';
@@ -380,7 +383,7 @@ function photoButton(p,r,large=false){
     'data-value="'+r.id+'" aria-label="Phóng to ảnh '+pondName(p.id)+' '+dayLabel(r)+' '+hour(r.at)+'"');
 }
 function enlargePhoto(p,id){
-  const r=L.readings(p).find(item=>item.id===Number(id));
+  const r=L.readings(p).find(item=>item.id===Number(id))||(p.last?.id===Number(id)?p.last:null);
   if(!r?.image)return;
   $('photo-heading').textContent=cfg.names[p.id-1]+' · '+dayLabel(r)+' · '+hour(r.at);
   $('photo-time').textContent='Thước 10 cm · '+feedText(p,r)+'/lượt';
@@ -431,7 +434,7 @@ function vision(recordId){
     '<form id="edit"><div class="matrix"><b>Chỉ số</b><b>AI gốc</b><b>'+(editable?'Sửa tay':'Đã dùng')+'</b>'+controls+'</div>'+
     (editable?'<label>Ghi chú (tùy chọn)<input name="reason" maxlength="150"></label>':'')+'</form>'+
     (r.edits.length?'<details><summary>Lịch sử chỉnh sửa</summary>'+r.edits.slice().reverse().map(e=>'<div class="audit"><b>'+esc(e.by)+'</b> · '+dt(e.at)+(e.reason?'<br>'+esc(e.reason):'')+'<div>'+diff(e.before,e.after)+'</div></div>').join('')+'</details>':'');
-  const back=recordId!==null?btn('readings',icon('back')+'Lịch sử'):btn('close','Hủy');
+  const back=recordId!==null?btn('history-back',icon('back')+'Lịch sử'):btn('close','Hủy');
   footer(editable?back+(revised?btn('undo','Bỏ ghi đè'):'')+btn('override','Lưu kết quả','primary'):back);
 }
 async function setOverride(undo){
@@ -443,7 +446,7 @@ async function setOverride(undo){
   if(JSON.stringify(patch)===JSON.stringify(r.patch))throw Error('Chưa thay đổi chỉ số nào.');
   const [saved]=await macro(p,{macro:'shrimp-correct',...scope(p),tray:r.id,expected:r.revision,
     patch:JSON.stringify(patch),operator:cfg.operator,reason:d.reason.trim()});
-  await fetchHistory(p);render();
+  await refreshHistory(p.io);
   if(Number(saved?.saved)!==1)throw Error('Lần đọc đã thay đổi. Mở lại để kiểm tra.');
   close();message('Đã lưu kết quả · '+cfg.names[p.id-1]);
 }
@@ -466,8 +469,15 @@ async function handle(a,v,id){
       return issue(a==='read-tray'?'READ':p.stopped?'RESUME':'STOP');
     }
     case 'readings':{
-      const target=state.ponds[id-1];
-      await fetchHistory(target);render();break;
+      await fetchHistory(state.ponds[id-1]);break;
+    }
+    case 'history-back':return modal('readings',id);
+    case 'history-page':{
+      const p=state.ponds[id-1],page=Number(v);
+      if(!Number.isInteger(page)||page<1||page>Math.ceil(p.total/pageSize))return;
+      await fetchHistory(p,page,p.anchor);
+      if($('drawer').open)modal('readings',id);
+      return;
     }
   }
   modal(a,id);

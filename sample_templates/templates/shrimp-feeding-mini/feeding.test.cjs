@@ -195,6 +195,19 @@ test('camera observations, correction, late AI, scoped history and non-destructi
   for(const other of [{pond:2},{sync_id:'other'},{camera:'CAM03'},{device:'IO2620002'}])assert.equal(run('shrimp-history',other).length,0);
   for(let i=1;i<=15;i++)run('shrimp-observe',{...first,taken:1200+i,capture:String(i)});
   assert.equal(run('shrimp-history').length,13);
+  const page=(skip,anchor=0,params={})=>run('shrimp-history-page',{skip,anchor,...params});
+  const firstPage=page(0),anchor=firstPage[0].anchorId;
+  assert.equal(firstPage.length,10);assert.equal(firstPage[0].total,16);
+  assert.equal(anchor,16);assert.equal(firstPage[9].id,7);
+  assert.equal(page(10,anchor).at(-1).id,1);
+  assert.equal(page(20,anchor).length,0);
+  for(const params of [{device:'IO2620002'},{camera:'CAM02'},{sync_id:'other'},{pond:2}])
+    assert.equal(page(0,0,params).length,0);
+  run('shrimp-observe',{...first,capture:'concurrent',taken:1215});
+  assert.deepEqual(page(10,anchor).map(x=>x.id),[6,5,4,3,2,1]);
+  assert.equal(page(0)[0].id,17);
+  assert.equal(page(0)[0].total,17);
+  db.exec('DELETE FROM shrimp_trays WHERE id=17');
   const previous={...edit,expected:2,patch:'{}',reason:''};
   assert.equal(run('shrimp-correct',{...previous,reason:'a'.repeat(151)})[0].saved,0);
   assert.equal(run('shrimp-correct',{...previous,device:'IO2620002'})[0].saved,0);

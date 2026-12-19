@@ -45,7 +45,7 @@ test('an edited observation cancels its pending decision, never reverses a commi
 });
 test('clamp at upper and lower limits including zero',()=>{
   for(const [t,lo,hi,level,expected] of [[21,0,22,0,22],[11,10,22,3,10],[1,0,22,2,0],[17,0,22,1,17]]){
-    const [s,p]=setup();Object.assign(p.cfg,{seconds:t,min:lo,max:hi,step:2});p.example.leftover_level=level;
+    const [s,p]=setup();Object.assign(p.cfg,{seconds:t,min:lo,max:hi,step:2});p.example.leftover_level=level;if(level===0)p.streak=1;
     L.advance(s,270);assert.equal(p.cfg.seconds,expected);
     if(!expected){L.advance(s,600);assert.equal(p.count,0);assert.equal(p.run,null);assert.equal(p.checks,2);}
   }
@@ -92,14 +92,14 @@ test('new configuration waits until next slot and preserves original duration',(
   assert.equal(p.pending.cfg.seconds,21);assert.equal(p.cfg.feed,60);
   L.advance(s,245);assert.equal(p.cfg.seconds,21);assert.equal(p.cfg.scatter,63);
 });
-test('disease or missing reference blocks automatic changes',()=>{
-  for(const v of [L.metrics(2,75,2),L.metrics(0,null,0)]){
+test('disease is display-only and a missing size reference still prevents a decision',()=>{
+  for(const v of [L.metrics(2,75,2),L.metrics(2,75,null),L.metrics(2,null,0)]){
     const [s,p]=setup();p.example=v;L.advance(s,245);
-    assert.equal(p.cfg.seconds,17);assert.deepEqual(L.effective(p.last),v);
+    assert.equal(p.cfg.seconds,v.shrimp_length_mm==null?17:16);assert.deepEqual(L.effective(p.last),v);
   }
 });
 test('one simulated day includes 144 slots and 35 reads for N=4',()=>{
-  const s=L.seed(),p=s.ponds[0];p.example.leftover_level=1;
+  const s=L.seed(),p=s.ponds[0];p.example.leftover_level=1;p.cfg.min=1;
   L.advance(s,86400-s.now);L.advance(s,64800);
   assert.equal(p.completed,144);assert.equal(p.checks,35);
 });
@@ -258,7 +258,9 @@ test('N6 routes a sequential stream to four ponds without replay checks in IO',(
   for(const p of state.ponds)p.cfg.seconds=17;
   state.ponds[0].run={seconds:17};
   for(const [i,cmd] of ['N6,2,85,0','N6,0,87,0','N6,0,84,2','N6,1,86,0'].entries())assert(send(i+1,cmd));
-  assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,18,17,17]);
+  assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,17,17,17]);
+  assert(send(2,'N6,0,85,-1'));assert(send(3,'N6,0,85,3'));
+  assert.deepEqual(state.ponds.map(p=>p.cfg.seconds),[16,18,18,17]);
   assert.equal(state.ponds[0].run.seconds,17);
   state.now+=110;
   assert(send(1,'N6,2,85,0'));
@@ -270,6 +272,17 @@ test('N6 routes a sequential stream to four ponds without replay checks in IO',(
   assert.equal(state.ponds[1].cfg.seconds,20);
 });
 
+test('N6 counts equal levels per IO and resets after a change or manual SET',()=>{
+  const {accept}=require('./simulator.cjs'),s=L.seed(),p=s.ponds[0];s.live=true;
+  const send=command=>accept(s,{ioid:p.ioid,command});
+  const levels=[0,0,0,1,1,1,1,0,1,2,3,0,0];
+  const seconds=levels.map((x,i)=>{assert(send('N6,'+x+',83,'+(i%2?3:-1)));return p.cfg.seconds;});
+  assert.deepEqual(seconds,[17,18,18,18,18,17,17,17,17,16,14,14,15]);
+  assert(send('N6,0,85,2'));assert.equal(p.streak,1);
+  assert(send('N3,"SET",16,60,70,300,4,"0600",1780311600,2000'));
+  assert.equal(p.streak,0);assert.equal(p.cfg.seconds,16);
+  assert(!send('N6,4,88,0'));assert(!send('N6,,88,0'));
+});
 test('both U267 outputs have the same on and off boundaries',()=>{
   for(const seconds of [1,17,22]){
     const s=L.seed(),p=s.ponds[0];

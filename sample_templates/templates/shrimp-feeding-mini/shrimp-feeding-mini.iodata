@@ -46,6 +46,15 @@
       "ob_value": "0",
       "ob_desc": "Giữ cài đặt tay tới lần kéo nhá",
       "ob_state": 1
+    },
+    {
+      "ob_id": 103,
+      "ob_name": "Chuỗi cám dư",
+      "ob_type": "variable",
+      "ob_content": "#103",
+      "ob_value": "0",
+      "ob_desc": "1 là một lần mức 0. -1 và -2 là số lần liên tiếp mức 1.",
+      "ob_state": 1
     }
   ],
   "io_programs": [
@@ -94,7 +103,7 @@
           "n_mode": "1",
           "n_returncm": true,
           "n_disabledcm": false,
-          "n_content": "[#1=\"STOP\"](D5N2 D9,\"OK\")\n[#1=\"READ\"](\n  [#101.4<>0|N2=\"RUNNING\"](D9,\"BUSY\")\n  D4#101.4,-2 D5N5 D9,\"OK\"\n)\n[#1=\"SET\"](\n  D4#1001,#2\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#1001.9\n  [#2=0](D4#101.2,0)\n)(\n  [#1<>\"RESUME\"|#101.4<>0|#1001.1=0|N2=\"RUNNING\"](D9,\"INVALID\")\n  D1O102'T'\n  D4#1001.9,\"OFF\"\n  D4#101.1,\"SAN SANG\"\n  D5N4\n)\nD4#102,1\nD5N9\nD9,\"OK\"",
+          "n_content": "[#1=\"STOP\"](D5N2 D9,\"OK\")\n[#1=\"READ\"](\n  [#101.4<>0|N2=\"RUNNING\"](D9,\"BUSY\")\n  D4#101.4,-2 D5N5 D9,\"OK\"\n)\n[#1=\"SET\"](\n  D4#1001,#2\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#1001.9\n  [#2=0](D4#101.2,0)\n)(\n  [#1<>\"RESUME\"|#101.4<>0|#1001.1=0|N2=\"RUNNING\"](D9,\"INVALID\")\n  D1O102'T'\n  D4#1001.9,\"OFF\"\n  D4#101.1,\"SAN SANG\"\n  D5N4\n)\nD4#102,1 D4#103,0\nD5N9\nD9,\"OK\"",
           "n_natural": "",
           "n_local_def": [
             {
@@ -203,11 +212,11 @@
       "io_n_list": [
         {
           "n_id": "6",
-          "n_name": "Điều chỉnh thời gian",
+          "n_name": "Điều chỉnh theo cám dư",
           "n_mode": "1",
           "n_returncm": true,
           "n_disabledcm": false,
-          "n_content": "[#1001.9<>\"OFF\"|#102=1|#1001.1=0|#3<>0|#1=1](D9,\"HOLD\")\n[#1=0](D4#4,#1001.1+#1002.3)(D4#4,#1001.1-#1002.3)\n[#4<#1002.1](D4#4,#1002.1)\n[#4>#1002.2](D4#4,#1002.2)\n[#4=#1001.1](D9,\"HOLD\")\nD4#1001.1,#4\n[#4=0](D4#101.2,0)\nD5N9\nD9,\"OK\"",
+          "n_content": "[#1001.9<>\"OFF\"|#102=1|#1001.1=0](D9,\"HOLD\")\n[#1=0](\n  [#103<>1](D4#103,1 D9,\"HOLD\")\n  D4#4,#1001.1+#1002.3\n)(\n  [#1=1](\n    [#103=-1](D4#103,-2 D9,\"HOLD\")\n    [#103<>-2](D4#103,-1 D9,\"HOLD\")\n  )\n  D4#4,#1001.1-#1002.3\n  [#1=3](D4#4,#4-#1002.3)\n)\nD4#103,0\n[#4<#1002.1](D4#4,#1002.1)\n[#4>#1002.2](D4#4,#1002.2)\n[#4=#1001.1](D9,\"HOLD\")\nD4#1001.1,#4\n[#4=0](D4#101.2,0)\nD5N9\nD9,\"OK\"",
           "n_natural": "",
           "n_local_def": [
             {
@@ -249,9 +258,16 @@
           "n_mode": "1",
           "n_returncm": false,
           "n_disabledcm": false,
-          "n_content": "[#101.4<>1|#1001.9=\"ON\"](D8)\nD4#101.3,#1001.1\nD4#101.1,\"DANG RAI\" D5N9\nD4O101.2,#1001.3\nD4O101.1,#1001.2\nW#101.3\nD1O101.1'0'O101.2'0'\nD4#101.2,#101.2+1\nD4#101.1,\"SAN SANG\"\nD4#101.4,0 D5N9",
+          "n_content": "[#101.4<>1|#1001.9=\"ON\"](D8)\nD4#1,#1001.1\nD4#101.3,#1\nD4#101.1,\"DANG RAI\" D5N9\nD4O101.2,#1001.3\nD4O101.1,#1001.2\nW#1\nD1O101.1'0'O101.2'0'\nD4#101.2,#101.2+1\nD4#101.1,\"SAN SANG\"\nD4#101.4,0 D5N9",
           "n_natural": "",
-          "n_local_def": []
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Giây rải của lượt này"
+            }
+          ]
         }
       ]
     },

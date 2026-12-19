@@ -10,6 +10,7 @@ variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở 
 variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa','0,22,1,6000');
 variable(101,'Vận hành','Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), giờ mở HHMM khi khởi động rồi lượt kế Unix (s)','TAM DUNG,0,0,0,0600');
 variable(102,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần kéo nhá','0');
+variable(103,'Chuỗi cám dư','1 là một lần mức 0. -1 và -2 là số lần liên tiếp mức 1.','0');
 let current;
 function group(io_group_id,io_group,io_group_desc){
   current={io_group_id,io_group,io_group_desc,io_n_list:[]};
@@ -64,7 +65,7 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
   D4#101.1,"SAN SANG"
   D5N4
 )
-D4#102,1
+D4#102,1 D4#103,0
 D5N9
 D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở HHMM','Đóng Unix (s)','Độ sâu']);
 
@@ -106,8 +107,19 @@ D4O102,#1001.8
 D4#101.4,0 D5N9`);
 
 group(6,'Kết quả Vision','ROSA gửi cám dư, chiều dài tôm và mức bệnh');
-add(6,'Điều chỉnh thời gian',`[#1001.9<>"OFF"|#102=1|#1001.1=0|#3<>0|#1=1](D9,"HOLD")
-[#1=0](D4#4,#1001.1+#1002.3)(D4#4,#1001.1-#1002.3)
+add(6,'Điều chỉnh theo cám dư',`[#1001.9<>"OFF"|#102=1|#1001.1=0](D9,"HOLD")
+[#1=0](
+  [#103<>1](D4#103,1 D9,"HOLD")
+  D4#4,#1001.1+#1002.3
+)(
+  [#1=1](
+    [#103=-1](D4#103,-2 D9,"HOLD")
+    [#103<>-2](D4#103,-1 D9,"HOLD")
+  )
+  D4#4,#1001.1-#1002.3
+  [#1=3](D4#4,#4-#1002.3)
+)
+D4#103,0
 [#4<#1002.1](D4#4,#1002.1)
 [#4>#1002.2](D4#4,#1002.2)
 [#4=#1001.1](D9,"HOLD")
@@ -118,15 +130,16 @@ D9,"OK"`,['Thức ăn dư','Kích thước','Bệnh','Giây mới']);
 
 group(7,'Rải · U267','O101.1 đẩy cám, O101.2 quay đĩa');
 add(7,'Bật hai kênh, chờ và tắt',`[#101.4<>1|#1001.9="ON"](D8)
-D4#101.3,#1001.1
+D4#1,#1001.1
+D4#101.3,#1
 D4#101.1,"DANG RAI" D5N9
 D4O101.2,#1001.3
 D4O101.1,#1001.2
-W#101.3
+W#1
 ${off}
 D4#101.2,#101.2+1
 D4#101.1,"SAN SANG"
-D4#101.4,0 D5N9`);
+D4#101.4,0 D5N9`,['Giây rải của lượt này']);
 
 group(8,'ROSA','Đọc nhá và trạng thái');
 add(8,'Yêu cầu chụp có flash',`[#801=""|#101.4>=0](D8)
