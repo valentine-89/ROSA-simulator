@@ -37,6 +37,8 @@
   var query = new URLSearchParams(window.location.search);
   var sessionId = normalizeToken(query.get("sessionId") || query.get("sessionid") || cfg.databaseSessionId || "");
   var syncId = normalizeToken(query.get("syncId") || query.get("syncid") || cfg.syncId || "");
+  var accountMode = cfg.sourceKind === "account";
+  if (accountMode) sessionId = normalizeToken(query.get("sessionId") || query.get("sessionid") || cfg.accountEmail || sessionId);
   var requestedView = normalizeView(query.get("view") || cfg.defaultView);
   var state = {
     view: requestedView,
@@ -146,7 +148,7 @@
         '<aside class="rt-sidebar">' +
           '<div class="rt-brand"><div class="rt-brand-mark">RC</div><div><strong>' + esc(cfg.title) + '</strong><span>' + esc(cfg.eyebrow) + '</span></div></div>' +
           '<nav class="rt-nav" aria-label="Điều hướng retail">' + navButtons(false) + '</nav>' +
-          '<div class="rt-sidebar-foot">SQLite theo IOID<br><span id="rt-database-label">' + esc(sessionId || "Chưa gắn thiết bị") + '</span></div>' +
+          '<div class="rt-sidebar-foot">' + (accountMode ? "SQLite theo tài khoản" : "SQLite theo IOID") + '<br><span id="rt-database-label">' + esc(sessionId || (accountMode ? "Chưa gắn tài khoản" : "Chưa gắn thiết bị")) + '</span></div>' +
         '</aside>' +
         '<main class="rt-main">' +
           '<header class="rt-topbar">' +
@@ -222,19 +224,28 @@
   }
 
   function macroUrl() {
-    return sessionId && syncId ? "/api/" + encodeURIComponent(sessionId) + "/" + encodeURIComponent(syncId) + "/iodata" : "";
+    if (!sessionId || !syncId) return "";
+    if (accountMode) return /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(sessionId) && sessionId.indexOf("IO") !== 0 ? "/api/account/data" : "";
+    return "/api/" + encodeURIComponent(sessionId) + "/" + encodeURIComponent(syncId) + "/data";
   }
 
   function postMacro(payload) {
     var url = macroUrl();
-    if (!url) return Promise.reject(new Error("Thiếu sessionId hoặc syncId để đọc SQLite."));
+    if (!url) return Promise.reject(new Error(accountMode ? "Cần email tài khoản Developer và SyncID hiện tại để đọc SQLite." : "Thiếu sessionId hoặc syncId để đọc SQLite."));
+    var body = payload || {};
+    if (accountMode) {
+      body = Object.assign({}, body);
+      if (body.macro === cfg.macros.saveUser) body.user_email = body.email == null ? "" : body.email;
+      body.email = sessionId;
+      body.syncId = syncId;
+    }
     return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload || {})
+      body: JSON.stringify(body)
     }).then(function (response) {
       return response.json().catch(function () { return null; }).then(function (data) {
-        if (!response.ok) throw new Error(data && data.error ? data.error : "Không thể chạy macro.");
+        if (!response.ok) { var failure = new Error(data && (data.error || data.message) ? data.error || data.message : "Không thể chạy macro."); failure.missingOverview = failure.message.trim() === 'Macro "retail-admin-overview" not found.'; throw failure; }
         if (Array.isArray(data)) return data;
         return data && Array.isArray(data.rows) ? data.rows : [];
       });
@@ -242,6 +253,11 @@
   }
 
   function loadView(view, notify) {
+    if (accountMode && view === "links") {
+      renderLinks();
+      setLive("live", "SQLite tài khoản");
+      return;
+    }
     var macro = cfg.macros[view];
     if (!macro || state.loading) return;
     state.loading = true;
@@ -256,10 +272,27 @@
       updateCounts();
       setLive("live", "Đã đồng bộ");
       if (notify) toast("Dữ liệu đã được cập nhật.", "ok");
-    }).catch(function (error) {
+    }).catch(async function (error) {
+      if (view === 'overview' && macro === 'retail-admin-overview' && error.missingOverview) {
+        try { await commerceEntry(); setLive('live', 'Cửa hàng RC3'); return; }
+        catch (entryError) { error = entryError; }
+      }
       renderError(error.message || "Không thể tải dữ liệu.");
       setLive("error", "Mất kết nối");
     }).finally(function () { state.loading = false; });
+  }
+
+  async function commerceEntry() {
+    if (!window.RetailCommerceEntry) await new Promise(function (resolve,reject) {
+      var script=document.createElement('script');script.src='/sample_dashboards/retail-chain/commerce/entry-links.js';
+      script.onload=resolve;script.onerror=function(){reject(new Error('Không thể tải liên kết cửa hàng.'));};document.head.appendChild(script);
+    });
+    var links=await window.RetailCommerceEntry.entries({account:accountMode,postMacro:postMacro,sessionId:sessionId,syncId:syncId});
+    nodes.content.replaceChildren();
+    var intro=document.createElement('p');intro.className='rt-empty';intro.textContent=links.length?'Mở cửa hàng đang sử dụng giao diện RC3.':'Chưa tìm thấy cửa hàng RC3 trong các kho đã gắn.';nodes.content.appendChild(intro);
+    links.forEach(function(entry){var card=document.createElement('div');card.className='rt-empty';var name=document.createElement('strong');name.textContent=entry.name+' · '+entry.storeId;card.appendChild(name);
+      [['owner','Chủ cửa hàng'],['staff','Nhân viên']].forEach(function(pair){var link=document.createElement('a');link.href=entry[pair[0]];link.textContent=' · '+pair[1];link.target='_blank';link.rel='noopener';card.appendChild(link);});nodes.content.appendChild(card);
+    });
   }
 
   function setLive(mode, label) {
@@ -447,6 +480,10 @@
   }
 
   function renderLinks() {
+    if (accountMode) {
+      nodes.content.innerHTML = emptyInline("Retail đã dùng database tài khoản mà không cần thiết bị IoT. Trang đặt hàng công khai hiện cần database của thiết bị IoT; chưa có link công khai cho database tài khoản.");
+      return;
+    }
     var links = rowsFor("links", "link");
     nodes.content.innerHTML = '' +
       '<div class="rt-section-head"><div><h2>Link đặt mua hàng</h2><p>Mỗi link có context và macro allowlist riêng trên iot-page</p></div><button class="rt-button is-primary" type="button" data-action="new-link">Tạo link</button></div>' +
@@ -597,10 +634,11 @@
   }
 
   function openMachineModal() {
-    openModal("machine", "Thêm máy bán hàng", '<div class="rt-form-grid">' + field("Mã máy", "machine_id", "VM-", "text", { required: true }) + field("Tên máy", "name", "", "text", { required: true }) + field("Mã cửa hàng", "store_id", cfg.storeId || "STORE-HCM", "text", { required: true }) + field("IOID thiết bị", "ioid", "<<ioid>>", "text") + field("Vị trí lắp đặt", "location", "", "text", { full: true }) + selectField("Trạng thái", "status", "online", [["online","Online"],["warning","Cảnh báo"],["offline","Offline"]]) + '</div>', "Lưu máy");
+    openModal("machine", "Thêm máy bán hàng", '<div class="rt-form-grid">' + field("Mã máy", "machine_id", "VM-", "text", { required: true }) + field("Tên máy", "name", "", "text", { required: true }) + field("Mã cửa hàng", "store_id", cfg.storeId || "STORE-HCM", "text", { required: true }) + field("IOID thiết bị", "ioid", accountMode ? "" : "<<ioid>>", "text") + field("Vị trí lắp đặt", "location", "", "text", { full: true }) + selectField("Trạng thái", "status", accountMode ? "offline" : "online", [["online","Online"],["warning","Cảnh báo"],["offline","Offline"]]) + '</div>', "Lưu máy");
   }
 
   function openLinkModal(linkId) {
+    if (accountMode) return;
     var row = rowsFor("links", "link").filter(function (item) { return json(item.detail, {}).link_id === linkId; })[0] || {};
     var data = json(row.detail, {});
     openModal("link", linkId ? "Chỉnh sửa link đặt hàng" : "Tạo link đặt hàng", '<div class="rt-form-grid">' + field("Mã link", "link_id", linkId || "SHOP-" + Date.now().toString().slice(-6), "text", { required: true }) + field("Page ID", "page_id", row.id || "retail-shop-" + Date.now().toString().slice(-6), "text", { required: true }) + field("Tiêu đề", "title", row.label || "Cửa hàng tiện lợi ROSA", "text", { required: true, full: true }) + field("Mô tả", "subtitle", row.sub_label || "Chọn sản phẩm, xác nhận đơn và nhận hàng thuận tiện.", "text", { full: true }) + field("Mã cửa hàng", "store_id", data.store_id || cfg.storeId || "STORE-HCM", "text", { required: true }) + field("Mã máy (để trống nếu toàn cửa hàng)", "machine_id", data.machine_id || "") + selectField("Yêu cầu xác thực SĐT", "require_phone", data.require_phone == null ? "1" : String(data.require_phone), [["1","Có"],["0","Không"]]) + selectField("Trạng thái", "enabled", row.status === "disabled" ? "0" : "1", [["1","Đang mở"],["0","Tạm đóng"]]) + '</div>', "Lưu và tạo iot-page");
@@ -651,10 +689,13 @@
   }
 
   function streamUrl() {
-    return sessionId ? "/api/" + encodeURIComponent(sessionId) + "/stream?historyMs=0" : "";
+    return sessionId ? "/api/" + encodeURIComponent(sessionId) + "/stream?historyMs=0" + (accountMode ? "&syncId=" + encodeURIComponent(syncId) : "") : "";
   }
 
   function connectStream() {
+    // The account stream exposes telemetry, not database macro change events.
+    // Account dashboards refresh after writes and through the refresh button.
+    if (accountMode) return;
     if (!cfg.stream || cfg.stream.enabled === false || typeof EventSource === "undefined") return;
     var url = streamUrl();
     if (!url) return;

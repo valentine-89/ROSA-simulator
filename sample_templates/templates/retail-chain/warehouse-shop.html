@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kho tự phục vụ</title>
+<style>body{font:16px system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f7f5;color:#173929;margin:0;padding:24px}main{max-width:560px;margin:auto;background:white;border-radius:16px;padding:24px}button,input,select,textarea{font:inherit}button{padding:14px 20px;border:0;border-radius:10px;background:#176640;color:white;margin:8px 0;cursor:pointer}button:disabled{opacity:.55;cursor:wait}p{line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere}#result{border-top:1px solid #ddd;padding-top:12px}</style></head>
+<body><main><h1>Kho tự phục vụ</h1><p>Quét QR1 để mở cửa. Sau khi lấy hàng và đóng cửa, quét QR2 để đếm và quyết toán. Cảm biến cửa cũng có thể kết thúc lần mua.</p><button id="act" disabled>Đang chuẩn bị…</button><p id="message" role="status"></p><pre id="result"></pre></main>
+<script type="module">
+const api=window.rosa;
+const pageId=location.pathname.split('/').filter(Boolean).pop();
+const backendName='__RETAIL_BACKEND_NAME__';
+const action=new URLSearchParams(location.search).get('action')==='close'?'close':'open';
+const button=document.getElementById('act'),message=document.getElementById('message'),result=document.getElementById('result');
+button.textContent=action==='open'?'Mở cửa lấy hàng':'Đã đóng cửa · đếm hàng';
+let requestId=sessionStorage.getItem('retail-open:'+pageId);
+if(!requestId){requestId=crypto.randomUUID();sessionStorage.setItem('retail-open:'+pageId,requestId);}
+function show(data){
+ const rows=data?.rows||[];
+ result.textContent=rows.map(row=>'Phiên: '+row.session_id+'\nTrạng thái: '+row.state+'\nQuyết toán: '+row.amount+'đ\nSố dư: '+row.balance+'đ'+(row.note?'\nCần nhân viên kiểm tra: '+row.note:'')).join('\n\n');
+ if(rows[0]&&['settled','review'].includes(rows[0].state))sessionStorage.removeItem('retail-open:'+pageId);
+}
+async function run(input){return api.backend.run(backendName,input,{requestId:crypto.randomUUID()});}
+async function refresh(){try{show(await run({action:'status'}));}catch(error){message.textContent=error.message||'Cần đăng nhập và xác minh SĐT.';}}
+if(!api?.backend){message.textContent='Không tìm thấy kết nối ROSA. Mở trang qua link kho đã cài.';}
+else {button.disabled=false;await refresh();}
+button.onclick=async()=>{
+ button.disabled=true;
+ try{const data=await run({action,requestId});message.textContent=data.reason==='INSUFFICIENT_FUNDS_OR_BUSY'?'Số dư chưa đủ hoặc kho đang có khách.':data.reason?'Cần nhân viên kiểm tra trước khi thử lại.':action==='open'?'Đã gửi lệnh mở cửa.':'Đã nhận yêu cầu đếm. Chờ kết quả.';await refresh();}
+ catch(error){message.textContent=error.message||'Chưa xác nhận kết quả. Kiểm tra cửa trước khi thử lại.';}
+ finally{button.disabled=false;}
+};
+// Read-only status polls; never resubmit open/count commands automatically.
+setInterval(refresh,5000);
+</script></body></html>

@@ -1,0 +1,184 @@
+/* Shared presentation for retail only. Existing action and access contracts are unchanged. */
+body[data-retail-ui]{--bg:#f6f8f7;--ink:#172b24;--line:#e3e9e5;--muted:#64766b;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg)}
+body[data-retail-ui] :is(button,input,select,textarea){font-family:inherit}
+body[data-retail-ui] :is(button,a,summary):focus-visible{outline:3px solid #82bf9f;outline-offset:2px}
+body[data-retail-ui] summary{cursor:pointer}
+body[data-retail-ui] :is(.media img,.owner-card img){object-fit:contain;background:white}
+body[data-retail-ui] :is(.native-status,.md-status,.rr-status,.ri-message):empty{display:none;min-height:0;margin:0}
+body[data-retail-ui] .workspace{width:min(1440px,100%);padding:0 20px 24px}
+body[data-retail-ui] .topbar{min-height:52px;margin:0 -20px;padding:6px 20px;gap:10px}
+body[data-retail-ui] .mark{width:30px;height:30px;border-radius:8px;font-size:10px}
+body[data-retail-ui] .brand h1{font-size:16px}
+body[data-retail-ui] .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:10px 0;border-bottom:1px solid var(--line);background:transparent}
+body[data-retail-ui] .metric{border:0;border-radius:0;border-right:1px solid var(--line);padding:0 16px;background:transparent}
+body[data-retail-ui] .metric:first-child{padding-left:0}body[data-retail-ui] .metric:last-child{border:0}
+body[data-retail-ui] .metric span{font-size:11px}body[data-retail-ui] .metric strong{font-size:22px;margin:1px 0 0}
+body[data-retail-ui] .tabs{display:flex!important;grid-template-columns:none!important;gap:22px!important;overflow:auto;margin:0 0 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:4}
+body[data-retail-ui] .tabs .tab{flex:0 0 auto;min-height:42px;padding:7px 0;font-size:13px;white-space:nowrap;border-bottom-width:2px}
+body[data-retail-ui] :is(.section-head,.md-heading,.rr-head){margin:0 0 8px;gap:8px}
+body[data-retail-ui] :is(.section-head h2,.md-heading h2,.rr-head h2){font-size:18px}
+body[data-retail-ui] :is(.primary,.secondary,.edit-button){min-height:34px;padding:6px 11px;font-size:12px;border-radius:7px}
+body[data-retail-ui] :is(.filter-input,.md-toolbar input){min-height:38px;padding:7px 10px}
+body[data-retail-ui] .filters{margin-bottom:6px}
+body[data-retail-ui] .products-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body[data-retail-ui] .product-card{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:12px;row-gap:4px;padding:10px;border-radius:9px}
+body[data-retail-ui] .product-top{display:contents}
+body[data-retail-ui] .product-top>.media{width:76px;height:88px;grid-row:1/3;align-self:center;background:white}
+body[data-retail-ui] .product-info h3{font-size:14px;line-height:1.35}
+body[data-retail-ui] .product-info p{display:inline;font-size:10px;margin-right:6px}
+body[data-retail-ui] .product-info>.status{padding:1px 5px;font-size:9px}
+body[data-retail-ui] .product-bottom{grid-column:2;margin:0;gap:5px;align-items:end}
+body[data-retail-ui] .product-bottom .price{font-size:16px;line-height:1.2}
+body[data-retail-ui] .stock{font-size:11px;margin-top:2px}
+body[data-retail-ui] .product-bottom .edit-button{padding:5px 8px;font-size:11px;min-height:32px}
+body[data-retail-ui] .pages-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body[data-retail-ui] .page-card{padding:12px;border-radius:9px}
+body[data-retail-ui] .page-card .card-actions{display:flex;flex-wrap:wrap}
+body[data-retail-ui] .page-card .card-actions button{flex:1;min-height:34px;padding:6px 8px}
+body[data-retail-ui] .page-scope{padding:5px 8px;margin:6px 0}
+body[data-retail-ui] .orders-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body[data-retail-ui] .order-card{padding:10px 12px;border-radius:9px;gap:4px 8px}
+body[data-retail-ui] .order-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+body[data-retail-ui] .order-actions button{flex:0 1 auto;min-height:34px;font-size:11px;padding:6px 10px}
+body[data-retail-ui] .order-actions button[data-action=quick-cancel]{margin-left:auto;color:#9b3c35;border-color:transparent;background:transparent}
+body[data-retail-ui] .order-total{font-size:16px}
+body[data-retail-ui] .order-items{font-size:12px;white-space:normal;line-height:1.4;max-height:3em}
+body[data-retail-ui] .native-order-tools{margin:4px 0 7px;gap:6px}
+body[data-retail-ui] .native-order-tools button{min-height:34px;padding:5px 10px}
+body[data-retail-ui=staff] .tabs{display:none!important}
+body[data-retail-ui=staff] #panel-orders{margin-top:12px}
+body[data-retail-ui] :is(.md-nav,#ref-kinds){gap:14px;flex-wrap:nowrap;overflow:auto;margin:0 0 10px;padding:0;border-bottom:1px solid var(--line)}
+body[data-retail-ui] :is(.md-nav,#ref-kinds) button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;min-height:38px;padding:6px 0;font-size:12px;white-space:nowrap}
+body[data-retail-ui] :is(.md-nav,#ref-kinds) button[aria-pressed=true]{border-bottom-color:#16734a;background:transparent}
+body[data-retail-ui] :is(.md-table,.rr-table){font-size:12px}
+body[data-retail-ui] :is(.md-table,.rr-table) :is(th,td){padding:7px 10px}
+body[data-retail-ui] :is(.md-table,.rr-table) thead{position:sticky;top:0;z-index:1}
+body[data-retail-ui] :is(.md-scroll,.rr-table-wrap){max-height:65vh;scrollbar-width:thin;border-radius:8px}
+body[data-retail-ui] .md-table button{min-height:32px;padding:5px 9px}
+body[data-retail-ui] .rr-filters{gap:8px;margin:8px 0;align-items:end}
+body[data-retail-ui] .rr-filters :is(input,select){min-height:36px;padding:7px;font-size:12px}
+body[data-retail-ui] .rr-note{margin:5px 0;font-size:11px}
+body[data-retail-ui] #rr-store{display:none}
+body[data-retail-ui] .retail-report-help{margin:6px 0;font-size:11px;color:var(--muted)}
+body[data-retail-ui] .rr-kpis{gap:8px;margin:8px 0}
+body[data-retail-ui] .rr-kpis span{padding:6px 9px;font-size:12px}
+body[data-retail-ui] .md-profile{padding:12px;max-width:none}
+body[data-retail-ui] .md-toolbar{margin-bottom:8px}
+body[data-retail-ui] :is(dialog,.md-dialog,.rc-receipts){border-radius:12px;box-shadow:0 16px 48px #17362925}
+body[data-retail-ui] .dialog-head{padding:10px 14px}
+body[data-retail-ui] .dialog-head h2{font-size:18px}
+body[data-retail-ui] .close{border:0;border-radius:50%;background:#f1f5f2;min-width:36px;width:36px;height:36px}
+body[data-retail-ui] .dialog-body{padding:12px 14px}
+body[data-retail-ui] .dialog-actions{position:sticky;bottom:0;background:white;z-index:2;padding:10px 14px;gap:8px}
+body[data-retail-ui] .form-grid{gap:10px}
+body[data-retail-ui] .field :is(input,select){min-height:38px;padding:7px 9px;font-size:13px}
+body[data-retail-ui] .image-picker{padding:8px;background:#f7faf8}
+body[data-retail-ui] .media.large{width:88px;height:88px}
+body[data-retail-ui] .rc-receipts{padding:16px;width:min(980px,96vw);max-width:96vw;font-size:13px}
+body[data-retail-ui] .rc-receipts h2{font-size:19px}
+body[data-retail-ui] .ri-fields{gap:10px}
+body[data-retail-ui] .ri-line{padding:10px 0;gap:10px}
+body[data-retail-ui] .rc-receipts :is(input,select){padding:8px;min-height:38px}
+body[data-retail-ui] .rc-receipts :is(th,td){padding:8px 10px;font-size:12px}
+body[data-retail-ui] .ri-footer{position:sticky;bottom:-16px;background:white;padding:10px 0;margin-top:8px;border-top:1px solid var(--line);z-index:2}
+body[data-retail-ui] .ref-fields>div{padding:6px;font-size:12px}
+body[data-retail-ui=admin] main{max-width:1360px;padding:16px 20px}
+body[data-retail-ui=admin] main>h1{font-size:22px;margin-bottom:10px}
+body[data-retail-ui=admin] main>label{max-width:340px}
+body[data-retail-ui=admin] #status:empty{display:none}
+body[data-retail-ui=admin] .stores{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+body[data-retail-ui=admin] .store-card{padding:14px;border-radius:10px}
+body[data-retail-ui=admin] .store-card>h2{font-size:17px;margin:0}
+body[data-retail-ui=admin] .store-card>p{font-size:11px;color:var(--muted);margin:4px 0}
+body[data-retail-ui=admin] .chain-functions{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:8px 0;border-top:1px solid var(--line)}
+body[data-retail-ui=admin] .chain-functions a{min-height:38px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent!important;padding:7px 4px;font-size:12px;font-weight:500}
+body[data-retail-ui=admin] .chain-functions a:hover{color:#16734a;background:#f1f7f3!important}
+body[data-retail-ui=admin] .store-card>.tools a{font-size:12px;text-decoration:none;font-weight:650}
+body[data-retail-ui=admin] .retail-disclosure{background:white;border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0 12px}
+body[data-retail-ui=admin] .retail-disclosure summary{font-size:13px;font-weight:600;min-height:40px;padding:10px 0}
+body[data-retail-ui=admin] .retail-disclosure form{border:0;padding:0 0 12px}
+body[data-retail-ui=admin] .retail-disclosure form>h2{display:none}
+body[data-retail-ui=admin] .store-card .retail-disclosure{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;margin:8px 0 0}
+body[data-retail-ui=admin] :is(input,select){min-height:36px;font-size:13px}
+body[data-retail-ui=admin] button{min-height:36px;font-size:12px;padding:6px 10px}
+body[data-retail-ui=account]{background:#fff}
+body[data-retail-ui=account] main{max-width:740px;padding:16px}
+body[data-retail-ui=account] h1{font-size:20px}
+body[data-retail-ui=account] .card{border:0;border-radius:0;padding:0;margin-top:20px}
+body[data-retail-ui=account] .account{padding:14px;background:#eff7f2;border-radius:12px;gap:10px;margin-top:12px;align-items:center}
+body[data-retail-ui=account] .balance strong{font-size:24px}
+body[data-retail-ui=account] h2{font-size:16px}
+body[data-retail-ui=account] .bar button{border:0;background:#f3f6f4;min-height:36px;font-size:12px;padding:6px 9px}
+body[data-retail-ui=account] .row{padding:10px 0;font-size:13px}
+body[data-retail-ui=account] .row .muted{font-size:11px}
+body[data-retail-ui=door] main{max-width:480px;margin:16px auto;padding:18px;border-radius:12px}
+body[data-retail-ui=door] h1{font-size:21px;margin-bottom:10px}
+body[data-retail-ui=door] p{font-size:14px;line-height:1.5;margin:10px 0}
+body[data-retail-ui=door] button{min-height:46px;font-size:16px;padding:10px 14px;border-radius:9px}
+body[data-retail-ui=door] #door-account{display:inline-flex;align-items:center;min-height:40px;font-size:13px}
+body[data-retail-ui=warehouse] main{padding:12px;min-height:560px}
+body[data-retail-ui=warehouse] .warehouse-grid{gap:10px;margin-top:8px;grid-template-rows:minmax(0,2.3fr) minmax(0,1fr)}
+body[data-retail-ui=warehouse] .panel{padding:10px;border-radius:10px;box-shadow:none}
+body[data-retail-ui=warehouse] .stock-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;padding-bottom:8px}
+body[data-retail-ui=warehouse] .stock-card{padding:8px 10px;border-radius:7px}
+body[data-retail-ui=warehouse] .stock-name{font-size:14px}
+body[data-retail-ui=warehouse] .stock-quantity{font-size:24px}
+body[data-retail-ui=warehouse] .panel-heading h2{font-size:16px}
+body[data-retail-ui=warehouse] .employee-items{padding:4px 14px;border-radius:10px}
+body[data-retail-ui=warehouse] .employee-item{padding:10px 0}
+body[data-retail-ui=warehouse] .employee-item span{font-size:16px}
+body[data-retail-ui=warehouse] .employee-item strong{font-size:28px}
+body[data-retail-ui=warehouse] .update-action{padding:12px 0}
+body[data-retail-ui=warehouse] #update{min-height:46px;font-size:17px;border-radius:9px;box-shadow:none}
+body[data-retail-ui=overview] .rt-content{padding:16px 18px 24px}
+body[data-retail-ui=overview] .rt-topbar{padding:12px 18px}
+body[data-retail-ui=overview] .rt-kpi{padding:12px}
+body[data-retail-ui=overview] .rt-kpi strong{font-size:23px;margin-top:5px}
+body[data-retail-ui=overview] .rt-kpi small{margin-top:5px}
+body[data-retail-ui=overview] .rt-panel{box-shadow:none;border-radius:9px}
+body[data-retail-ui=overview] .rt-panel-body{padding:10px 12px}
+body[data-retail-ui=overview] .rt-chart{min-height:210px}
+body[data-retail-ui=overview] .rt-chart svg{height:200px}
+@media(max-width:1050px){body[data-retail-ui] :is(.products-grid,.pages-grid){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+ body[data-retail-ui] .workspace{padding:0 12px 20px}
+ body[data-retail-ui] .topbar{padding:5px 12px;margin:0 -12px;min-height:50px}
+ body[data-retail-ui] .profile{max-width:54%;min-width:0}body[data-retail-ui] .profile strong{font-size:10px;overflow-wrap:anywhere}
+ body[data-retail-ui] .metrics{padding:9px 0}body[data-retail-ui] .metric{padding:0 7px}body[data-retail-ui] .metric span{font-size:10px}body[data-retail-ui] .metric strong{font-size:20px}
+ body[data-retail-ui] .tabs{gap:18px!important;margin-bottom:10px}body[data-retail-ui] .tabs .tab{min-height:42px;font-size:12px}
+ body[data-retail-ui] :is(.products-grid,.pages-grid,.orders-list){grid-template-columns:minmax(0,1fr);gap:8px}
+ body[data-retail-ui] .product-card{grid-template-columns:80px minmax(0,1fr);padding:8px 10px;gap:4px 10px}
+ body[data-retail-ui] .product-top>.media{width:80px;height:88px}
+ body[data-retail-ui] :is(.primary,.secondary,.edit-button){min-height:40px;font-size:12px}
+ body[data-retail-ui] .product-bottom .edit-button{min-height:36px}
+ body[data-retail-ui] .native-order-tools button{min-height:38px}
+ body[data-retail-ui] .order-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ body[data-retail-ui] .order-actions button{min-height:40px;padding:5px 3px;font-size:11px;margin:0!important}
+ body[data-retail-ui] .order-card{padding:9px 10px}
+ body[data-retail-ui] .order-total{font-size:15px}
+ body[data-retail-ui] .filter-input{min-height:40px}
+ body[data-retail-ui] :is(.md-table,.rr-table) :is(th,td){padding:8px;font-size:12px}
+ body[data-retail-ui] .rr-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body[data-retail-ui] .rr-filters label{min-width:0}body[data-retail-ui] .rr-filters input{min-width:0;width:100%}
+ body[data-retail-ui] .rr-filters label:last-of-type{grid-column:1/-1}
+ body[data-retail-ui] .rr-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+ body[data-retail-ui] .rr-filters label:first-child{grid-column:1/-1}
+ body[data-retail-ui] .rr-filters label:nth-child(2),body[data-retail-ui] .rr-filters label:nth-child(3){grid-column:span 3}
+ body[data-retail-ui] .rr-filters button{grid-column:span 2;padding:5px 3px;font-size:11px}
+ body[data-retail-ui] :is(.md-table,.rr-table) button{min-height:36px}
+ body[data-retail-ui] .rc-receipts{width:100%;max-width:100%;padding:14px;margin:auto 0 0;max-height:94dvh;border-radius:14px 14px 0 0}
+ body[data-retail-ui] .ri-footer{bottom:-14px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ body[data-retail-ui] .dialog-actions{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ body[data-retail-ui=admin] main{padding:12px}body[data-retail-ui=admin] .stores{grid-template-columns:1fr;gap:10px}
+ body[data-retail-ui=admin] .chain-functions a{min-height:40px}
+ body[data-retail-ui=admin] :is(button,input,select){min-height:40px}
+ body[data-retail-ui=door] main{margin:12px;padding:16px}
+ body[data-retail-ui=warehouse]:not(.employee) main{height:auto;min-height:100dvh;padding:10px}
+ body[data-retail-ui=warehouse] .warehouse-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px}
+ body[data-retail-ui=warehouse] .history-panel .history-scroll{max-height:300px;min-height:100px}
+ body[data-retail-ui=warehouse] .image-panel #latest{min-height:220px;max-height:380px}
+ body[data-retail-ui=warehouse] .image-panel #latest:has(>.empty){min-height:84px}
+ body[data-retail-ui=warehouse] .stock-panel #stock{max-height:300px}
+ body[data-retail-ui=overview] .rt-content{padding:12px}
+}
+@media print{body[data-retail-ui] .tabs{position:static}}

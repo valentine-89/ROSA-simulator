@@ -1,3 +1,25 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cài đặt kho AI</title><link rel="stylesheet" href="/sample_dashboards/setup_shared.css"></head><body><main class="shell"><header class="head"><h1>Cài đặt kho AI</h1></header><section class="panel"><div class="grid"><label class="full">Tên kho<input id="title"></label><label>Device key lưu SQLite<input id="databaseSessionId"></label><label>AccountID tính phí<input id="syncId"></label></div></section></main><script src="/sample_dashboards/setup_bridge.js"></script><script>
-(function(){const ids=['title','databaseSessionId','syncId'];let warehouseMode='basic';const defaults={title:'Quản lý kho',databaseSessionId:'<<sessionid>>',syncId:'<<syncid>>'};function apply(config){warehouseMode=config?.warehouseMode||warehouseMode;const c=Object.assign({},defaults,config);if(c.title==='Kho AI cơ bản')c.title=defaults.title;ids.forEach(id=>document.getElementById(id).value=c[id]);window.DashboardSetupBridge.resize();}window.DashboardSetupBridge.start({onInit:p=>apply(p.config),onCollect:()=>({...Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value.trim()||defaults[id]])),warehouseMode})});apply({});})();
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cài đặt kho AI</title><link rel="stylesheet" href="/sample_dashboards/setup_shared.css"><style>[hidden]{display:none!important}</style></head><body><main class="shell"><header class="head"><h1>Cài đặt kho AI</h1></header><section class="panel"><div class="grid"><label class="full">Tên kho<input id="title"></label><label>Device key lưu SQLite<input id="databaseSessionId"></label><label>AccountID tính phí<input id="syncId"></label><label id="io-command-field" class="full" hidden>Chương trình IO dùng chung<input id="ioCommand" value="N20" pattern="N[0-9]{1,4}" maxlength="5" required><small>Áp dụng cho tất cả camera, mặc định N20.</small></label><label id="payment-command-field" class="full" hidden>Chương trình thanh toán<input id="paymentCommand" value="N25" pattern="N[0-9]{1,4}" maxlength="5" required><small>Gọi xuống thiết bị khi nhấn Thanh toán, mặc định N25.</small></label></div></section></main><script src="/sample_dashboards/setup_bridge.js"></script><script>
+(function(){
+  const ids=['title','databaseSessionId','syncId','ioCommand','paymentCommand'];
+  const defaults={title:'Quản lý kho',databaseSessionId:'<<sessionid>>',syncId:'<<syncid>>',ioCommand:'N20',paymentCommand:'N25',cameraSchedules:true};
+  let warehouseMode='basic',currentConfig={};
+  function apply(config){
+    warehouseMode=config?.warehouseMode||warehouseMode;
+    currentConfig={...defaults,...config};
+    if(warehouseMode==='iot'&&currentConfig.warehouseDoorSettings===undefined)currentConfig.warehouseDoorSettings=true;
+    if(currentConfig.title==='Kho AI cơ bản')currentConfig.title=defaults.title;
+    ids.forEach(id=>document.getElementById(id).value=currentConfig[id]);
+    document.getElementById('io-command-field').hidden=warehouseMode!=='iot';
+    document.getElementById('payment-command-field').hidden=warehouseMode!=='iot';
+    window.DashboardSetupBridge.resize();
+  }
+  window.DashboardSetupBridge.start({onInit:p=>apply(p.config),onCollect:()=>{
+    if(warehouseMode==='iot'&&!/^N[0-9]{1,4}$/.test(document.getElementById('paymentCommand').value.trim()))throw Error('Chương trình thanh toán phải có dạng N25 (N và 1–4 chữ số).');
+    if(warehouseMode==='iot'&&!/^N[0-9]{1,4}$/.test(document.getElementById('ioCommand').value.trim()))throw Error('Chương trình IO phải có dạng N20 (N và 1–4 chữ số).');
+    const next={...currentConfig,...Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value.trim()||defaults[id]])),warehouseMode};
+    if(warehouseMode!=='iot')delete next.paymentCommand;
+    return next;
+  }});
+  apply({});
+})();
 </script></body></html>

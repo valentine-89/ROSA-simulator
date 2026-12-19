@@ -1,0 +1,308 @@
+{
+  "io_id": "<<ioid>>",
+  "io_source": "<<io_source>>",
+  "io_objects": [
+    {
+      "ob_id": 801,
+      "ob_name": "ROSA · API chung",
+      "ob_type": "variable",
+      "ob_content": "#801",
+      "ob_value": "https://rosa.technology/api/<<sessionid>>/<<syncid>>",
+      "ob_desc": "Gửi telemetry và gọi AI Count",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1001,
+      "ob_name": "Cài đặt",
+      "ob_type": "variable",
+      "ob_content": "#1001",
+      "ob_value": "17,60,70,300,4,0600,1780311600,2000,ON",
+      "ob_desc": "Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng Unix (s), độ sâu, tạm dừng",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 1002,
+      "ob_name": "Giới hạn",
+      "ob_type": "variable",
+      "ob_content": "#1002",
+      "ob_value": "0,22,1,6000,3",
+      "ob_desc": "Giây tối thiểu, tối đa, bước, độ sâu tối đa, số lần dư mức 1",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 101,
+      "ob_name": "Vận hành",
+      "ob_type": "variable",
+      "ob_content": "#101",
+      "ob_value": "TAM DUNG,0,0,0,0600",
+      "ob_desc": "Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), giờ mở HHMM khi khởi động rồi lượt kế Unix (s)",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 102,
+      "ob_name": "Ưu tiên chỉnh tay",
+      "ob_type": "variable",
+      "ob_content": "#102",
+      "ob_value": "0",
+      "ob_desc": "Giữ cài đặt tay tới lần kéo nhá",
+      "ob_state": 1
+    },
+    {
+      "ob_id": 103,
+      "ob_name": "Chuỗi cám dư",
+      "ob_type": "variable",
+      "ob_content": "#103",
+      "ob_value": "0",
+      "ob_desc": "1 là một lần mức 0. Số âm đếm các lần liên tiếp mức 1.",
+      "ob_state": 1
+    }
+  ],
+  "io_programs": [
+    {
+      "io_group_id": 1,
+      "io_group": "Khởi động",
+      "io_group_desc": "Nạp giá trị biến mẫu rồi chạy N1.",
+      "io_n_list": [
+        {
+          "n_id": "1",
+          "n_name": "Khởi tạo và gửi trạng thái",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "I99-1\nW5\nD4#101,\"TAM DUNG,0,0,0,\"#1001.6\nD4#102,0\n[#1001.9=\"OFF\"](\n  D1O101.1'0'O101.2'0'\n  D1O102'T'\n  D4#101.1,\"SAN SANG\"\n  D5N4\n)\nL(D5N9 W40)",
+          "n_natural": "",
+          "n_local_def": []
+        }
+      ]
+    },
+    {
+      "io_group_id": 2,
+      "io_group": "Tắt cho ăn",
+      "io_group_desc": "Dừng lịch và đưa cơ cấu về trạng thái nghỉ",
+      "io_n_list": [
+        {
+          "n_id": "2",
+          "n_name": "Ngừng lịch, tắt hai động cơ và hạ nhá",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "D4#1001.9,\"ON\"\nD14N4 D14N5 D14N7 D14N8\nD4#102,1\nD1O101.1'0'O101.2'0'\nD4O102,#1001.8\nD4#101.4,0\nD4#101.1,\"TAM DUNG\"\nD5N9",
+          "n_natural": "",
+          "n_local_def": []
+        }
+      ]
+    },
+    {
+      "io_group_id": 3,
+      "io_group": "Điều khiển",
+      "io_group_desc": "Lệnh từ dashboard",
+      "io_n_list": [
+        {
+          "n_id": "3",
+          "n_name": "Cài đặt, bật, tắt, đọc nhá",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1=\"STOP\"](D5N2 D9,\"OK\")\n[#1=\"READ\"](\n  [#101.4<>0|N2=\"RUNNING\"](D9,\"BUSY\")\n  D4#101.4,-2 D5N5 D9,\"OK\"\n)\n[#1=\"SET\"](\n  D4#1001,#2\",\"#3\",\"#4\",\"#5\",\"#6\",\"#7\",\"#8\",\"#9\",\"#1001.9\n  [#10>0](D4#1002.5,#10)\n  [#2=0](D4#101.2,0)\n)(\n  [#1<>\"RESUME\"|#101.4<>0|#1001.1=0|N2=\"RUNNING\"](D9,\"INVALID\")\n  D1O102'T'\n  D4#1001.9,\"OFF\"\n  D4#101.1,\"SAN SANG\"\n  D5N4\n)\nD4#102,1 D4#103,0\nD5N9\nD9,\"OK\"",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Lệnh"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Giây rải"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Mức đẩy"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Mức đĩa"
+            },
+            {
+              "l_id": 5,
+              "l_type": "variable",
+              "l_cm": "#5",
+              "l_natural": "Chu kỳ"
+            },
+            {
+              "l_id": 6,
+              "l_type": "variable",
+              "l_cm": "#6",
+              "l_natural": "Số lượt"
+            },
+            {
+              "l_id": 7,
+              "l_type": "variable",
+              "l_cm": "#7",
+              "l_natural": "Mở HHMM"
+            },
+            {
+              "l_id": 8,
+              "l_type": "variable",
+              "l_cm": "#8",
+              "l_natural": "Đóng Unix (s)"
+            },
+            {
+              "l_id": 9,
+              "l_type": "variable",
+              "l_cm": "#9",
+              "l_natural": "Độ sâu"
+            },
+            {
+              "l_id": 10,
+              "l_type": "variable",
+              "l_cm": "#10",
+              "l_natural": "Số lần dư mức 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 4,
+      "io_group": "Lịch cho ăn",
+      "io_group_desc": "Hẹn buổi sáng, chờ theo chu kỳ",
+      "io_n_list": [
+        {
+          "n_id": "4",
+          "n_name": "Rải và đọc nhá",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "T#1001.6\nD4#1,#904-(#904+#914*3600)%86400+(#1001.7+#914*3600)%86400\n[#1<>#1001.7](D4#1001.7,#1)\nD4#1,#911*100+#912>#1001.6|#913>0\nL(\n  [#1001.9=\"ON\"|#904>=#1001.7|#911*100+#912<#1001.6](D8)\n  D4#101.5,#904+#1001.4\n  [#1>0](W#1001.4)(\n    [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)\n    D4#1,#1001.4-60\n    [#1>0](\n      W#1\n      [#101.4=0&#101.2>=#1001.5&#101.5<#1001.7](\n        D4#101.2,0 D4#101.4,-1 D5N5\n      )\n    )\n    W60\n  )\n  D4#1,0\n)",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Mốc tắt, cờ vào muộn, thời gian chờ nhá"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 5,
+      "io_group": "Nhá · U567",
+      "io_group_desc": "STEP1 O102 và DES1 I102",
+      "io_n_list": [
+        {
+          "n_id": "5",
+          "n_name": "Kéo nhá, chụp và hạ",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#101.4>=0](D8)\nD4#102,0\nD4#101.1,\"GOHOME\"\n[#101.4=-2](D1O102'T')\nD5N9\nD4O102,\"GOHOME\"\nW30I102-1\n[#100>0](D4O102,\"SETHOME\" D4#101.1,\"HOME TIMEOUT\")(D4#101.1,\"CHUP\")\nD5N8 D5N9\nW20\nD4O102,#1001.8\n[#1001.9=\"ON\"](D4#101.1,\"TAM DUNG\")(D4#101.1,\"SAN SANG\")\nD4#101.4,0 D5N9",
+          "n_natural": "",
+          "n_local_def": []
+        }
+      ]
+    },
+    {
+      "io_group_id": 6,
+      "io_group": "Kết quả Vision",
+      "io_group_desc": "ROSA gửi cám dư, chiều dài tôm và mức bệnh",
+      "io_n_list": [
+        {
+          "n_id": "6",
+          "n_name": "Điều chỉnh theo cám dư",
+          "n_mode": "1",
+          "n_returncm": true,
+          "n_disabledcm": false,
+          "n_content": "[#1001.9<>\"OFF\"|#102=1|#1001.1=0](D9,\"HOLD\")\n[#1=0](\n  [#103+0<>1](D4#103,1 D9,\"HOLD\")\n  D4#4,#1001.1+#1002.3\n)(\n  [#1=1](\n    [#103+0>0](D4#103,0)\n    D4#103,#103+0-1\n    [#103+#1002.5>0](D9,\"HOLD\")\n  )\n  D4#4,#1001.1-#1002.3\n  [#1=3](D4#4,#4-#1002.3)\n)\nD4#103,0\n[#4<#1002.1](D4#4,#1002.1)\n[#4>#1002.2](D4#4,#1002.2)\n[#4=#1001.1](D9,\"HOLD\")\nD4#1001.1,#4\n[#4=0](D4#101.2,0)\nD5N9\nD9,\"OK\"",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Thức ăn dư"
+            },
+            {
+              "l_id": 2,
+              "l_type": "variable",
+              "l_cm": "#2",
+              "l_natural": "Kích thước"
+            },
+            {
+              "l_id": 3,
+              "l_type": "variable",
+              "l_cm": "#3",
+              "l_natural": "Bệnh"
+            },
+            {
+              "l_id": 4,
+              "l_type": "variable",
+              "l_cm": "#4",
+              "l_natural": "Giây mới"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 7,
+      "io_group": "Rải · U267",
+      "io_group_desc": "O101.1 đẩy cám, O101.2 quay đĩa",
+      "io_n_list": [
+        {
+          "n_id": "7",
+          "n_name": "Bật hai kênh, chờ và tắt",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#101.4<>1|#1001.9=\"ON\"](D8)\nD4#1,#1001.1\nD4#101.3,#1\nD4#101.1,\"DANG RAI\" D5N9\nD4O101.2,#1001.3\nD4O101.1,#1001.2\nW#1\nD1O101.1'0'O101.2'0'\nD4#101.2,#101.2+1\nD4#101.1,\"SAN SANG\"\nD4#101.4,0 D5N9",
+          "n_natural": "",
+          "n_local_def": [
+            {
+              "l_id": 1,
+              "l_type": "variable",
+              "l_cm": "#1",
+              "l_natural": "Giây rải của lượt này"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "io_group_id": 8,
+      "io_group": "ROSA",
+      "io_group_desc": "Đọc nhá và trạng thái",
+      "io_n_list": [
+        {
+          "n_id": "8",
+          "n_name": "Yêu cầu chụp có flash",
+          "n_mode": "1",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#801=\"\"|#101.4>=0](D8)\nD23,#801,,\"ai-count\",\"CAM01\",\"ket-qua-nha\",1,#1001.1,#904",
+          "n_natural": "",
+          "n_local_def": []
+        },
+        {
+          "n_id": "9",
+          "n_name": "Gửi trạng thái ao và lịch",
+          "n_mode": "2",
+          "n_returncm": false,
+          "n_disabledcm": false,
+          "n_content": "[#801=\"\"](D8)\nD23,#801,,\"telemetry\",\"T=\"#1001.1,\"feed=\"#1001.2,\"scatter=\"#1001.3,\"period=\"#1001.4,\"N=\"#1001.5,\"start=\"#1001.6,\"end=\"#1001.7,\"down=\"#1001.8,\"downMax=\"#1002.4,\"min=\"#1002.1,\"max=\"#1002.2,\"step=\"#1002.3,\"L1=\"#1002.5,\"count=\"#101.2,\"next=\"#101.5,\"state=\"#101.1,\"stop=\"#1001.9,\"run=\"N4,\"tz=\"#914,\"now=\"#904,\"ready=MINI4\"",
+          "n_natural": "",
+          "n_local_def": []
+        }
+      ]
+    }
+  ]
+}

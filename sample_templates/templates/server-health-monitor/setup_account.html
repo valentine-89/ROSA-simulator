@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài đặt giám sát server</title>
+<link rel="stylesheet" href="/sample_dashboards/setup_shared.css">
+<style>body{font:16px system-ui;padding:20px;max-width:1000px;margin:auto}input,button{font:inherit;padding:8px;margin:4px;border:1px solid #94a3b8;border-radius:6px}input{max-width:90%}article{border:1px solid #94a3b8;padding:14px;margin:12px 0;border-radius:10px}label{display:inline-block}label input[type=number]{width:75px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{color:#b45309}</style></head>
+<body><h1>Giám sát server</h1><p id="owner"></p>
+<p>Danh sách server lưu trong database tài khoản. Số liệu cập nhật mỗi 5 giây; lịch sử giữ 7 ngày.</p>
+<label>Tên dashboard <input id="title" value="Giám sát server"></label>
+<form id="add"><h2>Thêm server</h2><input name="name" required placeholder="Tên server" maxlength="120"><details><summary>Địa chỉ ghi chú (không bắt buộc)</summary><input name="address" placeholder="IP hoặc hostname — tùy chọn" maxlength="253"></details><button>Thêm server</button></form>
+<p role="status" id="status"></p><div id="retry-actions" hidden><button type="button" id="retry-load">Tải lại danh sách</button></div><h2>Server đã thêm</h2><div id="servers">Đang tải danh sách server…</div>
+<p>Chỉ cần nhập tên; ROSA không kết nối tới IP/hostname để đo. Agent gửi theo mã svN. Mã svN được cấp tự động và giữ nguyên khi đổi tên. Sau khi xóa, mã sẽ không được cấp lại. Tải cấu hình cho agent trên từng server; cấu hình chứa SyncID nên cần giữ riêng.</p>
+<script src="/sample_dashboards/setup_bridge.js"></script>
+<script src="/sample_dashboards/server-health-monitor/setup_account.js?v=2026.09.29.1"></script></body></html>

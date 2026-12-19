@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  var accountMode = document.body.dataset.sourceKind === "account";
   var ids = ["title", "subtitle", "databaseSessionId", "syncId", "storeId", "defaultView", "pageSize"];
   var defaults = {
     title: "ROSA Retail Chain",
@@ -25,6 +26,7 @@
 
   function apply(config) {
     var next = Object.assign({}, defaults, config || {});
+    if (accountMode && next.accountEmail) next.databaseSessionId = next.accountEmail;
     ids.forEach(function (id) { set(id, next[id]); });
     var status = document.getElementById("status");
     if (status) status.textContent = "Sẵn sàng cấu hình.";
@@ -39,17 +41,24 @@
       title: value("title") || defaults.title,
       subtitle: value("subtitle") || defaults.subtitle,
       eyebrow: "Retail Operations",
+      sourceKind: accountMode ? "account" : "device",
+      accountEmail: accountMode ? value("databaseSessionId") || defaults.databaseSessionId : "",
       databaseSessionId: value("databaseSessionId") || defaults.databaseSessionId,
       syncId: value("syncId") || defaults.syncId,
       storeId: value("storeId"),
       defaultView: view,
       pageSize: pageSize,
-      stream: { enabled: true, cooldownMs: 1800 }
+      stream: { enabled: !accountMode, cooldownMs: 1800 }
     };
   }
 
   window.DashboardSetupBridge.start({
-    onInit: function (payload) { apply(payload && payload.config ? payload.config : {}); },
+    onInit: function (payload) {
+      var config = Object.assign({}, payload && payload.config ? payload.config : {});
+      var view = String(payload && payload.locale || "").replace(/-vi$/, "");
+      if (accountMode && payload && payload.mode === "create" && ["overview", "machines", "inventory", "sales", "links", "users"].indexOf(view) >= 0) config.defaultView = view;
+      apply(config);
+    },
     onCollect: collect
   });
   apply(defaults);

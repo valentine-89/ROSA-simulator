@@ -1,0 +1,204 @@
+// The IO owns the feeding schedule. The dashboard only interprets telemetry and requests changes.
+(function(root){
+  'use strict';
+  const DAY=86400;
+  const keys = ['leftover_level', 'shrimp_length_mm', 'disease_level'];
+  const metrics = (a, b, c) => ({leftover_level:a, shrimp_length_mm:b, disease_level:c});
+  const parts = t => [Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60];
+  const time = (s, full=false) => s == null ? '—' : parts(s).slice(0,full?3:2).map(x=>String(x).padStart(2,'0')).join(':');
+  const active = p => p.live && !p.stopped && p.cfg.seconds > 0;
+
+  function validate(c) {
+    const ints = ['min','max','seconds','step','every','start','end','period','feed','scatter','rest','down','downMax'];
+    if (!ints.every(k => Number.isInteger(c[k]))) throw Error('Nhập đủ các giá trị nguyên.');
+    if (c.start<0 || c.end>DAY || c.start>=c.end || c.period<60 || c.period>DAY || c.period%60)
+      throw Error('Kiểm tra giờ bắt đầu, giờ kết thúc và chu kỳ.');
+    if(c.down<1||c.down>c.downMax||c.downMax>999999)throw Error('Độ sâu thả nhá nằm ngoài giới hạn của IO.');
+    if (c.min<0 || c.max<c.min || c.seconds<c.min || c.seconds>c.max)
+      throw Error('Thời lượng phải nằm giữa mức tối thiểu và tối đa.');
+    if (c.step<1 || c.every<1 || c.every>1440 || c.rest<0 || c.feed<45 || c.feed>100 || c.scatter<45 || c.scatter>100)
+      throw Error('Kiểm tra bước, N, thời gian chờ và hai mức động cơ (45–100).');
+  }
+
+  function effective(r) {return {...metrics(null,null,null),...r?.raw,...r?.patch};}
+
+  function needsReview(p) {
+    if(!p.last) return false;
+    const v=effective(p.last);
+    return keys.some(k=>v[k]==null) || v.disease_level>0 || v.leftover_level===3;
+  }
+
+  const readings=p=>p.records;
+  const feedAt=(_p,r)=>r.feedSeconds;
+  const fields={seconds:'T',every:'N',period:'period',start:'start',end:'end',feed:'feed',scatter:'scatter',
+    min:'min',max:'max',rest:'rest',step:'step',down:'down',downMax:'downMax'};
+  const actions=['SET','STOP','RESUME'];
+  const number=value=>{
+    if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+(?:\.0+)?$/.test(value.trim())))return null;
+    const n=Number(value);
+    return Number.isSafeInteger(n)&&n>=0?n:null;
+  };
+  function observe(p,data,fresh){
+    const read=field=>data['P'+p.id+'_'+field];
+    const c={};
+    for(const [key,field] of Object.entries(fields))c[key]=number(read(field));
+    p.rev=number(read('rev'));
+    p.count=number(read('count'));
+    p.next=number(read('next'));
+    if(p.next>=86400)p.next=null;
+    p.stopped=read('stop')==='ON';
+    const phase=String(read('state')||'').slice(0,35);
+    p.phase=({'SAN SANG':'Theo lịch','DANG RAI':'Đang rải',
+      GOHOME:'Kéo nhá',CHUP:'Chụp nhá','HOME TIMEOUT':'Chưa về HOME','HA NHA':'Hạ nhá',DUNG:'Tạm dừng','TAM DUNG':'Tạm dừng','KIEM TRA':'Kiểm tra thiết bị',LOI:'Lỗi cơ cấu'})[phase]||phase;
+    p.live=fresh&&data.Link!=='OFF'&&c.seconds!==null;
+    p.cfg=c;
+    p.ready=false;
+    if(p.live&&p.rev!==null&&read('ready')==='FEED1'&&['ON','OFF'].includes(read('stop'))){
+      try{validate(c);p.ready=true;}catch{ /* Incomplete or invalid recipe is read-only. */ }
+    }
+    if(p.request&&p.rev>p.request.rev){
+      const q=p.request;
+      // A delayed SET echo must not complete the STOP that replaced it.
+      if(q.preemptedSet&&!p.stopped)return;
+      const applied=q.action==='SET'?matches(c,q.cfg):p.stopped===(q.action==='STOP');
+      p.result=applied?'IO đã áp dụng':'IO trả về giá trị khác';
+      p.request=null;
+    }
+  }
+  const matches=(a,b)=>Object.keys(fields).every(k=>a[k]===b[k]);
+  function canIssue(p,action){
+    return p.ready&&(!p.request||action==='STOP'&&!p.stopped&&p.request.action==='SET');
+  }
+  function waitForIO(p,action,cfg,expired){
+    const pending={rev:p.rev,action,cfg,preemptedSet:action==='STOP'&&p.request?.action==='SET'};
+    p.request=pending;
+    setTimeout(()=>{
+      if(p.request!==pending)return;
+      p.request=null;
+      expired();
+    },12000);
+    return pending;
+  }
+  function command(p,action,base,c){
+    if(!canIssue(p,action)||base.rev!==p.rev||!matches(base.cfg,p.cfg)||p.stopped!==base.stopped)
+      throw Error('Trạng thái IO đã đổi. Mở lại ao để kiểm tra.');
+    if(!actions.includes(action)||!Number.isInteger(p.id)||p.id<1||p.id>4)throw Error('Lệnh không hợp lệ.');
+    const parts=['N63',p.id,'"'+action+'"',p.rev];
+    if(action==='SET'){
+      validate(c);
+      for(const k of ['min','max','step','rest','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,c.start,c.end,c.down);
+    }
+    return parts.join(',');
+  }
+  const cameraId=i=>'CAM0'+(i+1);
+  function keyField(i){
+    const input=document.createElement('input');
+    input.name='api_key';input.type='password';input.autocomplete='new-password';input.spellcheck=false;
+    input.maxLength=512;input.dataset.camera=cameraId(i);
+    input.setAttribute('aria-label','Khóa API '+cameraId(i));
+    input.placeholder='Nhập khóa API';
+    return input;
+  }
+  function cameraEdits(inputs,rows=[],toggles=[],names=[]){
+    const edits=inputs.map(el=>({camera:el.dataset.camera,key:el.value.trim()})).filter(x=>x.key);
+    if(edits.some(x=>x.key.length>512||/[\x00-\x1f\x7f]/.test(x.key)))throw Error('Khóa camera không hợp lệ.');
+    if(new Set(edits.map(x=>x.key)).size!==edits.length)throw Error('Mỗi camera cần một khóa riêng.');
+    return inputs.flatMap((el,i)=>{
+      const key=el.value.trim(),enabled=toggles[i]?Number(toggles[i].checked):undefined;
+      if(!key&&(enabled===undefined||enabled===Number(rows[i]?.enabled??1)))return [];
+      return [{camera:el.dataset.camera,key,enabled,area:names[i]?.trim()||undefined}];
+    });
+  }
+  function cameraClient(cfg){
+    const {sessionId,syncId}=cfg;
+    const url='/api/'+encodeURIComponent(sessionId)+'/'+encodeURIComponent(syncId)+'/data';
+    async function call(body){
+      if(!sessionId||!syncId||sessionId.includes('<<')||syncId.includes('<<'))throw Error('Chọn thiết bị và SyncID của ao.');
+      let res,data;
+      try{
+        res=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+        data=await res.json();
+      }catch{throw Error('Chưa nhận được phản hồi. Mở lại Thiết lập để kiểm tra.');}
+      if(!res.ok){
+        if(/macro ["']?shrimp-camera[s-].*not found|no such table: system_macros|database not found/i.test(String(data?.error||data?.message||''))){
+          const err=Error('Chưa có dữ liệu camera. Chọn Database mẫu → Gộp.');err.missing=true;throw err;
+        }
+        if(res.status===402)throw Error('Kiểm tra số dư SyncID.');
+        if(res.status===429)throw Error('Quá nhiều yêu cầu. Thử lại sau.');
+        throw Error('Không truy cập được cài đặt camera. Kiểm tra thiết bị và SyncID.');
+      }
+      const rows=Array.isArray(data)?data:data?.rows||data?.c2;
+      if(!Array.isArray(rows)||rows.length!==4||rows.some((r,i)=>r.camera_id!==cameraId(i)||!(Number(r.revision)>0))){
+        throw Error('Không đủ CAM01–CAM04. Kiểm tra database và SyncID của ao.');
+      }
+      return rows;
+    }
+    async function save(rows,edits){
+      if(!edits.length)return rows;
+      const changes=edits.map(x=>{
+        const state=rows.find(r=>r.camera_id===x.camera);
+        if(!state)throw Error('Không tìm thấy camera của ao.');
+        return {...x,revision:Number(state.revision)};
+      });
+      const result=await call({macro:'shrimp-camera-save',updates:JSON.stringify(changes)});
+      if(Number(result[0].saved)!==changes.length)throw Error('Khóa đã dùng hoặc camera vừa thay đổi. Mở lại và kiểm tra.');
+      return result;
+    }
+    async function merge(){
+      const sim=sessionId.endsWith('@simulate');
+      const res=await fetch('/api/sample-dashboards/database',{method:'POST',redirect:'error',
+        headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
+        body:JSON.stringify({sessionId,syncId,mode:'merge',templateId:sim?'shrimp-feeding-vision':'monitoring-aquaculture-ponds',
+          locale:sim?'vi':'shrimp-feeding-vi'})});
+      if(!res.ok||!(await res.json()).ok)throw Error('Không gộp được database mẫu. Kiểm tra thiết bị và SyncID.');
+    }
+    return {read:()=>call({macro:'shrimp-cameras'}),save,merge};
+  }
+  function showCameraStatus(inputs,rows,toggles){
+    inputs.forEach((el,i)=>{
+      const row=rows[i];
+      el.placeholder=Number(row.has_key)?'Đã cài · nhập để đổi':'Chưa có khóa';
+      toggles[i].checked=!!Number(row.enabled);
+    });
+  }
+  // ROSA installs the selected database after collecting the setup form. Only
+  // a nonce goes into the config. Keep keys in RAM until that dashboard opens.
+  const handoff=Symbol.for('rosa.shrimp.setup');
+  function stageKeys(cfg,edits){
+    const host=window.parent,nonce=crypto.randomUUID();
+    // Both the map and its expiry callback must outlive the setup iframe.
+    if(!host[handoff])Object.defineProperty(host,handoff,{value:new host.Map()});
+    const pending=host[handoff];
+    pending.set(nonce,{sessionId:cfg.sessionId,syncId:cfg.syncId,edits,until:Date.now()+90000});
+    host.setTimeout(pending.delete.bind(pending),90000,nonce);
+    return nonce;
+  }
+  function takeKeys(cfg){
+    if(!cfg.cameraSetup)return [];
+    let pending;
+    try{pending=window.parent[handoff];}catch{return [];}
+    const data=pending?.get(cfg.cameraSetup);
+    if(!data||data.sessionId!==cfg.sessionId||data.syncId!==cfg.syncId)return [];
+    pending.delete(cfg.cameraSetup);
+    return data.until>Date.now()?data.edits:[];
+  }
+  // The setup form is the only editor. Apply its one-time handoff after ROSA loads the database.
+  async function finishSetup(cfg){
+    const edits=takeKeys(cfg);
+    if(!edits.length)return;
+    const db=cameraClient(cfg),rows=await db.read();
+    for(const edit of edits){
+      const row=rows.find(r=>r.camera_id===edit.camera);
+      if(!row||Number(row.revision)!==(edit.revision??1)||(!edit.revision&&edit.key&&Number(row.has_key))){
+        throw Error('Dữ liệu camera đã thay đổi. Mở lại Thiết lập để kiểm tra.');
+      }
+    }
+    await db.save(rows,edits);
+  }
+  const cameras={cameraId,keyField,edits:cameraEdits,client:cameraClient,show:showCameraStatus,stageKeys,finishSetup};
+  const api={cameras,keys,fields,active,validate,time,needsReview,effective,readings,feedAt,observe,canIssue,waitForIO,command,matches};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.ShrimpFeeding=api;
+})(globalThis);

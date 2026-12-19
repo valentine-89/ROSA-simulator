@@ -6,10 +6,11 @@ for(const mode of ['basic','iot'])test(mode+': registered event reaches standard
  const sim=new SimulatorStore({rootDir:root,stateDir:state,templateRoot:path.join(root,'sample_templates/templates'),defaultSessionId:'IOtest@simulate',defaultSyncId:'SIM_SYNC'});
  sim.replaceIoDataFile('IOtest@simulate',path.join(root,'sample_templates/templates/ai-inventory-basic/'+(mode==='iot'?'sample-iot.sqlite':'sample.sqlite')),{syncId:'SIM_SYNC'});
  const db=new Database(sim.getIoDataFilePath('IOtest'));
- db.prepare('INSERT INTO system_ai_cameras(camera_id,area_name,api_key,sync_id,product_map) VALUES(?,?,?,?,?)').run('cam','Area','simulated-camera','SIM_SYNC','[{"code":"type1","sku":"SP1","name":"Box"}]');
+ db.prepare('INSERT INTO system_ai_cameras(camera_id,area_name,api_key,sync_id) VALUES(?,?,?,?)').run('cam','Area','simulated-camera','SIM_SYNC');
+ db.exec("INSERT INTO warehouse_products(sync_id,sku,name) VALUES('SIM_SYNC','SP1','Box'),('SIM_SYNC','SP2','Bag')");
  db.exec("UPDATE warehouse_camera_events SET enabled=1,vision_camera_id='cam'");
  const row=db.prepare('SELECT * FROM warehouse_camera_events').get(),name=row.backend_name;
- fs.writeFileSync(path.join(state,'mock-camera-counts.json'),JSON.stringify({IOtest:{cam:{type1:17}}}));
+ fs.writeFileSync(path.join(state,'mock-camera-counts.json'),JSON.stringify({IOtest:{cam:{SP1:17}}}));
  const api=createBackendApi(sim),server=http.createServer(async(req,res)=>{if(!await api.handle(req,res,new URL(req.url,'http://'+req.headers.host))){res.statusCode=404;res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const send=async(url,method,body,headers={})=>{const response=await fetch(origin+url,{method,headers:{origin,'Content-Type':'application/json',...headers},...(body?{body:JSON.stringify(body)}:{})});const value=await response.json();assert(response.ok,JSON.stringify(value));return value;};
@@ -27,7 +28,7 @@ for(const mode of ['basic','iot'])test(mode+': registered event reaches standard
   assert.equal((await send('/bw/IOtest/'+name,'POST',input,headers)).runId,first.runId);
   let run=first;for(let i=0;i<200&&['queued','running'].includes(run.status);i++){await new Promise(r=>setTimeout(r,30));run=await send('/bw/IOtest/'+name+'?runId='+first.runId,'GET',null,headers);}
   assert.equal(run.status,'succeeded',JSON.stringify(run));assert.equal(db.prepare('SELECT count(*) n FROM warehouse_events').get().n,1);
-  assert.equal(db.prepare('SELECT quantity FROM warehouse_items').get().quantity,17);assert.equal(sim.listCommandLog(10).length,0);
+  assert.deepEqual(db.prepare('SELECT sku,quantity FROM warehouse_items').all(),[{sku:'SP1',quantity:17}]);assert.equal(sim.listCommandLog(10).length,0);
   await send(registration,'DELETE');assert.equal((await send(registration,'GET')).events.url,'');
   await send(registration,'PUT',{name,token});assert.equal((await send(registration,'GET')).events.url,origin+'/bw/IOtest/'+name);
  } finally {api.close();await new Promise(r=>server.close(r));await new Promise(r=>setTimeout(r,300));api.service.store.close();db.close();sim.db.close();require('../packages/rosa-backend/test-cleanup.cjs')(state);}

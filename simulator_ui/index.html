@@ -26,25 +26,25 @@
       <section class="panel">
         <div class="panel-head">
           <h2 data-i18n="template.panelTitle">Template</h2>
+          <button type="button" id="export-template" class="labeled-action" data-icon="download" data-i18n-title="action.exportTemplate">Download ZIP</button>
           <button type="button" id="refresh-manifest" class="icon-button" data-icon="refresh" title="Reload templates" aria-label="Reload templates" data-i18n-title="action.reloadTemplates" data-i18n-aria-label="action.reloadTemplates">Reload</button>
         </div>
-        <label class="field">
-          <span data-i18n="template.label">Template</span>
+        <label class="field template-application">
+          <span data-i18n="template.label">Application</span>
           <select id="template-select"></select>
         </label>
-        <label class="field">
-          <span data-i18n="template.variant">Variant</span>
-          <select id="locale-select"></select>
-        </label>
-        <div class="button-row compact-actions">
-          <button type="button" id="load-template" class="icon-button" data-icon="preview" title="Preview" aria-label="Preview" data-i18n-title="action.preview" data-i18n-aria-label="action.preview">Preview</button>
+        <fieldset class="template-versions" hidden>
+          <legend data-i18n="template.variant">Version</legend>
+          <div id="locale-select"></div>
+        </fieldset>
+        <button type="button" id="load-template" class="labeled-action" data-icon="load" data-i18n-title="action.preview">Load template</button>
+        <div class="button-row compact-actions template-tools">
           <a href="/backend" target="_blank" rel="noopener" title="Backend V8">Backend</a>
           <button type="button" id="open-setup" class="icon-button" data-icon="settings" title="Setup GUI" aria-label="Setup GUI" data-i18n-title="setup.title" data-i18n-aria-label="setup.title">Setup GUI</button>
-          <button type="button" id="export-template" class="icon-button" data-icon="download" title="Export template package" aria-label="Export template package" data-i18n-title="action.exportTemplate" data-i18n-aria-label="action.exportTemplate">Export</button>
           <button type="button" id="load-database" class="icon-button" data-icon="database" title="Load sample database" aria-label="Load sample database" data-i18n-title="action.loadSampleDb" data-i18n-aria-label="action.loadSampleDb">Load sample DB</button>
           <button type="button" id="clear-databases" class="icon-button" data-icon="trash" title="Clear simulated databases" aria-label="Clear simulated databases" data-i18n-title="action.clearDatabases" data-i18n-aria-label="action.clearDatabases">Clear DB</button>
         </div>
-        <div class="status" id="template-status" data-i18n="template.noneSelected">No template selected.</div>
+        <div class="status" id="template-status" role="status" data-i18n="template.noneSelected">No template selected.</div>
       </section>
 
       <section class="panel" id="macro-panel">

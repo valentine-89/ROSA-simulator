@@ -7,13 +7,13 @@
       { minutes: 15, label: "15 phút" },
       { minutes: 60, label: "1 giờ" },
       { minutes: 360, label: "6 giờ" },
-      { minutes: 1440, label: "24 giờ" }
+      { minutes: 1440, label: "24 giờ" }, { minutes: 10080, label: "7 ngày" }
     ],
     en: [
       { minutes: 15, label: "15 min" },
       { minutes: 60, label: "1 hour" },
       { minutes: 360, label: "6 hours" },
-      { minutes: 1440, label: "24 hours" }
+      { minutes: 1440, label: "24 hours" }, { minutes: 10080, label: "7 days" }
     ]
   };
   var UI_TEXT = {
@@ -130,7 +130,7 @@
   }
 
   function normalizeHistoryMinutes(value) {
-    return Math.round(clamp(Number(value || 60), 5, 1440));
+    return Math.round(clamp(Number(value || 60), 5, 10080));
   }
 
   function unique(values) {
@@ -183,7 +183,8 @@
       networkIn: String(source.networkIn || "Network_In_Mbps").trim(),
       networkOut: String(source.networkOut || "Network_Out_Mbps").trim(),
       diskUsed: String(source.diskUsed || "Disk_Main_Used_GB").trim(),
-      diskTotal: String(source.diskTotal || "Disk_Main_Total_GB").trim()
+      diskTotal: String(source.diskTotal || "Disk_Main_Total_GB").trim(),
+      uptime: String(source.uptime || "").trim()
     };
   }
 
@@ -194,7 +195,8 @@
       name: String(server && server.name || ("Server " + (index + 1))).trim(),
       sessionId: resolveToken(server && server.sessionId, "sessionId"),
       accent: String(server && server.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length]).trim(),
-      fields: fields
+      fields: fields,
+      address: server.address, code: server.code, thresholds: server.thresholds
     };
   }
 
@@ -206,6 +208,8 @@
       servers = [{ name: "Server 1", sessionId: "<<sessionid>>", fields: normalizeFields({}) }];
     }
     return {
+      accountEmail: resolveToken(cfg.accountEmail, "sessionId"),
+      sourceKind: cfg.sourceKind || "device",
       locale: locale,
       title: String(cfg.title || "Server Health Monitor"),
       subtitle: String(cfg.subtitle || messageFor(locale, "defaultSubtitle", "")),
@@ -240,7 +244,7 @@
 
   function allFields(server) {
     var f = server.fields;
-    return unique([f.cpu, f.ram, f.networkIn, f.networkOut, f.diskUsed, f.diskTotal]);
+    return unique([f.cpu, f.ram, f.networkIn, f.networkOut, f.diskUsed, f.diskTotal, f.uptime]);
   }
 
   function timeseriesFields(server) {
@@ -311,7 +315,7 @@
     var grouped = {};
     (Array.isArray(rows) ? rows : []).forEach(function (row) {
       var field = String(row && row.field || "").toLowerCase();
-      var value = num(row && row.value);
+      var value = num(row && (row.avg != null ? row.avg : row.last != null ? row.last : row.value));
       var ts = Number(row && row.ts);
       if (!field || value === null || !Number.isFinite(ts)) return;
       if (!grouped[field]) grouped[field] = [];
@@ -364,6 +368,7 @@
       server: server,
       payload: {},
       lastSeen: 0,
+      fieldTimes: {},
       rowsByField: {},
       connectionState: "connecting"
     };
@@ -424,6 +429,7 @@
     state.results[index] = {
       server: current.server,
       payload: current.payload,
+      fieldTimes: current.fieldTimes || {},
       lastSeen: current.lastSeen,
       rowsByField: nextRows,
       connectionState: current.connectionState
@@ -521,6 +527,10 @@
         ? { state: "offline", label: t("offline", "Offline") }
         : { state: "loading", label: t("loadingData", "Waiting for data") };
     }
+    if (state.config.sourceKind === "account") {
+      if (now - result.lastSeen > 60000) return { state: "offline", label: t("offline", "Offline") };
+      if (now - result.lastSeen > 15000) return { state: "warn", label: t("stale", "Stale") };
+    }
     if (now - result.lastSeen > STALE_AFTER_MS) return { state: "offline", label: t("stale", "Stale") };
     var f = result.server.fields;
     var cpu = metricValue(result, f.cpu);
@@ -528,13 +538,13 @@
     var used = metricValue(result, f.diskUsed);
     var total = metricValue(result, f.diskTotal);
     var disk = used !== null && total ? used / total * 100 : null;
-    var danger = cpu >= state.config.thresholds.cpuDanger
-      || ram >= state.config.thresholds.ramDanger
-      || disk >= state.config.thresholds.diskDanger;
+    var danger = cpu >= (result.server.thresholds || state.config.thresholds).cpuDanger
+      || ram >= (result.server.thresholds || state.config.thresholds).ramDanger
+      || disk >= (result.server.thresholds || state.config.thresholds).diskDanger;
     if (danger) return { state: "danger", label: t("critical", "Critical") };
-    var warn = cpu >= state.config.thresholds.cpuWarn
-      || ram >= state.config.thresholds.ramWarn
-      || disk >= state.config.thresholds.diskWarn;
+    var warn = cpu >= (result.server.thresholds || state.config.thresholds).cpuWarn
+      || ram >= (result.server.thresholds || state.config.thresholds).ramWarn
+      || disk >= (result.server.thresholds || state.config.thresholds).diskWarn;
     return warn ? { state: "warn", label: t("warning", "Warning") } : { state: "ok", label: t("online", "Online") };
   }
 
@@ -772,7 +782,7 @@
       var diskTotal = metricValue(result, f.diskTotal);
       var diskPercent = diskUsed !== null && diskTotal ? diskUsed / diskTotal * 100 : null;
       var status = statusFor(result);
-      var diskSeverity = severityFor(diskPercent, state.config.thresholds.diskWarn, state.config.thresholds.diskDanger);
+      var diskSeverity = severityFor(diskPercent, (result.server.thresholds || state.config.thresholds).diskWarn, (result.server.thresholds || state.config.thresholds).diskDanger);
       var diskColor = colorForSeverity(diskSeverity, server.accent);
       var healthSeries = combinedHealthSeries(result, diskTotal);
       var range = historyWindow();
@@ -780,7 +790,7 @@
       return ''
         + '<article class="shm-server-card" style="--server-accent:' + esc(server.accent) + '">'
         + '<header class="shm-server-head">'
-        + '<div class="shm-server-title"><h3>' + esc(server.name) + '</h3><p>Device key · ' + esc(shortSession(server.sessionId)) + '</p></div>'
+        + '<div class="shm-server-title"><h3>' + esc(server.name) + '</h3><p>' + esc(server.code ? (server.address ? server.address + ' · ' : '') + server.code : 'Device key · ' + shortSession(server.sessionId)) + '</p></div>'
         + '<div class="shm-server-state"><span class="shm-dot" data-state="' + esc(status.state) + '"></span>' + esc(status.label) + '</div>'
         + '</header>'
         + '<div class="shm-card-metrics">'
@@ -788,6 +798,7 @@
         + metricHtml("RAM", formatPercent(ram))
         + metricHtml("Network", formatMbps((netIn || 0) + (netOut || 0)))
         + metricHtml("Disk", formatPercent(diskPercent))
+        + (f.uptime ? metricHtml("Uptime", metricValue(result, f.uptime) === null ? "--" : formatNumber(metricValue(result, f.uptime) / 86400, 1) + " d") : "")
         + '</div>'
         + '<div class="shm-disk-bar">'
         + '<div class="shm-disk-row"><span>' + esc(t("diskMain", "Primary disk")) + '</span><strong>' + esc(formatGb(diskUsed) + " / " + formatGb(diskTotal)) + '</strong></div>'
@@ -944,7 +955,73 @@
     }
   }
 
+  function connectAccountStream() {
+    cleanupStreams();
+    var url = "/api/" + encodeURIComponent(state.config.accountEmail) + "/stream?syncId=" + encodeURIComponent(state.syncId);
+    var stream = new EventSource(url);
+    state.streams = [stream];
+    stream.onmessage = function (event) {
+      var msg;
+      try { msg = JSON.parse(event.data); } catch (_) { return; }
+      if (msg.type === "error") { stream.close(); state.nodes.statusText.textContent = msg.message; return; }
+      if (msg.type !== "telemetry") return;
+      state.results.forEach(function (result) {
+        result.connectionState = "online";
+        var times = result.fieldTimes || (result.fieldTimes = {});
+        allFields(result.server).forEach(function (field) {
+          var ts = Number(msg.fieldTimes && msg.fieldTimes[field]);
+          if (!ts || ts <= (times[field] || 0)) return;
+          times[field] = ts;
+          setPayloadValue(result, field, msg.payload[field], ts);
+          var value = num(msg.payload[field]);
+          if (value !== null) {
+            var key = field.toLowerCase();
+            var points = result.rowsByField[key] || [];
+            if (!points.some(function (p) { return p.ts === ts; })) points.push({ ts: ts, value: value });
+            result.rowsByField[key] = points;
+          }
+        });
+        trimResultSeries(result);
+      });
+      renderAll();
+    };
+    stream.onerror = function () {
+      state.results.forEach(function (result) { result.connectionState = "offline"; });
+      renderAll(); // EventSource reconnects using one connection.
+    };
+  }
+
+  var registryFingerprint = "";
+  async function refreshAccountServers() {
+    try {
+      var response = await fetch('/api/account/data', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: state.config.accountEmail, syncId: state.syncId, macro: 'server-health-list' }) });
+      var rows = await response.json();
+      if (!response.ok || !Array.isArray(rows)) throw new Error(rows.error || 'Không tải được danh sách server.');
+      var fingerprint = JSON.stringify(rows);
+      if (fingerprint === registryFingerprint) return;
+      registryFingerprint = fingerprint;
+      state.servers = rows.filter(function (row) { return row.id && Number(row.enabled); }).map(function (row, index) {
+        var prefix = row.code + '_';
+        return normalizeServer({ name: row.name, code: row.code, address: row.address, sessionId: state.config.accountEmail, accent: row.accent,
+          fields: { cpu: prefix+'CPU', ram: prefix+'RAM', networkIn: prefix+'NetworkIn', networkOut: prefix+'NetworkOut', diskUsed: prefix+'DiskUsed', diskTotal: prefix+'DiskTotal', uptime: prefix+'Uptime' },
+          thresholds: { cpuWarn: row.cpu_warn, cpuDanger: row.cpu_danger, ramWarn: row.ram_warn, ramDanger: row.ram_danger, diskWarn: row.disk_warn, diskDanger: row.disk_danger }
+        }, index);
+      });
+      state.results = state.servers.map(emptyResult);
+      renderAll();
+      if (!state.servers.length) state.nodes.serverGrid.textContent = 'Chưa có server. Mở Cài đặt để thêm server.';
+      connectAccountStream();
+      refreshHistory();
+    } catch (error) { state.nodes.statusText.textContent = error.message; }
+  }
+
   function startDataFlow() {
+    if (state.config.sourceKind === "account") {
+      refreshAccountServers();
+      window.setInterval(refreshAccountServers, 30000);
+      return;
+    }
     var range = historyWindow();
     state.results = state.servers.map(emptyResult);
     renderAll();
@@ -1021,6 +1098,9 @@
         select.appendChild(node);
       });
     }
+    if (state.config.sourceKind === "account" && !select.querySelector('option[value="10080"]')) {
+      var week = document.createElement("option"); week.value = "10080"; week.textContent = localeKey() === "en" ? "7 days" : "7 ngày"; select.appendChild(week);
+    }
     syncRangeSelect();
     select.addEventListener("change", function () {
       var nextMinutes = normalizeHistoryMinutes(select.value);
@@ -1043,7 +1123,7 @@
     bindRangeSelect();
     updateClock();
     window.setInterval(updateClock, 1000);
-    state.statusTimer = window.setInterval(renderAll, 30000);
+    state.statusTimer = window.setInterval(renderAll, state.config.sourceKind === "account" ? 1000 : 30000);
     window.addEventListener("beforeunload", cleanupStreams);
     startDataFlow();
   }

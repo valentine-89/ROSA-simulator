@@ -570,7 +570,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM retail_machines WHERE machine_id=trim(:ma
 
 addMacro('retail-admin-save-user', 'Create or update a customer, staff member or administrator.', String.raw`
 INSERT INTO retail_users (user_id,phone,name,email,role,status,created_at,updated_at)
-SELECT trim(:user_id),trim(:phone),trim(:name),trim(COALESCE(:email,'')),
+SELECT trim(:user_id),trim(:phone),trim(:name),trim(COALESCE(:user_email,:email,'')),
        CASE WHEN :role IN ('customer','staff','admin') THEN :role ELSE 'customer' END,
        CASE WHEN :status IN ('active','disabled') THEN :status ELSE 'active' END,
        unixepoch('now')*1000,unixepoch('now')*1000
@@ -967,6 +967,9 @@ db.prepare(`INSERT INTO system_cmds (cmd_id,command_template,require_email,requi
   })
 );
 
+require('./warehouse-pilot.cjs').installAccount(db);
+
+require('../../shared/inbox-notifications.cjs').install(db);
 const integrity = db.pragma('integrity_check', { simple: true });
 if (integrity !== 'ok') throw new Error(`SQLite integrity check failed: ${integrity}`);
 db.pragma('wal_checkpoint(TRUNCATE)');

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cho tôm ăn · ROSA</title>
+  <link rel="stylesheet" href="/dashboard-themes.css?v=3026.04.18" />
+  <link rel="stylesheet" href="/sample_dashboards/shrimp-feeding-mini/dashboard.css?v=20" />
+  <script>
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem("sample-dashboard-theme");
+        if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+      } catch (error) { }
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- AI-BRIDGE-EDITABLE HTML LAYOUT: START -->
+  <main class="shell">
+    <header class="mast">
+      <div class="brand"><div class="logo" id="logo"></div><div><h1>Cho tôm ăn</h1><span id="farm"></span></div></div>
+      <button type="button" id="history" aria-label="Nhật ký" title="Nhật ký"></button>
+    </header>
+    <div id="notice" role="alert" hidden></div>
+    <section class="work" hidden id="work">
+      <div id="ponds"></div>
+    </section>
+  </main>
+  <dialog id="drawer" aria-labelledby="heading"><div class="dialoghead"><div><h2 id="heading"></h2></div><button aria-label="Đóng" id="close" class="square"></button></div>
+    <div id="panel"></div><div id="error" role="alert" hidden></div><div id="actions"></div>
+  </dialog>
+  <dialog id="photo-viewer" aria-labelledby="photo-heading">
+    <div class="dialoghead">
+      <div><h2 id="photo-heading"></h2><small id="photo-time"></small></div>
+      <button type="button" aria-label="Đóng ảnh" id="close-photo" class="square"></button>
+    </div>
+    <div id="photo-frame"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div class="theme-picker" id="theme-picker">
+    <button class="theme-picker-toggle" type="button" id="theme-picker-toggle" aria-label="Chọn giao diện"
+      aria-haspopup="true" aria-expanded="false">&#127912;</button>
+    <div class="theme-picker-menu" id="theme-picker-menu" role="menu" aria-label="Tùy chọn giao diện">
+      <button class="theme-menu-button" type="button" data-theme-option="neumorphism"
+        role="menuitemradio">Neumorphism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="aurora-ui" role="menuitemradio">Aurora
+        UI</button>
+      <button class="theme-menu-button" type="button" data-theme-option="modern-flat" role="menuitemradio">Modern
+        Flat</button>
+      <button class="theme-menu-button" type="button" data-theme-option="glassmorphism"
+        role="menuitemradio">Glassmorphism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="cyberpunk"
+        role="menuitemradio">Cyberpunk</button>
+      <button class="theme-menu-button" type="button" data-theme-option="neo-brutalism" role="menuitemradio">Neo
+        Brutalism</button>
+      <button class="theme-menu-button" type="button" data-theme-option="bento-grid" role="menuitemradio">Bento
+        Grid</button>
+    </div>
+  </div>
+  <!-- AI-BRIDGE-EDITABLE HTML LAYOUT: END -->
+  <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: START -->
+  <script id="shrimp-config" type="application/json">
+{
+  "title": "Trại tôm",
+  "operator": "Người nuôi",
+  "sessions": [],
+  "sessionId": "<<sessionid>>",
+  "syncId": "<<syncid>>"
+}
+  </script>
+  <!-- AI-BRIDGE-EDITABLE DASHBOARD CONFIG: END -->
+  <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: START -->
+  <script>
+    // Use the active ROSA device for all four ponds.
+  </script>
+  <!-- AI-BRIDGE-EDITABLE SAMPLE SCRIPT: END -->
+  <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: START -->
+  <script src="/dashboard-command-template.js?v=2026.04.18.1"></script>
+  <script src="/sample_dashboards/shrimp-feeding-mini/feeding.js?v=21"></script>
+  <script src="/sample_dashboards/shrimp-feeding-mini/dashboard.js?v=25"></script>
+  <!-- AI-BRIDGE-LOCKED RUNTIME SCRIPT: END -->
+</body>
+</html>
