@@ -62,7 +62,7 @@ ROSA lưu ảnh và kết quả trước khi gửi `N6,dư,mm,bệnh`. Khi thi�
 
 `#103` lưu chuỗi riêng của ao. Đếm lại sau khi đủ số lần, khi đổi mức, lưu cài đặt hoặc bật lại. Nếu thiếu cám dư hoặc kết quả không hợp lệ thì bỏ lượt đó. Mỗi bước là `#1002.3` giây, giới hạn bởi `#1002.1` và `#1002.2`. Khi liều bằng 0 cần chỉnh lên bằng tay.
 
-Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và mức nghi bệnh. Nếu Vision trả `items[].text` ở chỉ số `disease_level`, ROSA lưu tối đa 240 ký tự trong `raw.disease_text`. Nhận xét AI đi cùng ảnh trên card và trong lịch sử, tách khỏi ghi chú của người sửa. IO chỉ nhận các số đo. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 

@@ -118,6 +118,10 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
   border:0;border-radius:0;text-align:left;white-space:normal
 }
 .tray-reading:disabled{opacity:1}
+.ai-note{display:block;min-width:0;overflow-wrap:anywhere;text-align:left;font-size:13px;line-height:1.4;font-weight:400}
+.ai-note b{color:var(--accent);font-weight:600;margin-right:4px}
+.tray-reading .ai-note{padding:5px var(--pad) 0}
+.readings tr.reading-note td{padding:0 8px 9px;border-top:0}
 .tray-reading .photo{width:100%;max-width:none;border-radius:0;background:var(--dim);grid-template:100% / 100%}
 .tray-reading .photo .tray{min-width:0;object-fit:contain}
 .tray-reading .noimage{background:none}

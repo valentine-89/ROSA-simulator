@@ -125,13 +125,16 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
 INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-record','','
     INSERT OR IGNORE INTO shrimp_trays(sync_id,device,pond,camera,capture,taken,seconds,image,status,raw)
         WITH items AS (
-          SELECT json_extract(value,''$.code'') code,json_extract(value,''$.quantity'') qty,json_type(value,''$.quantity'') kind
+          SELECT json_extract(value,''$.code'') code,json_extract(value,''$.quantity'') qty,json_type(value,''$.quantity'') kind,
+            CASE WHEN json_type(value,''$.text'')=''text'' THEN nullif(substr(trim(json_extract(value,''$.text'')),1,240),'''') END note
           FROM json_each(:reading,''$.items'')
         ), m AS (
           SELECT count(*) n,
             CASE WHEN count(*) FILTER(WHERE code=''leftover_level'')=1 THEN max(qty) FILTER(WHERE code=''leftover_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END du,
             CASE WHEN count(*) FILTER(WHERE code=''shrimp_length_mm'')=1 THEN max(qty) FILTER(WHERE code=''shrimp_length_mm'' AND kind=''integer'' AND qty BETWEEN 1 AND 999) END mm,
             CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 THEN max(qty) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END benh,
+            CASE WHEN count(*) FILTER(WHERE code=''disease_level'')=1 AND json_extract(:reading,''$.status'')=''succeeded''
+              THEN max(note) FILTER(WHERE code=''disease_level'' AND kind=''integer'' AND qty BETWEEN 0 AND 3) END disease_text,
             unixepoch(json_extract(:reading,''$.captured_at'')) shot
           FROM items
         )
@@ -143,7 +146,8 @@ INSERT OR IGNORE INTO system_macros(name,comment,source,enabled) VALUES('shrimp-
             AND (:sync_id=''SIM_SYNC'' OR json_type(:reading,''$.flash_requested'')=''true'')
             AND n IN (2,3) AND du IS NOT NULL AND mm IS NOT NULL
             AND shot>=CAST(:ready AS INTEGER) AND shot<CAST(:ready AS INTEGER)+19 THEN ''ok'' ELSE ''unclear'' END,
-          json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh)
+          json_patch(json_object(''leftover_level'',du,''shrimp_length_mm'',mm,''disease_level'',benh),
+                     json_object(''disease_text'',disease_text))
         FROM m WHERE :camera=''CAM01'' AND CAST(:ready AS INTEGER)>0 AND CAST(:seconds AS INTEGER) BETWEEN 0 AND 600;
     INSERT OR IGNORE INTO shrimp_sessions(tray,ready,expires,request,revision,simulated)
       SELECT last_insert_rowid(),CAST(:ready AS INTEGER),CAST(:ready AS INTEGER)+90,:capture,CAST(:revision AS INTEGER),:sync_id=''SIM_SYNC'' WHERE changes()=1;
