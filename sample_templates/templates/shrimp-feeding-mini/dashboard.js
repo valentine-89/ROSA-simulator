@@ -22,7 +22,7 @@ const option=(k,v,current)=>'<option value="'+esc(k)+'"'+(String(current)===Stri
 const pill=(v,tone='')=>'<span class="pill '+tone+'">'+v+'</span>';
 const diseaseText=n=>typeof n==='string'?n.trim():'';
 const value=(k,n)=>k==='disease_level'?esc(diseaseText(n)||'—'):n==null?'—':k===L.keys[1]?'≈ '+n+' mm':n+'<small> / 3</small>';
-const names=['Cám dư','Cỡ tôm (mm)','Nghi bệnh'];
+const names=['Cám dư','Cỡ tôm (mm)','Tình trạng'];
 const dateAt=t=>new Date(t*1000);
 const dayLabel=r=>dateAt(r.at).toLocaleDateString('vi-VN');
 const hour=t=>dateAt(t).toLocaleTimeString('vi-VN',{hour12:false});
@@ -219,7 +219,7 @@ function measurements({leftover_level:food,shrimp_length_mm:size}) {
     '<span><small>Cỡ tôm</small><b>'+value('shrimp_length_mm',size)+'</b></span>';
 }
 function diseaseNote(v) {
-  return '<span class="ai-note"><b>Nghi bệnh</b> '+value('disease_level',v.disease_level)+'</span>';
+  return '<span class="ai-note"><b>'+names[2]+'</b> '+value('disease_level',v.disease_level)+'</span>';
 }
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;

@@ -64,7 +64,7 @@ Trong **Cài đặt → Lịch rải và đọc nhá**, **Giảm khi dư mức 1
 
 `#103` lưu chuỗi riêng của ao. Đếm lại sau khi đủ số lần, khi đổi mức, lưu cài đặt hoặc bật lại. Nếu thiếu cám dư hoặc kết quả không hợp lệ thì bỏ lượt đó. Mỗi bước là `#1002.3` giây, giới hạn bởi `#1002.1` và `#1002.2`. Khi liều bằng 0 cần chỉnh lên bằng tay.
 
-Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là cám dư, cỡ tôm và nhận xét nghi bệnh. Ao dùng `disease_level` dạng chữ, tối đa 240 ký tự. Mức số cũ hiện `—`. Chỉ bản sao cho IO được lọc ký tự điều khiển, dấu phân cách và rút còn 76 ký tự. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
+Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển trang, mỗi trang 10 lượt. Mở lại để thấy ảnh mới. Chọn ảnh để phóng to hoặc chọn thời gian để sửa kết quả của lần đọc đó. Ảnh nhá rộng bằng card, vừa khung 4:3. Bên dưới là **Cám dư**, **Cỡ tôm** và **Tình trạng**. Ao dùng `disease_level` dạng chữ, tối đa 240 ký tự. Mức số cũ hiện `—`. Chỉ bản sao cho IO được lọc ký tự điều khiển, dấu phân cách và rút còn 76 ký tự. Ghi chú khi sửa là tùy chọn. Sửa kết quả chỉ đổi bản ghi, giữ nguyên liều hiện tại. Dùng **Chỉnh cho ăn** để đổi liều đang chạy. Khi IO xác nhận bằng telemetry mới, dashboard cập nhật card.
 
 ## Nhận kết quả
 
