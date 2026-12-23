@@ -37,7 +37,7 @@ const state={ponds:cfg.names.map((name,i)=>({
 })),log:[],links:{}};
 const ponds=state.ponds.filter(p=>p.enabled);
 const sources=[...new Set(ponds.map(p=>p.io))];
-let focusId=1,busy=false,base,selected,toastTimer;
+let focusId=1,busy=false,base,selected,toastTimer,historyRequest;
 const current=()=>state.ponds[focusId-1];
 const scope=p=>({pond:1,device:sessions[p.io].split('@')[0],camera:p.camera});
 function message(text){
@@ -82,14 +82,64 @@ function record(row){
     image,offline:row.status==='offline',raw,patch,edits:parse(row.edits),edited:!!Object.keys(patch).length};
 }
 const pageSize=10;
-async function fetchHistory(p,page=1,anchor=0){
-  const rows=await macro(p,{macro:'shrimp-history-page',...scope(p),anchor,skip:(page-1)*pageSize});
-  const records=rows.filter(row=>row.id!=null).map(record);
-  if(!records.length&&page>1)throw Error('Trang này không còn dữ liệu. Mở lại lịch sử.');
-  p.records=records;
-  p.page=page;
-  p.total=Number(rows[0]?.total)||records.length;
-  p.anchor=Number(rows[0]?.anchorId)||0;
+function olderThan(row,current){
+  if(!current)return false;
+  if(!row||row.at!==current.at)return !row||row.at<current.at;
+  return row.id===current.id?row.revision<current.revision:row.id<current.id;
+}
+function setLatest(p,row){
+  p.last=row;
+  p.historyError=false;
+  if(p.watch&&row&&row.id!==p.watch.previous)clearWatch(p);
+}
+function clearWatch(p){
+  if(p.watch)clearTimeout(p.watch.timer);
+  p.watch=null;
+}
+// Only recheck the stored result during a tray cycle, if the stream missed the callback.
+function watchTray(p){
+  if(p.watch||cache[p.io]?.poll)return;
+  const watch=p.watch={previous:p.last?.id,remaining:7};
+  const check=async()=>{
+    if(p.watch!==watch)return;
+    if(!document.hidden)await refreshHistory(p.io);
+    if(p.watch!==watch)return;
+    if(--watch.remaining)watch.timer=setTimeout(check,15000);
+    else clearWatch(p);
+  };
+  watch.timer=setTimeout(check,12000);
+}
+async function openHistory(p,page=1,anchor=0,quiet=false){
+  if(!quiet)modal('readings',p.id,null,true);
+  const request=historyRequest={page,anchor},previous=p.last;
+  const active=()=>historyRequest===request&&$('drawer').open;
+  try{
+    const rows=await macro(p,{macro:'shrimp-history-page',...scope(p),anchor,skip:(page-1)*pageSize});
+    if(!active())return;
+    const records=rows.filter(row=>row.id!=null).map(record);
+    if(!records.length&&page>1)throw Error('Trang này không còn dữ liệu.');
+    if(page===1&&!anchor){
+      const first=records[0]||null;
+      // A callback may have arrived while this page was in flight.
+      if(p.last!==previous&&olderThan(first,p.last))
+        return openHistory(p,1,0,true);
+      setLatest(p,first);
+      render();
+    }
+    p.records=records;
+    p.page=page;
+    p.total=Number(rows[0]?.total)||records.length;
+    p.anchor=Number(rows[0]?.anchorId)||0;
+    const scroll=$('panel').scrollTop;
+    modal('readings',p.id);
+    if(quiet)$('panel').scrollTop=scroll;
+  }catch(error){
+    if(!active())return;
+    if(!quiet)$('panel').innerHTML='';
+    fail(Error(error.name==='TimeoutError'?'Tải lịch sử quá lâu.':'Không tải được lịch sử đọc nhá.'));
+    footer(btn('history-retry','Thử lại','primary'));
+    $('actions').hidden=false;
+  }
 }
 function historyFooter(p){
   const pages=Math.ceil(p.total/pageSize);
@@ -99,12 +149,17 @@ function historyFooter(p){
 }
 async function refreshHistory(only){
   await Promise.all(ponds.filter(p=>!only||only===p.io).map(async p=>{
-    const token=p.latestToken=Symbol();
+    const token=p.latestToken=Symbol(),previous=p.last;
     try{
       const rows=await macro(p,{macro:'shrimp-latest',bindings:JSON.stringify([scope(p)])});
       if(token!==p.latestToken)return;
-      p.last=rows[0]?.id!=null?record(rows[0]):null;
-      p.historyError=false;
+      const row=rows[0]?.id!=null?record(rows[0]):null;
+      if(p.last!==previous&&olderThan(row,p.last))return;
+      setLatest(p,row);
+      const first=p.records[0],dlg=$('drawer');
+      if(dlg.open&&dlg.classList.contains('reading-history')&&p===current()&&p.page===1&&!historyRequest&&
+          (first?.id!==p.last?.id||first?.revision!==p.last?.revision||first?.status!==p.last?.status))
+        void openHistory(p,1,0,true);
     }catch{if(token===p.latestToken)p.historyError=true;}
   }));
   render();
@@ -125,7 +180,9 @@ function applyTelemetry(io,payload,stamp){
 }
 function updatePond(io,src){
   for(const p of ponds.filter(p=>p.io===io)){
+    const wasBusy=p.trayBusy;
     L.observe(p,src.fields,L.fresh(src,serverNow()));
+    if(!wasBusy&&p.trayBusy&&p.live)watchTray(p);
     if(p.result){
       note(p,p.result);message(cfg.names[p.id-1]+' · '+p.result);
       delete p.result;
@@ -198,6 +255,7 @@ async function dispatch(p,pending,target,resolved){
   try{
     await sendCommand(target,resolved);
     if(p.request!==pending)return;
+    if(action==='READ')watchTray(p);
     note(p,'Gửi '+({STOP:'tắt cho ăn',RESUME:'bật cho ăn',SET:'cấu hình',READ:'đọc nhá'})[action]);
   }catch(error){
     if(p.request!==pending)return;
@@ -209,13 +267,14 @@ async function dispatch(p,pending,target,resolved){
     setTimeout(()=>{if(p.request===pending)void snapshot(p.io);},delay);
   }
 }
+const unclear=r=>L.keys.every(k=>r.raw?.[k]==null)?'Chưa có chỉ số':'Thiếu chỉ số';
 function status(p,r=p.last){
   if(!r)return pill('Chưa có ảnh','gray');
   if(Object.keys(r.patch).length)return pill('Đã sửa tay','blue');
   if(r.status==='waiting')return pill('Đang đọc','blue');
   if(r.offline)return pill('Mất camera','warn');
   if(r.status==='lost')return pill('AI thất bại','warn');
-  if(r.status==='unclear')return pill('Chưa rõ','warn');
+  if(r.status==='unclear')return pill(unclear(r),'warn');
   return pill('Đã đọc');
 }
 function tray(p,r=p.last){
@@ -243,10 +302,9 @@ function card(p) {
     'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
     (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
   const period=c.period!=null?' / '+c.period/60+' phút':'';
-  const result=r?(r.edited||r.status!=='ok'?status(p):''):p.historyError?'Chưa có dữ liệu nhá':'Chưa đọc nhá';
+  const result=r?(r.edited||r.status!=='ok'?hour(r.at)+' · '+status(p):''):p.historyError?'Chưa có dữ liệu nhá':'Chưa đọc nhá';
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
-  return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
-    '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
+  return '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
       '<span class="io" title="'+(live?'Trực tuyến':'Ngoại tuyến')+'"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
       toggle+'</div>'+
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt'+period+'</div>'+
@@ -255,8 +313,12 @@ function card(p) {
     '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+'</span>'+
       '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+diseaseNote(v)+
-      (result?'<span class="reading-state">'+result+'</span>':'')+'</button>'+
-    '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'" '+(L.canIssue(p,'READ')?'':'disabled'))+
+      (result?'<span class="reading-state">'+result+'</span>':'')+'</button>';
+}
+function pondShell(p){
+  return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
+    '<div class="pond-body" style="display:contents"></div>'+
+    '<div class="ops">'+btn('read-tray',icon('camera')+'Đọc nhá','read-tray','aria-label="Đọc nhá ngay '+pondName(p.id)+'"')+
     btn('readings',icon('clock')+'Lịch sử<span class="tray-suffix">đọc nhá</span>','open-readings','title="Lịch sử đọc nhá" aria-label="Lịch sử đọc nhá '+pondName(p.id)+'"')+
     btn('config',icon('settings')+'Chỉnh cho ăn','primary')+'</div></article>';
 }
@@ -277,23 +339,34 @@ function showHistory(){
 function render(){
   $('work').hidden=false;
   $('farm').textContent=cfg.title+' · '+ponds.filter(p=>p.live).length+'/'+ponds.length+' IO Mini';
-  $('ponds').innerHTML=ponds.map(card).join('')||'<div class="empty">Chưa có ao.</div>';
+  // Keep the action buttons mounted between pointerdown and click during telemetry updates.
+  const list=$('ponds');
+  if(!list.childElementCount)list.innerHTML=ponds.map(pondShell).join('')||'<div class="empty">Chưa có ao.</div>';
+  ponds.forEach((p,i)=>{
+    const el=list.children[i],html=card(p);
+    if(p.html!==html){el.querySelector('.pond-body').innerHTML=html;p.html=html;}
+    el.querySelector('.read-tray').disabled=!L.canIssue(p,'READ');
+  });
   if($('drawer').open&&$('settings-state'))syncSettings(current());
 }
 const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
   '<label>'+label+'<span class="field"><input type="number" inputmode="decimal" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(v)+'" required>'+unit+'</span></label>';
 const select=(label,name,choices,active)=>'<label>'+label+'<select name="'+name+'">'+Object.entries(choices).map(([k,v])=>option(k,v,active)).join('')+'</select></label>';
 const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+(t==null?'':L.time(t))+'" required></label>';
-function close(){ $('drawer').close(); }
+function close(){ historyRequest=null;$('drawer').close(); }
 function footer(html){$('actions').innerHTML=html;}
-function modal(view,id=focusId,recordId=null){
+function modal(view,id=focusId,recordId=null,loading=false){
+  historyRequest=null;
   focusId=id;$('error').hidden=true;
   const p=current(),dlg=$('drawer'),panel=$('panel');
   const titles={all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
   footer('');
-  if(view==='readings'){panel.innerHTML=trayLog(p);historyFooter(p);}
+  if(view==='readings'){
+    if(loading)panel.innerHTML='<p class="empty" role="status">Đang tải lịch sử…</p>';
+    else{panel.innerHTML=trayLog(p);historyFooter(p);}
+  }
   if(view==='config'){
     base=null;
     panel.innerHTML='<div id="settings-state" role="status" hidden></div><div id="settings-form"></div>';
@@ -415,7 +488,7 @@ function trayLog(p){
   const rows=records.map(r=>{
     const v=L.effective(r);
     const source=Object.keys(r.patch).length?'Sửa tay':r.offline?'Mất camera':
-      r.status==='lost'?'Lỗi AI':r.status==='waiting'?'Chờ AI':r.status==='unclear'?'Khuất thước':'';
+      r.status==='lost'?'Lỗi AI':r.status==='waiting'?'Chờ AI':r.status==='unclear'?unclear(r):'';
     const t=dayLabel(r)+' · '+hour(r.at);
     const timeCell=btn('reading-detail','<small>'+dayLabel(r)+'</small><time>'+hour(r.at)+'</time>'+
       (source?'<small class="origin">'+source+'</small>':''),'record-time',
@@ -486,16 +559,13 @@ async function handle(a,v,id){
       focusId=id;base={cfg:{...p.cfg},stopped:p.stopped};
       return issue(a==='read-tray'?'READ':p.stopped?'RESUME':'STOP');
     }
-    case 'readings':{
-      await fetchHistory(state.ponds[id-1]);break;
-    }
+    case 'readings':return void openHistory(state.ponds[id-1]);
+    case 'history-retry':return void openHistory(current(),historyRequest.page,historyRequest.anchor);
     case 'history-back':return modal('readings',id);
     case 'history-page':{
       const p=state.ponds[id-1],page=Number(v);
       if(!Number.isInteger(page)||page<1||page>Math.ceil(p.total/pageSize))return;
-      await fetchHistory(p,page,p.anchor);
-      if($('drawer').open)modal('readings',id);
-      return;
+      return void openHistory(p,page,page===1?0:p.anchor);
     }
   }
   modal(a,id);
