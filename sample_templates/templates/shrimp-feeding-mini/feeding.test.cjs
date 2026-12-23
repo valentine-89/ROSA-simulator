@@ -385,3 +385,14 @@ test('time inputs stay local to the IO and stop is exclusive, even before the ne
     assert.equal(f.time(p.cfg.start),'00:15');
   }
 });
+
+test('daily schedule only, with both Unix times built on the dashboard and no overnight window',()=>{
+  const {p,base,data}=sample(),day=1780246800,now=day+86400+7*3600;
+  f.observe(p,{...data,now,next:now+300,start:day+21600,end:day+64800},true);
+  assert.equal(p.inWindow,true);
+  assert.equal(p.next,'0705');
+  const set=(start,end)=>f.command(p,'SET',base,{...p.cfg,start,end});
+  assert.deepEqual(set('0600','1800').split(',').slice(7,9),['1780354800','1780398000']);
+  assert.throws(()=>set('1800','0600'),/giờ/);
+  assert.throws(()=>set('0600','0600'),/giờ/);
+});

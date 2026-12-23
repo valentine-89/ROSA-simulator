@@ -45,7 +45,7 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 **Khi hết thời gian chờ**, U567 nhận `SETHOME` sẽ dừng phát xung và gán cả vị trí hiện tại lẫn đích bằng 0, giữ nguyên EN và không phát thêm sự kiện DES. Mốc này có thể khác HOME cơ khí. N5 vẫn chụp và hạ theo độ sâu cài đặt kể cả khi U567 mất liên lạc. Kiểm tra cữ hành trình độc lập và nguyên nhân timeout trước khi chạy thử có tải.
 
-N4 đưa hai mốc về ngày hiện tại theo múi giờ `#914` lúc khởi động và khi qua ngày. IO chỉ ghi lại mốc nào lệch ngày. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
+Chỉ đặt một khung giờ trong ngày, giờ mở sớm hơn giờ đóng. N3 lưu nguyên hai timestamp từ dashboard. Hết buổi, N4 cộng 86.400 giây vào biến cục bộ `#1` để chờ buổi kế tiếp. Hai mốc trong `#1001` giữ nguyên. Biến `#2` là số giây còn lại tới lượt rải. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
 
 N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, kiểm tra từng giây và gọi N5 trước lượt kế 60 giây nếu đủ lượt. N7 chốt thời lượng bằng `D4#1,#1001.1`, ghi `D4#101.3,#1`, bật hai động cơ rồi chờ `W#1` trước khi tắt. Lệnh W của AVR 4.5.1 chỉ đọc biến đơn. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi có điện lại hoặc bật ON giữa khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 

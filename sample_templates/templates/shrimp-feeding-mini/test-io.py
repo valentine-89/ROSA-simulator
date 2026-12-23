@@ -96,9 +96,10 @@ int main(void){
    }continue;}
    if(buf[0]=='~'){now+=atoi(buf+1);continue;}
    if(buf[0]=='+'){scan(atoi(buf+1));continue;}
-   if(!strcmp(buf,"@POWER")){
+   if(!strncmp(buf,"@POWER",6)){
      scan(1000);
      io_service_bootstrap_close(&svc);
+     now+=atoi(buf+6);  // Clock moves while IO has no power.
      start();
      io_service_runtime_context_update_power_source_sample(&svc.runtime_context,12000u,1u);
      continue;
@@ -177,6 +178,9 @@ def instructions(case):
     if case=='CLOSE':return seq+['N3,"SET",17,60,70,120,1,1780279260,1780279380,2000','!210','#101.5']
     if case=='MISSING':return seq+['!140','N6,0,85','#1001.1']
     if case=='SHORT':return seq+['N3,"SET",17,60,70,60,1,1780279260,1780282800,2000','!155','#101.2']
+    if case=='DAYS_OFF':return seq+['!88','@POWER17280000','!204','#1001.6','#1001.7']
+    if case=='EXTEND':return seq+['N3,"SET",17,60,70,120,1,1780279260,1780279380,2000','!201',
+                                  'N3,"SET",17,60,70,120,1,1780279260,1780282800,2000','!150','#101.5']
     if case=='POWER_ON':return seq+['!88','@POWER','!153','#101.2','!62','#1001.9']
     if case=='REOPEN':return seq+['!210','N3,"SET",17,60,70,120,1,1780279560,1780282800,2000','!180','#101.5']
     if case=='PAUSE':return seq+['!58','N3,"STOP"','!8','#101.2','#101.3','N3,"RESUME"','!139','#101.2']
@@ -216,6 +220,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     installed=restore()
     assert all(len(c.encode())<792 for c in installed)
     n4=next(c for c in installed if c.startswith('N4='))
+    assert '#914' not in n4 and '%' not in n4 and 'D4#1001' not in n4
     assert 'T#' not in n4 and '#904<#1001.6' in n4 and '#904>=#1001.7' in n4 and 'D4#101.5,#904+#1001.4' in n4
     assert not re.search(r'#(?:10|1009)\b',' '.join(c for c in installed if not c.startswith('N3=')))
     n5=next(c for c in installed if c.startswith('N5='))
@@ -225,7 +230,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert n5.count("O102")==4 and n5.count("D5N8")==1 and 'W20D4O102,#1001.8' in n5,n5
     assert not re.search(r'#1(?![0-9])',n5),n5
     programs=[p for group in json.loads(template.read_text())['io_programs'] for p in group['io_n_list']]
-    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:10,4:1,6:4,7:1}
+    assert {int(p['n_id']):len(p['n_local_def']) for p in programs if p['n_local_def']}=={3:10,4:2,6:4,7:1}
     n6=next(c for c in installed if c.startswith('N6='))
     # AVR 4.5.1 compares an empty text register incorrectly with negative literals.
     assert '#103+0>0' in n6 and '#103+#1002.5>0' in n6
@@ -235,7 +240,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
     assert set(re.findall(r'^N(\d+)=','\n'.join(installed),re.M))==set('123456789')
     assert not any(re.search(r'D[56]N(?:4|5|7|8|9),',c) for c in installed)
     assert 'N3^' in installed and 'N6^' in installed and 'N9:2' in installed
-    cases='normal FRESH UNIX NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT POWER_ON REOPEN PAUSE SET DURING REDUCE1 REDUCE2 REDUCE5 STREAK LIMITS LATE OFFLINE ZERO'.split()
+    cases='normal FRESH UNIX NEXT_DAY MOVE_CLOSE EARLY_DAY ROLLOVER MID_FEED TIMEOUT_SET CLOSE MISSING MANUAL_OFF MANUAL_SET MANUAL_ON STOP_PHOTO STOP_IDLE FARM ONE STUCK NO_U567 REPEAT HOME_CLOSED HOME_DELAY NOISE LATE_HOME EARLY STOP_WAIT STALL SHORT DAYS_OFF EXTEND POWER_ON REOPEN PAUSE SET DURING REDUCE1 REDUCE2 REDUCE5 STREAK LIMITS LATE OFFLINE ZERO'.split()
     for case in (cases if mode=='all' else [mode]):
         work=tmp/case;work.mkdir();calls.clear()
         p=subprocess.run([str(tmp/'test')],input='\n'.join(instructions(case))+'\n',cwd=work,capture_output=True,text=True,timeout=60,env={**os.environ,case:'1'})
@@ -266,10 +271,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert any(int(b.get('start',0))==1780279320 and int(b.get('next',0))==1780282920 and int(b['tz'])==7 and int(b['end'])==1780286400 for _,b,_ in calls)
         elif case=='NEXT_DAY':
             check_motors(cycle(60)+cycle(86460))
-            assert not triggers and '#1001.7 -> 1780365780' in bus,bus
+            assert not triggers and '#1001.7 -> 1780279380' in bus,bus
         elif case=='EARLY_DAY':
             check_motors([(7,1,0),(7,2,0)]+cycle(75660))
-            assert not triggers and '#1001.7 -> 1780354980' in bus,bus
+            assert not triggers and '#1001.7 -> 1780268580' in bus,bus
         elif case=='MOVE_CLOSE':
             check_motors(cycle(60))
             assert not triggers and '#1001.7 -> 1780279380' in bus,bus
@@ -284,7 +289,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
             assert triggers==[exposure(150)] and tray_bus==[(120,'GOHOME'),(150,'SETHOME'),(170,'2790')],(bus,triggers)
         elif case=='CLOSE':
             check_motors(cycle(60))
-            assert not triggers and '#101.5 -> 1780279260' in bus,bus
+            assert not triggers and '#101.5 -> 1780365660' in bus,bus
         elif case=='MISSING':
             assert 'N6,0,85 -> HOLD' in bus and '#1001.1 -> 17' in bus,bus
         elif case=='MANUAL_OFF':
@@ -328,6 +333,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, tempfile.TemporaryD
         elif case=='SHORT':
             check_motors(cycle(60)+cycle(120))
             assert not triggers
+        elif case=='DAYS_OFF':
+            check_motors(cycle(60)+[(17280100,1,0),(17280100,2,0)]+cycle(17280220))
+            assert '#1001.6 -> 1780279260' in bus and '#1001.7 -> 1780282800' in bus,bus
+        elif case=='EXTEND':
+            check_motors(cycle(60)+cycle(328))
         elif case=='POWER_ON':
             check_motors(cycle(60)+[(100,1,0),(100,2,0)]+cycle(220))
             assert '#1001.9 -> OFF' in bus and '#101.2 -> 1' in bus and triggers==[exposure(281)],(bus,triggers)

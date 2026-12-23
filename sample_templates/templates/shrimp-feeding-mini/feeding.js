@@ -13,6 +13,7 @@
   // IO dates follow #914, independently of the browser's time zone.
   const unix=value=>{const n=number(value);return n>=1000000000&&n<=2147483647?n:null;};
   const seconds=clock=>Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60;
+  const timestamp=(midnight,clock)=>midnight!==null&&clock?midnight+seconds(clock):null;
   function clockAt(timestamp,offset){
     if(timestamp==null||offset==null)return null;
     const sec=(timestamp+offset)%DAY;
@@ -69,9 +70,10 @@
     for(const [key,field] of Object.entries(fields))c[key]=number(read(field));
     c.start=clockAt(unix(read('start')),offset);
     c.end=clockAt(end,offset);
-    p.inWindow=p.midnight!==null&&now>=p.midnight+seconds(c.start||'0000')&&now<p.midnight+seconds(c.end||'0000');
+    const open=timestamp(p.midnight,c.start),close=timestamp(p.midnight,c.end);
+    p.inWindow=open!==null&&now>=open&&now<close;
     p.count=number(read('count'));
-    p.next=read('run')==='RUNNING'&&next>now&&next<end?clockAt(next,offset):c.start;
+    p.next=read('run')==='RUNNING'&&next>now&&next<close?clockAt(next,offset):c.start;
     p.stopped=read('stop')==='ON';
     const phase=String(read('state')||'').slice(0,35);
     p.program=read('run');
@@ -138,7 +140,8 @@
       validate(c);
       for(const k of ['min','max','step','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
       if((c.reduceAfter==null)!==(p.cfg.reduceAfter==null))throw Error('Cài đặt IO đã thay đổi.');
-      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,p.midnight+seconds(c.start),p.midnight+seconds(c.end),c.down);
+      const start=timestamp(p.midnight,c.start),end=timestamp(p.midnight,c.end);
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,start,end,c.down);
       if(c.reduceAfter!=null)parts.push(c.reduceAfter);
     }
     return parts.join(',');
