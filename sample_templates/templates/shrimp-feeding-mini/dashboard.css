@@ -62,7 +62,7 @@ nav button span{display:grid;place-items:center;min-width:20px;padding:1px 4px;b
 nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 .toolbar{margin-bottom:18px;gap:8px}
 .dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:#1ca574}
-.dot.off{background:#df7627}
+.dot.off{background:#949ca5}
 [data-theme=cyberpunk] .toolbar{color:#050505}
 [data-theme=cyberpunk] .toolbar button{border-color:#050505;background:#fbee0f}
 [data-theme=cyberpunk] .toolbar .selected,[data-theme=cyberpunk] .toolbar .tint{background:#050505;color:var(--ink)}

@@ -110,15 +110,22 @@ async function refreshHistory(only){
   render();
 }
 const cache={};
+let serverOffset=0;
+const serverNow=()=>Date.now()+serverOffset;
+function expireLinks(){
+  for(const [io,src] of Object.entries(cache)){
+    if(state.links[io]&&!L.fresh(src,serverNow()))updatePond(io,src);
+  }
+}
 function applyTelemetry(io,payload,stamp){
   const src=cache[io];
   if(!src||!payload||typeof payload!=='object')return;
-  const at=Number(stamp)||Date.now();
-  if(at<src.at)return;
-  src.at=at;
-  Object.assign(src.fields,payload);
+  L.mergeTelemetry(src,payload,stamp,serverNow());
+  updatePond(io,src);
+}
+function updatePond(io,src){
   for(const p of ponds.filter(p=>p.io===io)){
-    L.observe(p,src.fields,Date.now()-at<120000);
+    L.observe(p,src.fields,L.fresh(src,serverNow()));
     if(p.result){
       note(p,p.result);message(cfg.names[p.id-1]+' · '+p.result);
       delete p.result;
@@ -132,6 +139,8 @@ async function snapshot(io){
   try{
     const r=await fetch(apiFor(src.session)+'/iotelemetry',{cache:'no-store',signal:AbortSignal.timeout(6000)});
     if(!r.ok)return;
+    const date=Date.parse(r.headers.get('Date'));
+    if(Number.isFinite(date))serverOffset=date-Date.now();
     const {c2}=await r.json();
     if(c2?.payload)applyTelemetry(io,c2.payload,c2.serverTime);
   }catch{ /* The stream retries independently of the history connection. */ }
@@ -162,6 +171,7 @@ function commandUrl(session){
   return 'https://iot.ioeasy.com/cmd/'+encodeURIComponent(session.slice(0,sep))+'?apiKey='+encodeURIComponent(session.slice(sep+1));
 }
 async function issue(action,settings){
+  expireLinks();
   const p=current(),target=commandUrl(sessions[p.io]);
   const cmd=L.command(p,action,base,settings);
   const resolved=await window.AIBridgeCommandTemplate.resolveCommandTemplate(cmd);
@@ -223,7 +233,7 @@ function diseaseNote(v) {
 }
 function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
-  const phase=!sessions[p.io]?'Chưa gán IO':!live?'Chờ dữ liệu':p.request?'Chờ IO':
+  const phase=!sessions[p.io]?'Chưa gán IO':!live?'Ngoại tuyến':p.request?'Chờ IO':
     p.trayBusy?p.phase:p.stopped?'':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
     p.program==='POLLING'?'Chờ giờ ăn':p.program&&p.program!=='RUNNING'?'Lịch đã dừng':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&phase==='Theo lịch';
@@ -237,7 +247,7 @@ function card(p) {
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
     '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
-      '<span class="io"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
+      '<span class="io" title="'+(live?'Trực tuyến':'Ngoại tuyến')+'"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
       toggle+'</div>'+
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt'+period+'</div>'+
     (phase?'<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
@@ -563,7 +573,7 @@ function init(){
   for(const io of sources){
     const session=sessions[io];
     if(!session)continue;
-    cache[io]={session,fields:{},at:0,poll:sources.indexOf(io)>=4};
+    cache[io]={session,fields:{},at:0,beat:0,poll:sources.indexOf(io)>=4};
     snapshot(io);
     // Leave connections free for commands, history and other tabs on HTTP/1.
     if(!cache[io].poll)subscribe(session,io);
@@ -571,11 +581,11 @@ function init(){
   }
   refreshHistory();
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden){Object.keys(cache).forEach(snapshot);refreshHistory();}
+    if(!document.hidden){expireLinks();Object.keys(cache).forEach(snapshot);refreshHistory();}
   });
   setInterval(()=>{
-    for(const [io,src] of Object.entries(cache)){
-      if(state.links[io]&&Date.now()-src.at>=120000)applyTelemetry(io,{},src.at);
+    expireLinks();
+    for(const io of Object.keys(cache)){
       if(!document.hidden&&$('drawer').open&&$('settings-state')&&current().io===io&&!current().ready)
         void snapshot(io);
     }

@@ -49,6 +49,30 @@ test('four Mini controllers report independent channels, including zero',()=>{
   const zero=sample(4).p;
   assert.equal(zero.cfg.seconds,0);assert.ok(zero.ready);
 });
+test('each card expires after three missed N9 reports and ignores cached or unrelated updates',()=>{
+  const {data,p}=sample(),at=Date.now();
+  const a={fields:{},at:0,beat:0},b={fields:{},at:0,beat:0};
+  const receive=(src,value,stamp,now)=>{
+    f.mergeTelemetry(src,value,stamp,now);
+    f.observe(p,src.fields,f.fresh(src,now));
+    return p.live;
+  };
+  assert.equal(receive(a,data,undefined,at),false);
+  assert.equal(receive(a,data,at,at),true);
+  assert.equal(receive(a,{feed:77},at+90000,at+90000),true);
+  assert.equal(receive(b,data,at+90000,at+90000),true);
+  assert.equal(f.fresh(a,at+119999),true);
+  assert.equal(receive(a,data,at+120000,at+120000),false);
+  assert.equal(f.fresh(b,at+120000),true);
+  assert.equal(p.ready,false);
+  assert.equal(p.hasSettings,true);
+  for(const op of ['READ','STOP','RESUME','SET'])assert.equal(f.canIssue(p,op),false);
+  assert.equal(receive(a,{now:data.now+1},at+10,at+120001),false);
+  assert.equal(receive(a,{now:data.now+1},at+120001,at+120001),true);
+  assert.equal(receive(a,{Link:'OFF'},at+120002,at+120002),false);
+  assert.equal(receive(a,{Link:'ON',now:data.now+2},at+120003,at+120003),true);
+  assert.equal(receive(a,data,at+9999999,at+300000),false);
+});
 test('settings remain available for inspection when a Mini stops sending telemetry',()=>{
   const {p,data,base}=sample();
   f.observe(p,data,false);

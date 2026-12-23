@@ -47,6 +47,20 @@
     const n=Number(value);
     return Number.isSafeInteger(n)&&n>=0?n:null;
   };
+  // N9 sends now every 40 s. A repeated snapshot or another field cannot renew its heartbeat.
+  const fresh=(src,now)=>src.beat>0&&now>=src.beat-5000&&now-src.beat<120000;
+  function mergeTelemetry(src,payload,stamp,now){
+    const at=Number(stamp);
+    if(!Number.isFinite(at)||at<=0||at>now+5000){
+      if(payload.Link==='OFF')src.fields.Link='OFF';
+      else if(!src.at)Object.assign(src.fields,payload);
+      return;
+    }
+    if(at<src.at)return;
+    if(unix(payload.now)!==null&&(!src.beat||Number(payload.now)!==Number(src.fields.now)))src.beat=at;
+    src.at=at;
+    Object.assign(src.fields,payload);
+  }
   function observe(p,data,fresh){
     const read=field=>data[field];
     const c={},now=unix(read('now')),end=unix(read('end')),next=unix(read('next'));
@@ -251,7 +265,7 @@
       ids.add(io);names.add(title);
     }
   }
-  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,hhmm,effective,readings,feedAt,observe,canIssue,waitForIO,command,checkCommandReply,matches};
+  const api={devices,checkDevices,cameras,keys,fields,active,validate,time,hhmm,effective,readings,feedAt,fresh,mergeTelemetry,observe,canIssue,waitForIO,command,checkCommandReply,matches};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ShrimpFeeding=api;
 })(globalThis);
