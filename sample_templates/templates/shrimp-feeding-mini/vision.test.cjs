@@ -63,6 +63,7 @@ test('only setup supplies camera changes, bound to one dashboard load and curren
     return {ok:true,json:async()=>rows};
   }};
   require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'feeding.js'),'utf8'),sandbox);
+  parent.fetch=sandbox.fetch;
   const C=sandbox.ShrimpFeeding.cameras;
   const stage=edit=>({...scope,cameraSetup:C.stageKeys(scope,[{camera:'CAM01',...edit}])});
   const read=()=>({...db.prepare("SELECT api_key,enabled,revision FROM system_ai_cameras WHERE camera_id='CAM01'").get()});
@@ -143,6 +144,10 @@ test('Sửa trang uses the account-bound request and saves the selected device a
   const calls=[];
   let failRead=false,expectedSync='farm';
   const parent={async fetch(url,options){
+    if(url.startsWith('/api/backends')){
+      const ioid=options.body?JSON.parse(options.body).ioid:url.split('=')[1];
+      return Response.json({ioid,backends:[{name:'ket-qua-nha',config:{syncId:expectedSync,published:true,enabled:true,externalEnabled:false}}]});
+    }
     const body=JSON.parse(options.body);
     const id=decodeURIComponent(url.split('/')[2]);
     calls.push([id,body.macro]);
@@ -201,4 +206,80 @@ test('a changed ROSA account is distinguished from an invalid device key',async(
   const client=C.client({sessionId:'IO265A@one',syncId:'farm'},
     async()=>Response.json({code:'ACCOUNT_CONTEXT_CHANGED'},{status:409}));
   await assert.rejects(client.read(),/Phiên tài khoản/);
+});
+
+test('fresh setup binds the camera after import and publishes just the self callback once',async t=>{
+  const {db,macro}=create(t);
+  const vm=require('node:vm'),cfg={sessionId:'IO265Demo@demo',syncId:'farm'};
+  const stored=JSON.parse(db.prepare('SELECT definition FROM system_backends').get().definition);
+  const backend={...stored,config:{}},ioid='IO265Demo',calls=[];
+  let selected=ioid,imported=false;
+  const parent={Map,setTimeout(){},async fetch(url,o){
+    const body=o.body&&JSON.parse(o.body);
+    if(url==='/api/sample-dashboards/database'){
+      assert.equal(body.mode,'merge');
+      assert.equal(body.sessionId,cfg.sessionId);
+      assert.equal(body.syncId,cfg.syncId);
+      assert.equal(body.locale,'shrimp-feeding-vi');
+      imported=true;
+      return Response.json({ok:true});
+    }
+    if(body?.macro){
+      assert.equal(url,'/api/IO265Demo%40demo/farm/data');
+      if(!imported)return Response.json({error:'Database not found'},{status:404});
+      const {macro:name,...args}=body;
+      return Response.json(macro(name,args));
+    }
+    if(!body){
+      assert.equal(url,'/api/backends?ioid='+ioid);
+      return Response.json({ioid:selected,backends:[backend]});
+    }
+    assert.equal(url,'/api/backends');
+    assert.equal(body.ioid,ioid);
+    calls.push(body.action);
+    if(body.action==='connect'){
+      assert.equal(body.sessionId,cfg.sessionId);
+      return Response.json({ioid});
+    }
+    assert.equal(body.name,'ket-qua-nha');
+    if(body.action==='configure'){
+      assert.deepEqual(body.config,{syncId:'farm',externalEnabled:false,enabled:true});
+      backend.config=body.config;
+    }else{
+      assert.equal(body.action,'publish');
+      backend.config.published=true;
+    }
+    return Response.json({ok:true});
+  }};
+  const io=JSON.parse(fs.readFileSync(path.join(__dirname,'shrimp-feeding-mini.iodata'),'utf8'));
+  const obj=k=>io.io_objects.find(v=>v.ob_content===k).ob_value;
+  const code=io.io_programs[0].io_n_list[0].n_content.replace(/"[^"]*"|\s+/g,m=>m.startsWith('"')?m:'');
+  const requests=[],sandbox={window:{parent},TextEncoder,AbortSignal,crypto,fetch:async(url,o)=>{
+    assert.equal(url,'https://iot.ioeasy.com/cmd/IO265Demo?apiKey=demo');
+    const {cmd}=JSON.parse(o.body);
+    requests.push(cmd);
+    const reply={'P?':'CMD OK:','N1?':'AM OK: N1='+code,'#1001':obj('#1001'),'N1':'OK',
+      '#801':obj('#801').replace('<<sessionid>>',cfg.sessionId).replace('<<syncid>>',cfg.syncId)};
+    return Response.json({result:reply[cmd]});
+  }};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'feeding.js'),'utf8'),sandbox);
+  const C=sandbox.ShrimpFeeding.cameras;
+  const setup={...cfg,cameraSetup:C.stageKeys(cfg,[{camera:'CAM01',key:'demo-key',enabled:1}])};
+  assert.equal(macro('shrimp-cameras',{})[0].has_key,0);
+  await C.finishSetup(setup);
+  await C.finishSetup(setup);
+  assert.equal(macro('shrimp-cameras',{})[0].has_key,1);
+  assert.deepEqual(calls,['connect','configure','publish']);
+  assert.equal(imported,true);
+  assert.deepEqual(requests,['P?','#801','N1?','#1001','N1']);
+  const client=C.client(cfg,parent.fetch);
+  await client.enable(await client.read());
+  assert.equal(calls.pop(),'connect');
+  selected='IOother';
+  await assert.rejects(client.enable(await client.read()),/kết nối/);
+  selected=ioid;
+  backend.config.published=false;
+  backend.source+=' // customized';
+  await assert.rejects(client.enable(await client.read()),/tùy chỉnh/);
+  assert.equal(calls.filter(x=>x==='publish').length,1);
 });

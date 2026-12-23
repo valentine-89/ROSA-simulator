@@ -27,7 +27,7 @@
   <button type="button" id="add">+ Thêm ao</button>
 </form>
 <script src="/sample_dashboards/setup_bridge.js"></script>
-<script src="/sample_dashboards/shrimp-feeding-mini/feeding.js?v=23"></script>
+<script src="/sample_dashboards/shrimp-feeding-mini/feeding.js?v=24"></script>
 <script>
 const el=id=>document.getElementById(id),L=ShrimpFeeding,C=L.cameras,bridge=DashboardSetupBridge;
 let config,creating=false,saving=false,initId='',ponds=[];
@@ -130,14 +130,15 @@ async function collect(){
     return C.edits([p.key],p.rows,[p.active],[s.title]);
   });
   for(const [i,edits] of updates.entries()){
-    if(!edits.length)continue;
+    if(!edits.length&&!Number(ponds[i].rows[0]?.has_key))continue;
     const p=ponds[i],s=sessions[i];
     if(p.install){
-      if(p.rows.length)edits[0].revision=Number(p.rows[0].revision);
+      if(edits.length&&p.rows.length)edits[0].revision=Number(p.rows[0].revision);
       s.cameraSetup=C.stageKeys(target(s.sessionId),edits);
     }else{
       p.rows=await p.client.save(p.rows,edits);
       p.key.value='';C.show([p.key],p.rows,[p.active]);
+      await p.client.enable(p.rows);
     }
   }
   const primary=ponds.find(p=>p.initial===config.sessionId)||ponds[0];

@@ -235,7 +235,7 @@ function card(p) {
   const {cfg:c,last:r}=p, v=L.effective(r), live=p.live;
   const phase=!sessions[p.io]?'Chưa gán IO':!live?'Ngoại tuyến':p.request?'Chờ IO':
     p.trayBusy?p.phase:p.stopped?'':p.spreading?'Đang rải':c.seconds===0?'Đang nghỉ':
-    p.program==='POLLING'?'Chờ giờ ăn':p.program&&p.program!=='RUNNING'?'Lịch đã dừng':p.phase||'Theo lịch';
+    p.program==='IDLE'?'Lịch đã dừng':!p.inWindow?'Chờ giờ ăn':p.phase||'Theo lịch';
   const scheduled=live&&!p.request&&!p.stopped&&c.seconds>0&&p.next!=null&&phase==='Theo lịch';
   const on=p.ready&&!p.stopped;
   const switchLabel=(on?'Tắt':'Bật')+' cho ăn · '+pondName(p.id);
@@ -566,10 +566,18 @@ function init(){
 
   L.checkDevices(cfg.sessions);
   render();
-  for(const s of cfg.sessions)if(s.cameraSetup)void L.cameras.finishSetup({...s,syncId:cfg.syncId}).catch(error=>{
-    $('notice').textContent=s.title+' · Chưa lưu cài đặt camera. '+error.message;
-    $('notice').hidden=false;
-  });
+  // Serialize IO sessions because ROSA uses one backend cookie per browser.
+  void (async()=>{
+    const errors=[];
+    for(const s of cfg.sessions)if(s.cameraSetup){
+      try{await L.cameras.finishSetup({...s,syncId:cfg.syncId});}
+      catch(error){errors.push(s.title+' · '+error.message);}
+    }
+    if(errors.length){
+      $('notice').textContent=errors.join(' · ');
+      $('notice').hidden=false;
+    }
+  })();
   for(const io of sources){
     const session=sessions[io];
     if(!session)continue;

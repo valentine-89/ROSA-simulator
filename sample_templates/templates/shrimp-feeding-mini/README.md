@@ -11,20 +11,20 @@
 ## Nạp mẫu
 
 1. Chọn **Giám sát ao nuôi thủy sản → Cho tôm ăn · IO Mini**. Nạp dashboard, database và thiết bị mẫu vào IO mới của ao đầu tiên. Mẫu này dùng riêng N1–N9 và các biến toàn cục bên dưới. Kiểm tra xung đột trước khi nạp. Không gộp với database cho ăn IO Pro vì ROSA sẽ giữ lệnh cũ trùng tên.
-2. Trong **Thiết lập** nhập tên ao, Device key dạng `IOID@APIKEY` và khóa API camera. Để trống khóa camera nếu muốn giữ khóa hiện có. **Thêm ao** tạo một card mới. Mỗi ao dùng Device key riêng và cùng SyncID của dashboard. Nếu IO mới chưa có database, bấm **Gộp database mẫu** ở dòng của ao đó. Xóa dòng chỉ gỡ card, lịch trên IO vẫn chạy. Nếu kết thúc vụ, tạm dừng ao trước.
-3. Trên từng IO, nạp `shrimp-feeding-mini.iodata` bằng ROSA. Biến `#801` dùng chung cho telemetry và đọc nhá. Kiểm tra Device key, SyncID và giờ IO.
-4. Trong mục Backend của IO, chọn `ket-qua-nha`, bật và phát hành với cùng SyncID. Tắt truy cập ngoài. Khóa CAM01 chỉ lưu trên ROSA.
-5. Nạp cả giá trị biến mẫu. Sau khi nạp, chạy `N1` trong phần chương trình IO. Khi cấp điện, `N1` tự khởi tạo sau 5 giây. Ao mới ở trạng thái **OFF**. Kiểm tra chiều quay, công tắc HOME, cữ hành trình và độ sâu thả trước khi bật **ON**.
+2. Nhập **Device key** dạng `IOID@APIKEY`, **SyncID tính phí chung** và **Khóa API camera**. Dùng đúng IO và SyncID đã chọn để nạp mẫu. ROSA điền `#801` bằng `rosa.technology/api/<<sessionid>>/<<syncid>>`.
+3. Khi lưu, mẫu ghi khóa vào CAM01, tự bật và phát hành `ket-qua-nha` nội bộ cho IO đó. Nếu mất kết nối giữa chừng, mở **Sửa trang** và lưu lại. Để trống ô khóa để giữ khóa đã lưu. Mẫu báo lỗi nếu backend cần kích hoạt đã bị sửa khác bản mẫu.
+4. IO mới nạp đủ biến mẫu ở trạng thái **OFF**. Mẫu khởi chạy N1 nếu chương trình chưa chạy và còn đúng cấu hình mặc định. Khi có điện lại, N1 tự khởi tạo sau 5 giây. Kiểm tra chiều quay, công tắc HOME và độ sâu trước khi bật **ON**.
+5. Dùng **Thêm ao** cho mỗi IO đã nạp chương trình. Mỗi ao có Device key và khóa camera riêng. Nếu thiếu database trên IO bổ sung, chọn **Gộp database mẫu**. Xóa ao chỉ gỡ card. Tạm dừng ao trước khi kết thúc vụ.
 
 ## V-Logic
 
 Bật **Trả kết quả khi gọi** cho N3 (lệnh dashboard) và N6 (nhận số đo từ ROSA). Khi đọc chương trình bằng `N3?` và `N6?`, kiểm tra có `N3^=` và `N6^=`. N1 chạy nền liên tục, giữ chế độ này tắt. Công cụ tạo mẫu tự bật cho chương trình có lệnh `D9`.
 
-Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI4`. Giờ bật dùng HHMM. Giờ tắt dùng timestamp Unix theo giây. Khi nâng cấp, cập nhật cả chương trình và giá trị `#1001.7` trên mỗi IO. Dashboard chỉ điều khiển bản MINI4.
+Simulator dùng `feeding.js` và `dashboard.js` với telemetry `MINI4`. Hai mốc giờ đều là timestamp Unix theo giây. Khi nâng cấp, cập nhật N3, N4 và chuyển cả `#1001.6`, `#1001.7` về cùng ngày tại ao. Dashboard chỉ điều khiển bản MINI4.
 
-`N3,"SET",17,60,70,300,4,"0600",1780311600,2000,3` đặt lịch 06:00–18:00 ngày 01/06/2026 ở UTC+7. Dashboard tính mốc tắt theo ngày và múi giờ của IO (`now=#904`, `tz=#914`). Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, RUNNING cho biết đang chạy theo chu kỳ và POLLING cho biết đang chờ lịch.
+`N3,"SET",17,60,70,300,4,1780268400,1780311600,2000,3` đặt lịch 06:00–18:00 ngày 01/06/2026 ở UTC+7. Dashboard tính hai mốc theo ngày và múi giờ của IO (`now=#904`, `tz=#914`). Bấm ON gửi ngay `N3,"RESUME"`, bấm OFF gửi ngay `N3,"STOP"`. OFF dừng lịch, cắt hai động cơ rải và hạ nhá. IO tiếp tục gửi trạng thái mỗi 40 giây. Giá trị `run` lấy trực tiếp từ N4. Khi bật, N4 chạy liên tục. Dashboard so sánh thời gian của IO với hai mốc để hiển thị trạng thái chờ giờ ăn.
 
-Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Hai mốc giờ gửi trong dấu ngoặc kép, ví dụ `"0600"`. Thời lượng rải và chu kỳ vẫn tính bằng giây.
+Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, chụp và hạ nhá, giữ nguyên liều và trạng thái tắt. Đọc tay giữ nguyên bộ đếm lượt rải. Khi đang rải hoặc đang kéo nhá, IO từ chối lượt đọc mới. Nút **Chỉnh cho ăn** luôn mở cài đặt giữa màn hình. Khi mất kết nối, có thể xem thông số gần nhất. Bấm **Lưu thay đổi** khi IO kết nối để gửi cài đặt mới. Dashboard xác nhận khi telemetry khớp cài đặt. Hai mốc giờ gửi dưới dạng số nguyên. Thời lượng rải và chu kỳ vẫn tính bằng giây.
 
 
 | N | Công việc |
@@ -32,7 +32,7 @@ Bấm **Đọc nhá** để gửi ngay `N3,"READ"`. Khi OFF, IO chỉ kéo, ch�
 | 1 | Khởi tạo và gửi trạng thái mỗi 40 giây |
 | 2 | Dừng N4, N5, N7, N8 bằng D14, tắt O101.1, O101.2 và hạ O102 |
 | 3 | Nhận SET, STOP, RESUME và READ từ dashboard |
-| 4 | `T#1001.6` hẹn giờ bật mỗi ngày, `#904>=#1001.7` kết thúc lịch trong ngày |
+| 4 | So sánh `#904` với `#1001.6` và `#1001.7` mỗi giây |
 | 5 | Gửi `GOHOME`, chỉ gửi `SETHOME` khi hết 30 giây chờ, chụp và hạ sau 20 giây |
 | 6 | Nhận `N6,dư,mm,"nhận xét"` từ ROSA và chỉnh thời gian theo bước |
 | 7 | Bật hai động cơ, chờ đủ thời gian và tắt |
@@ -45,11 +45,11 @@ N5 gửi `D4O102,"GOHOME"` rồi chờ `W30I102-1`. Có sự kiện dừng DES1 
 
 **Khi hết thời gian chờ**, U567 nhận `SETHOME` sẽ dừng phát xung và gán cả vị trí hiện tại lẫn đích bằng 0, giữ nguyên EN và không phát thêm sự kiện DES. Mốc này có thể khác HOME cơ khí. N5 vẫn chụp và hạ theo độ sâu cài đặt kể cả khi U567 mất liên lạc. Kiểm tra cữ hành trình độc lập và nguyên nhân timeout trước khi chạy thử có tải.
 
-Khi N4 bắt đầu, IO đưa mốc tắt về đúng ngày tại ao theo `#914` và chỉ ghi lại `#1001.7` nếu mốc này thay đổi. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
+N4 đưa hai mốc về ngày hiện tại theo múi giờ `#914` lúc khởi động và khi qua ngày. IO chỉ ghi lại mốc nào lệch ngày. Lịch tự lặp khi đóng dashboard. Từ giờ tắt trở đi IO không bắt đầu lượt mới. Lượt đang rải vẫn chạy đủ thời lượng.
 
-N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, chờ 240 giây, gọi N5 nếu đủ lượt rồi chờ thêm 60 giây. N7 chốt thời lượng bằng `D4#1,#1001.1`, ghi `D4#101.3,#1`, bật hai động cơ rồi chờ `W#1` trước khi tắt. Lệnh W của AVR 4.5.1 chỉ đọc biến đơn. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi khởi động lại trong khung giờ ăn, IO chờ một chu kỳ trước khi rải.
+N4 tính lượt kế bằng `D4#101.5,#904+#1001.4`. Nếu lượt đó trùng hoặc qua giờ tắt, IO bỏ lần kéo nhá tự động và dashboard hiển thị giờ mở kế tiếp. Với chu kỳ 300 giây, N4 gọi N7, kiểm tra từng giây và gọi N5 trước lượt kế 60 giây nếu đủ lượt. N7 chốt thời lượng bằng `D4#1,#1001.1`, ghi `D4#101.3,#1`, bật hai động cơ rồi chờ `W#1` trước khi tắt. Lệnh W của AVR 4.5.1 chỉ đọc biến đơn. Đổi liều giữa lượt chỉ áp dụng từ lượt kế. Khi có điện lại hoặc bật ON giữa khung giờ ăn, IO chờ một chu kỳ trước khi rải.
 
-`#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở HHMM (giữ đủ 4 chữ số), giờ tắt Unix (giây), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
+`#1001` lưu số giây rải, mức đẩy, mức đĩa, chu kỳ, số lượt, giờ mở và giờ tắt Unix (giây), độ sâu và trạng thái tạm dừng. Mặc định 17 giây mỗi 5 phút từ 06:00 đến trước 18:00. Sau ít nhất 4 lượt, IO kéo nhá trước lượt kế 60 giây. Chọn chu kỳ đủ dài cho thời gian ăn và kéo nhá. Chu kỳ 60 giây chỉ rải.
 
 `#1002` mặc định `0,22,1,6000,3` gồm tối thiểu, tối đa, bước chỉnh, giới hạn độ sâu và số lần dư mức 1 liên tiếp. `#101` lưu trạng thái chạy. `#102` ưu tiên chỉnh tay đến lần chụp mới. Giá trị độ sâu gửi nguyên số. Đặt 0 giây rải để nghỉ, chỉnh lên lại bằng tay.
 
@@ -79,9 +79,9 @@ Trong **Lịch sử đọc nhá**, dùng **Trước** và **Sau** để chuyển
 Chạy trong thư mục ROSA-simulator bằng Node 24 với phụ thuộc của Simulator.
 
 ```sh
-node --no-node-snapshot sample_templates/templates/shrimp-feeding-mini/preview.cjs 4178
+node --no-node-snapshot sample_templates/templates/shrimp-feeding-mini/preview.cjs 4179
 ```
 
-Mở http://127.0.0.1:4178, chọn **Cho tôm ăn · IO Mini** rồi bấm **Preview**. Bốn IO mô phỏng IO2620001–IO2620004 chạy nhanh khoảng 8 lần, có ảnh minh họa, kết quả nhanh, mất, không rõ và chậm. Dùng **Setup GUI** để thử thêm hoặc gỡ ao. Gói xuất từ Simulator dùng cho chức năng nhập ZIP của ROSA. Khi nhập ZIP, nạp riêng database và chương trình cho từng IO.
+Mở http://127.0.0.1:4179, chọn **Cho tôm ăn · IO Mini** rồi bấm **Preview**. Bốn IO mô phỏng IO2620001–IO2620004 chạy nhanh khoảng 8 lần, có ảnh minh họa, kết quả nhanh, mất, không rõ và chậm. Dùng **Setup GUI** để thử thêm hoặc gỡ ao. Gói xuất từ Simulator dùng cho chức năng nhập ZIP của ROSA. Khi nhập ZIP, nạp riêng database và chương trình cho từng IO.
 
 Trong thư mục mẫu, chạy `node build-io.cjs`, `node build-sample.cjs` và `node --test *.test.cjs`. Từ WSL có source IO-luckfox và vsys-server-iot-control, chạy `SHRIMP_TEST=all python3 test-io.py` để thử chương trình trên bộ thực thi máy tính với bus và máy chủ giả lập. Thử nghiệm không xác nhận truyền thông modem, đèn flash hay hành trình thiết bị thật.

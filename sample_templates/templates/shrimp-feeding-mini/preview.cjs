@@ -29,7 +29,7 @@ async function start(){
   for(const {sessionId} of require('./feeding.js').devices(ctx)){
     if(fs.existsSync(path.join(state,'iodata',sessionId.split('@')[0]+'.sqlite')))continue;
     const init=await fetch(origin+'/api/sample-dashboards/database',{method:'POST',redirect:'error',
-      headers:{'Content-Type':'application/json',origin},body:JSON.stringify({sessionId,syncId:ctx.syncId,templateId:'shrimp-feeding-mini',locale:'vi',mode:'replace'})});
+      headers:{'Content-Type':'application/json',origin},body:JSON.stringify({sessionId,syncId:ctx.syncId,templateId:'monitoring-aquaculture-ponds',locale:'shrimp-feeding-vi',mode:'replace'})});
     if(!init.ok)throw Error('Không nạp được mẫu vào phiên thử mới. HTTP '+init.status);
   }
   console.log(origin+'  →  Cho tôm ăn · IO Mini');

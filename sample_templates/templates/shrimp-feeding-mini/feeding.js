@@ -7,7 +7,6 @@
   const validTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3])[0-5]\d$/.test(value);
   const time=value=>validTime(value)?value.slice(0,2)+':'+value.slice(2):'—';
   function hhmm(value){
-    // A numeric telemetry value such as 605 still means 06:05.
     const digits=String(number(value)).padStart(4,'0');
     return validTime(digits)?digits:null;
   }
@@ -68,8 +67,9 @@
     const offset=tz>=-12&&tz<=14?tz*3600:null;
     p.midnight=now!==null&&offset!==null?now-(now+offset)%DAY:null;
     for(const [key,field] of Object.entries(fields))c[key]=number(read(field));
-    c.start=hhmm(read('start'));
+    c.start=clockAt(unix(read('start')),offset);
     c.end=clockAt(end,offset);
+    p.inWindow=p.midnight!==null&&now>=p.midnight+seconds(c.start||'0000')&&now<p.midnight+seconds(c.end||'0000');
     p.count=number(read('count'));
     p.next=read('run')==='RUNNING'&&next>now&&next<end?clockAt(next,offset):c.start;
     p.stopped=read('stop')==='ON';
@@ -138,7 +138,7 @@
       validate(c);
       for(const k of ['min','max','step','downMax'])if(c[k]!==p.cfg[k])throw Error('Giới hạn đã thay đổi.');
       if((c.reduceAfter==null)!==(p.cfg.reduceAfter==null))throw Error('Cài đặt IO đã thay đổi.');
-      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,'"'+c.start+'"',p.midnight+seconds(c.end),c.down);
+      parts.push(c.seconds,c.feed,c.scatter,c.period,c.every,p.midnight+seconds(c.start),p.midnight+seconds(c.end),c.down);
       if(c.reduceAfter!=null)parts.push(c.reduceAfter);
     }
     return parts.join(',');
@@ -161,6 +161,36 @@
       if(!key&&(enabled===undefined||enabled===Number(rows[i]?.enabled??1)))return [];
       return [{camera:el.dataset.camera,key,enabled,area:names[i]?.trim()||undefined}];
     });
+  }
+  // The backend editor cookie belongs to one IO at a time. Always send ioid
+  // after connecting so a different tab cannot redirect a write to another pond.
+  async function activate({sessionId,syncId},request){
+    if(sessionId.endsWith('@simulate'))return; // Simulator owns its own callback fixture.
+    const ioid=sessionId.split('@')[0],name='ket-qua-nha';
+    const api=async body=>{
+      const url='/api/backends'+(body?'':'?ioid='+encodeURIComponent(ioid));
+      const response=await request(url,{method:body?'POST':'GET',credentials:'same-origin',redirect:'error',
+        cache:'no-store',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),
+        body:body?JSON.stringify({...body,ioid}):undefined});
+      const data=await response.json();
+      if(!response.ok||(!body||body.action==='connect')&&data.ioid!==ioid)
+        throw Error('Không kết nối được backend của '+ioid+'. Mở lại Sửa trang và lưu lại.');
+      return data;
+    };
+    await api({action:'connect',sessionId});
+    const backend=(await api()).backends?.find(b=>b.name===name);
+    if(!backend)throw Error('Thiếu ket-qua-nha. Gộp database mẫu cho '+ioid+'.');
+    const ready=c=>c?.enabled&&c.published&&!c.externalEnabled&&c.syncId===syncId;
+    if(ready(backend.config))return;
+    // Never enable or publish a user's modified draft under the same name.
+    const d=backend,bytes=new TextEncoder().encode(JSON.stringify([d.source,d.inputSchema,d.outputSchema,d.permissions,d.contractVersion]));
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(hash!=='e2b860aa35e2859487694b9594d7252e852af9175a948a29770de9d5e8c39a1d'||d.config?.externalEnabled)
+      throw Error('Backend ket-qua-nha đã được tùy chỉnh. Kiểm tra trong Backend của '+ioid+'.');
+    await api({action:'configure',name,config:{enabled:true,externalEnabled:false,syncId}});
+    await api({action:'publish',name});
+    if(!ready((await api()).backends?.find(b=>b.name===name)?.config))
+      throw Error('Chưa kích hoạt được ket-qua-nha trên '+ioid+'.');
   }
   function cameraClient(cfg,request=(url,options)=>fetch(url,options)){
     const {sessionId,syncId}=cfg;
@@ -203,14 +233,16 @@
       return result;
     }
     async function merge(){
-      const sim=sessionId.endsWith('@simulate');
       const res=await request('/api/sample-dashboards/database',{method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
-        body:JSON.stringify({sessionId,syncId,mode:'merge',templateId:sim?'shrimp-feeding-mini':'monitoring-aquaculture-ponds',
-          locale:sim?'vi':'shrimp-feeding-vi'})});
+        body:JSON.stringify({sessionId,syncId,mode:'merge',templateId:'monitoring-aquaculture-ponds',
+          locale:'shrimp-feeding-vi'})});
       if(!res.ok||!(await res.json()).ok)throw Error('Không gộp được database mẫu. Kiểm tra thiết bị và SyncID.');
     }
-    return {read:()=>call({macro:'shrimp-cameras'}),save,merge};
+    async function enable(rows){
+      if(Number(rows[0]?.has_key)&&Number(rows[0]?.enabled))await activate(cfg,request);
+    }
+    return {read:()=>call({macro:'shrimp-cameras'}),save,merge,enable};
   }
   function showCameraStatus(inputs,rows,toggles){
     inputs.forEach((el,i)=>{
@@ -227,31 +259,57 @@
     // Both the map and its expiry callback must outlive the setup iframe.
     if(!host[handoff])Object.defineProperty(host,handoff,{value:new host.Map()});
     const pending=host[handoff];
-    pending.set(nonce,{sessionId:cfg.sessionId,syncId:cfg.syncId,edits,until:Date.now()+90000});
-    host.setTimeout(pending.delete.bind(pending),90000,nonce);
+    pending.set(nonce,{sessionId:cfg.sessionId,syncId:cfg.syncId,edits,until:Date.now()+600000});
+    host.setTimeout(pending.delete.bind(pending),600000,nonce);
     return nonce;
   }
-  function takeKeys(cfg){
-    if(!cfg.cameraSetup)return [];
-    let pending;
-    try{pending=window.parent[handoff];}catch{return [];}
-    const data=pending?.get(cfg.cameraSetup);
-    if(!data||data.sessionId!==cfg.sessionId||data.syncId!==cfg.syncId)return [];
-    pending.delete(cfg.cameraSetup);
-    return data.until>Date.now()?data.edits:[];
+  // A fresh restore writes the programs but does not simulate a power-on.
+  // Only start the unmodified, paused sample. Never restart an existing schedule.
+  async function startTelemetry({sessionId,syncId}){
+    if(sessionId.endsWith('@simulate'))return;
+    const [id,key]=sessionId.split('@');
+    const cmd=async cmd=>{
+      const r=await fetch('https://iot.ioeasy.com/cmd/'+encodeURIComponent(id)+'?apiKey='+encodeURIComponent(key),
+        {method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd}),signal:AbortSignal.timeout(10000)});
+      const a=await r.json();
+      if(!r.ok||a.error||!a.result)throw Error('Kiểm tra kết nối IO và chương trình N1.');
+      return a.result;
+    };
+    if(/=N1-/.test(await cmd('P?')))return;
+    if(await cmd('#801')!=='rosa.technology/api/'+sessionId+'/'+syncId)
+      throw Error('Kiểm tra Device key và SyncID đã nạp vào #801.');
+    const expected='I99-1W5D4#101,"TAM DUNG,0,0,0,"#1001.6D4#102,0[#1001.9="OFF"](D1O101.1\'0\'O101.2\'0\'D1O102\'T\'D4#101.1,"SAN SANG"D5N4)L(D5N9W40)';
+    if((await cmd('N1?')).replace(/^AM OK:\s*N1=/,'')!==expected)
+      throw Error('Kiểm tra chương trình mẫu IO Mini.');
+    if(await cmd('#1001')==='17,60,70,300,4,1780268400,1780311600,2000,ON')await cmd('N1');
   }
-  // The setup form is the only editor. Apply its one-time handoff after ROSA loads the database.
+  // Consume only the handoff created by this editor, after the selected
+  // sample database has been installed. Reloading a saved page has no side effects.
   async function finishSetup(cfg){
-    const edits=takeKeys(cfg);
-    if(!edits.length)return;
-    const db=cameraClient(cfg),rows=await db.read();
+    if(!cfg.cameraSetup)return;
+    let pending;
+    try{pending=window.parent[handoff];}catch{return;}
+    const data=pending?.get(cfg.cameraSetup);
+    if(!data||data.sessionId!==cfg.sessionId||data.syncId!==cfg.syncId)return;
+    pending.delete(cfg.cameraSetup);
+    if(data.until<=Date.now())throw Error('Mở lại Sửa trang và nhập khóa camera.');
+    const edits=data.edits;
+    const db=cameraClient(cfg,(url,options)=>window.parent.fetch(url,options));
+    let rows;
+    try{rows=await db.read();}
+    catch(error){
+      if(!error.missing||!edits.some(edit=>edit.key))throw error;
+      await db.merge();
+      rows=await db.read();
+    }
     for(const edit of edits){
       const row=rows.find(r=>r.camera_id===edit.camera);
       if(!row||Number(row.revision)!==(edit.revision??1)||(!edit.revision&&edit.key&&Number(row.has_key))){
         throw Error('Dữ liệu camera đã thay đổi. Mở lại Thiết lập để kiểm tra.');
       }
     }
-    await db.save(rows,edits);
+    await db.enable(await db.save(rows,edits));
+    if(!Number(rows[0]?.has_key)&&edits.some(edit=>edit.key))await startTelemetry(cfg);
   }
   const cameras={cameraId,keyField,edits:cameraEdits,client:cameraClient,show:showCameraStatus,stageKeys,finishSetup};
   function devices(cfg){

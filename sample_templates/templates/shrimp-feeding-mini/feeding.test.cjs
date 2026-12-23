@@ -135,7 +135,7 @@ test('threshold travels through SET and L1, independently of tray frequency and 
   assert.equal(data.L1,3);
   const cfg={...p.cfg,reduceAfter:5};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",17,60,70,300,4,"0600",1780311600,2000,5');
+  assert.equal(command,'N3,"SET",17,60,70,300,4,1780268400,1780311600,2000,5');
   for(const reduceAfter of [null,0,-1,1.5,1441])assert.throws(()=>f.command(p,'SET',base,{...cfg,reduceAfter}));
   p.request={action:'SET',cfg};
   f.observe(p,data,true);
@@ -154,7 +154,7 @@ test('a Mini without L1 still uses the previous SET and cannot edit the threshol
   f.observe(p,data,true);
   const base={cfg:p.cfg,stopped:p.stopped};
   assert.equal(p.cfg.reduceAfter,null);
-  assert.equal(f.command(p,'SET',base,p.cfg),'N3,"SET",17,60,70,300,4,"0600",1780311600,2000');
+  assert.equal(f.command(p,'SET',base,p.cfg),'N3,"SET",17,60,70,300,4,1780268400,1780311600,2000');
   assert.throws(()=>f.command(p,'SET',base,{...p.cfg,reduceAfter:5}));
 });
 test('only consecutive level 1 readings use the configured threshold, without a disease report',()=>{
@@ -174,23 +174,23 @@ test('only consecutive level 1 readings use the configured threshold, without a 
     assert.equal(pond.cfg.seconds,13);
   }
 });
-test('HHMM start and Unix end go through SET, simulator and telemetry',()=>{
+test('Unix start and end go through SET, simulator and telemetry',()=>{
   const {s,p,base,data}=sample();
   assert.equal(data.ready,'MINI4');
-  assert.equal(data.start,'0600');
+  assert.equal(data.start,1780268400);
   s.live=true;
   const cfg={...p.cfg,start:'0605',end:'1830'};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",17,60,70,300,4,"0605",1780313400,2000,3');
+  assert.equal(command,'N3,"SET",17,60,70,300,4,1780268700,1780313400,2000,3');
   assert.ok(sim.accept(s,{ioid:s.ponds[0].ioid,command}));
   const result=sim.payload(s,'A');
-  assert.equal(result.start,'0605');assert.equal(result.end,1780313400);
+  assert.equal(result.start,1780268700);assert.equal(result.end,1780313400);
   p.request={action:'SET',cfg};
-  f.observe(p,{...result,start:605,end:'1780313400',next:1780282920},true);
+  f.observe(p,{...result,start:'1780268700',end:'1780313400',next:1780282920},true);
   assert.equal(p.request,null);assert.equal(f.time(p.next),'10:02');
   assert.equal(f.time(p.cfg.start),'06:05');assert.equal(f.time(p.cfg.end),'18:30');
   assert.equal(f.hhmm('0000'),'0000');
-  for(const start of ['0660',21600,null]){
+  for(const start of ['0600',605,'0660',21600,null]){
     f.observe(p,{...result,start},true);assert.equal(p.ready,false);
   }
 });
@@ -198,9 +198,10 @@ test('one clock per IO across local midnights, the last slot and different time 
   const {p,data,base}=sample();
   for(const tz of [-5,0,7,9]){
     const start=1780272000-tz*3600; // 00:00 local on 1 June
-    const row={...data,tz:String(tz),now:start+28800,end:start+64800,next:start+64800};
+    const row={...data,tz:String(tz),now:start+28800,start:start+21600,end:start+64800,next:start+64800};
     f.observe(p,row,true);
     assert.equal(p.next,'0600');
+    assert.equal(f.command(p,'SET',base,p.cfg).split(',')[7],String(start+21600));
     assert.equal(p.cfg.end,'1800');
     assert.equal(f.command(p,'SET',base,{...p.cfg,end:'1815'}).split(',')[8],String(start+65700));
     f.observe(p,{...row,now:start+86400,run:'POLLING'},true);
@@ -221,7 +222,7 @@ test('older devices and incomplete timestamp telemetry cannot receive a new sche
 test('a SET requires matching IO telemetry before being shown as applied',()=>{
   const {p,s,base,data}=sample(3),cfg={...p.cfg,seconds:18};
   const command=f.command(p,'SET',base,cfg);
-  assert.equal(command,'N3,"SET",18,60,70,300,8,"0540",1780311600,2200,3');
+  assert.equal(command,'N3,"SET",18,60,70,300,8,1780267200,1780311600,2200,3');
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),true);
   assert.equal(sim.accept(s,{ioid:s.ponds[p.id-1].ioid,command}),false);
   p.request={action:'SET',cfg};
@@ -347,7 +348,7 @@ test('manual tray read while OFF waits for real IO activity, saves an observatio
   const sync=()=>f.observe(p,sim.payload(s,'A'),true);
   sync();
   const initial={...pond.cfg},cfg={...p.cfg},base={cfg,stopped:true},count=pond.count;
-  assert.equal(p.stopped,true);assert.equal(p.program,'POLLING');
+  assert.equal(p.stopped,true);assert.equal(p.program,'IDLE');
   const read=f.command(p,'READ',base);
   assert.equal(read,'N3,"READ"');
   p.request={action:'READ'};
@@ -371,4 +372,16 @@ test('manual read never overlaps feeding or blocks OFF',()=>{
   assert(p.request);
   f.observe(p,{...data,stop:'ON',run:'POLLING',state:'TAM DUNG'},true);
   assert(!p.request);
+});
+
+test('time inputs stay local to the IO and stop is exclusive, even before the next daily rebase',()=>{
+  const {p,base,data}=sample();
+  const midnight=1780246800;
+  const config={...p.cfg,start:'0015',end:'1800'};
+  assert.equal(f.command(p,'SET',base,config).split(',')[7],String(midnight+900));
+  for(const [at,open] of [[899,false],[900,true],[64799,true],[64800,false],[86400+900,true]]){
+    f.observe(p,{...data,start:midnight+900,end:midnight+64800,now:midnight+at},true);
+    assert.equal(p.inWindow,open);
+    assert.equal(f.time(p.cfg.start),'00:15');
+  }
 });

@@ -28,13 +28,13 @@ function payload(state,io){
   const result=lab.telemetry(state,io);
   for(const p of state.ponds.filter(p=>p.io===io)){
     for(const [key,name] of Object.entries(feeding.fields))result[name]=p.cfg[key];
-    result.start=lab.time(p.cfg.start).replace(':','');
+    result.start=midnight+state.now-state.now%86400+p.cfg.start;
     result.tz=zone;
     result.now=midnight+state.now;
     result.end=result.now-state.now%86400+p.cfg.end;
     result.next=midnight+p.next;
     result['stop']=p.stopped?'ON':'OFF';
-    result.run=!p.stopped&&state.now%86400>=p.cfg.start&&state.now%86400<p.cfg.end?'RUNNING':'POLLING';
+    result.run=p.stopped?'IDLE':'RUNNING';
     result['ready']='MINI4';
   }
   return result;
@@ -62,13 +62,19 @@ function accept(state,entry){
   if(verb==='"READ"'&&!args.length)return lab.lift(state,p,true);
   if(verb==='"SET"'&&(args.length===8||args.length===9)){
     const [seconds,feed,scatter,period,every,,,down,reduceAfter=p.cfg.reduceAfter]=args.map(Number);
-    const clock=/^"\d{4}"$/.test(args[5])&&feeding.hhmm(args[5].slice(1,-1));
-    if(!clock||!/^[1-9]\d{9}$/.test(args[6]))return false;
-    const start=Number(clock.slice(0,2))*3600+Number(clock.slice(2))*60;
-    const end=(Number(args[6])+zone*3600)%86400;
-    if(end<=start||end%60)return false;
+    if(!args.slice(5,7).every(x=>/^[1-9]\d{9}$/.test(x)&&Number(x)<=2147483647))return false;
+    const [start,end]=args.slice(5,7).map(x=>(Number(x)+zone*3600)%86400);
+    if(end<=start||start%60||end%60)return false;
+    const previousPeriod=p.cfg.period,previousStart=p.cfg.start;
     lab.queue(state,p,{...p.cfg,seconds,feed,scatter,period,every,start,end,down,reduceAfter});
-    if(state.live)commit(p);
+    if(state.live){
+      commit(p);
+      const day=state.now-state.now%86400;
+      if(period!==previousPeriod||start!==previousStart||p.next>=day+end){
+        p.next=state.now<day+start?day+start:state.now+period;
+        if(p.next>=day+end)p.next=day+86400+start;
+      }
+    }
   }else if(verb===(p.stopped?'"RESUME"':'"STOP"')&&!args.length)lab.stop(state,p);
   else return false;
   return true;

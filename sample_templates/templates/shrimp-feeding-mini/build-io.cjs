@@ -5,10 +5,10 @@ const data={io_id:'<<ioid>>',io_source:'<<io_source>>',io_objects:[],io_programs
 function variable(addr,ob_name,ob_desc,ob_value=''){
   data.io_objects.push({ob_id:addr,ob_name,ob_type:'variable',ob_content:'#'+addr,ob_value,ob_desc,ob_state:1});
 }
-variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','https://rosa.technology/api/<<sessionid>>/<<syncid>>');
-variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở HHMM, đóng Unix (s), độ sâu, tạm dừng','17,60,70,300,4,0600,1780311600,2000,ON');
+variable(801,'ROSA · API chung','Gửi telemetry và gọi AI Count','rosa.technology/api/<<sessionid>>/<<syncid>>');
+variable(1001,'Cài đặt','Giây, đẩy, đĩa, chu kỳ, số lượt, mở và đóng Unix (s), độ sâu, tạm dừng','17,60,70,300,4,1780268400,1780311600,2000,ON');
 variable(1002,'Giới hạn','Giây tối thiểu, tối đa, bước, độ sâu tối đa, số lần dư mức 1','0,22,1,6000,3');
-variable(101,'Vận hành','Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), giờ mở HHMM khi khởi động rồi lượt kế Unix (s)','TAM DUNG,0,0,0,0600');
+variable(101,'Vận hành','Trạng thái, số lượt, giây đặt khi bắt đầu lượt rải, bận (1 rải, -1 tự đọc, -2 đọc tay), lượt kế Unix (s)','TAM DUNG,0,0,0,0');
 variable(102,'Ưu tiên chỉnh tay','Giữ cài đặt tay tới lần kéo nhá','0');
 variable(103,'Chuỗi cám dư','1 là một lần mức 0. Số âm đếm các lần liên tiếp mức 1.','0');
 let current;
@@ -56,6 +56,8 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
   D4#101.4,-2 D5N5 D9,"OK"
 )
 [#1="SET"](
+  [#7<1000000000|#8<=#7](D9,"INVALID")
+  [#7<>#1001.6|#5<>#1001.4](D4#101.5,0)
   D4#1001,#2","#3","#4","#5","#6","#7","#8","#9","#1001.9
   [#10>0](D4#1002.5,#10)
   [#2=0](D4#101.2,0)
@@ -68,29 +70,31 @@ add(3,'Cài đặt, bật, tắt, đọc nhá',`[#1="STOP"](D5N2 D9,"OK")
 )
 D4#102,1 D4#103,0
 D5N9
-D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở HHMM','Đóng Unix (s)','Độ sâu','Số lần dư mức 1']);
+D9,"OK"`,['Lệnh','Giây rải','Mức đẩy','Mức đĩa','Chu kỳ','Số lượt','Mở Unix (s)','Đóng Unix (s)','Độ sâu','Số lần dư mức 1']);
 
-group(4,'Lịch cho ăn','Hẹn buổi sáng, chờ theo chu kỳ');
-add(4,'Rải và đọc nhá',`T#1001.6
-D4#1,#904-(#904+#914*3600)%86400+(#1001.7+#914*3600)%86400
-[#1<>#1001.7](D4#1001.7,#1)
-D4#1,#911*100+#912>#1001.6|#913>0
+group(4,'Lịch cho ăn','Kiểm tra giờ mở và giờ đóng mỗi giây');
+add(4,'Rải và đọc nhá',`D4#101.5,0
 L(
-  [#1001.9="ON"|#904>=#1001.7|#911*100+#912<#1001.6](D8)
-  D4#101.5,#904+#1001.4
-  [#1>0](W#1001.4)(
-    [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)
-    D4#1,#1001.4-60
-    [#1>0](
-      W#1
-      [#101.4=0&#101.2>=#1001.5&#101.5<#1001.7](
-        D4#101.2,0 D4#101.4,-1 D5N5
+  [#904>=1000000000](
+    D4#1,#904-(#904+#914*3600)%86400
+    [#1001.6<#1|#1001.6>=#1+86400](D4#1001.6,#1+(#1001.6+#914*3600)%86400)
+    [#1001.7<#1|#1001.7>=#1+86400](D4#1001.7,#1+(#1001.7+#914*3600)%86400)
+    [#904<#1001.6|#904>=#1001.7](
+      [#101.5<>#1001.6](D4#101.5,#1001.6)
+    )(
+      [#101.5=0&#904>#1001.6](D4#101.5,#904+#1001.4)
+      [#904>=#101.5](
+        D4#101.5,#904+#1001.4
+        [#1001.1>0&#101.4=0](D4#101.4,1 D5N7)
+      )(
+        [#1001.4>60&#101.5<#1001.7&#904>=#101.5-60&#904<#101.5-55&#101.4=0&#101.2>=#1001.5](
+          D4#101.2,0 D4#101.4,-1 D5N5
+        )
       )
     )
-    W60
   )
-  D4#1,0
-)`,['Mốc tắt, cờ vào muộn, thời gian chờ nhá']);
+  W1
+)`,['Đầu ngày tại ao (Unix)']);
 
 group(5,'Nhá · U567','STEP1 O102 và DES1 I102');
 add(5,'Kéo nhá, chụp và hạ',`[#101.4>=0](D8)

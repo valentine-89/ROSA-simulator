@@ -65,7 +65,7 @@ test('N7 keeps its running dose while N8 records the current IO setting after SE
   assert.equal(p.feedSeconds,17);
   L.seek(s,'run'); // The first AI reading reduces the next feed to 16 seconds.
   assert.equal(p.feedSeconds,16);
-  assert.ok(send('N3,"SET",15,60,70,300,4,"0600",1780311600,2000'));
+  assert.ok(send('N3,"SET",15,60,70,300,4,1780268400,1780311600,2000'));
   assert.equal(p.cfg.seconds,15);assert.equal(p.run.seconds,16);
   assert.ok(send('N3,"STOP"'));assert.equal(p.run,null);
   assert.ok(send('N3,"READ"'));L.advance(s,11);
@@ -76,11 +76,11 @@ test('N8 snapshots the setting before the first feed, independently of a later S
   const s=L.seed(),p=s.ponds[3];s.live=true;
   const send=command=>require('./simulator.cjs').accept(s,{ioid:p.ioid,command});
   assert.ok(send('N3,"STOP"'));
-  assert.ok(send('N3,"SET",19,60,70,300,4,"0600",1780311600,2000'));
+  assert.ok(send('N3,"SET",19,60,70,300,4,1780268400,1780311600,2000'));
   assert.ok(send('N3,"READ"'));L.advance(s,11);
   assert.equal(p.feedSeconds,0);
   assert.equal(p.last.feedSeconds,19);
-  assert.ok(send('N3,"SET",13,60,70,300,4,"0600",1780311600,2000'));
+  assert.ok(send('N3,"SET",13,60,70,300,4,1780268400,1780311600,2000'));
   L.advance(s,70);
   assert.equal(p.cfg.seconds,13);assert.equal(p.completed,0);
   assert.equal(p.last.status,'ok');assert.equal(L.feedAt(p,p.last),19);
@@ -190,7 +190,7 @@ test('N5 lowers once to the updated depth after SET during lift even if the resu
   const [s,p]=setup('lost');s.live=true;
   L.advance(s,181);
   const {accept}=require('./simulator.cjs');
-  assert.ok(accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,"0600",1780311600,2755'}));
+  assert.ok(accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,1780268400,1780311600,2755'}));
   L.advance(s,28);assert.equal(p.cfg.down,2755);assert.equal(p.manual,true);
   assert.equal(L.telemetry(s,'A').O102,'GOHOME');
   L.advance(s,1);assert.equal(L.telemetry(s,'A').O102,2755);
@@ -203,7 +203,7 @@ test('N5 uses the final depth even when the change comes after HOME timeout',()=
   L.advance(s,229);
   assert.equal(L.telemetry(s,'A').O102,'SETHOME');
   assert.equal(L.phase(s,p),'Chưa về HOME');
-  assert.ok(require('./simulator.cjs').accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,"0600",1780311600,2789'}));
+  assert.ok(require('./simulator.cjs').accept(s,{ioid:'IO2620001',command:'N3,"SET",17,60,70,300,4,1780268400,1780311600,2789'}));
   L.advance(s,1);
   assert.equal(L.telemetry(s,'A').O102,2789);
   assert.equal(s.log.filter(x=>x.id===1&&x.text.startsWith('Gửi lệnh hạ nhá')).length,1);
@@ -269,7 +269,7 @@ test('N6 routes a sequential stream to four ponds without replay checks in IO',(
   assert.equal(state.ponds[0].cfg.seconds,15);
   assert(!send(5,'N6,0,85,""'));
   assert(!send(2,'N6,2,85'));
-  assert(send(2,'N3,"SET",20,60,70,300,4,"0600",1780311600,2100'));
+  assert(send(2,'N3,"SET",20,60,70,300,4,1780268400,1780311600,2100'));
   assert(send(2,'N6,3,85,""'));
   assert.equal(state.ponds[1].cfg.seconds,20);
 });
@@ -281,7 +281,7 @@ test('N6 counts equal levels per IO and resets after a change or manual SET',()=
   const seconds=levels.map((x,i)=>{assert(send('N6,'+x+',83,'+(i%2?'"Có đốm"':'""')));return p.cfg.seconds;});
   assert.deepEqual(seconds,[17,18,18,18,18,17,17,17,17,16,14,14,15]);
   assert(send('N6,0,85,"Nghi ngờ đốm trắng"'));assert.equal(p.streak,1);
-  assert(send('N3,"SET",16,60,70,300,4,"0600",1780311600,2000'));
+  assert(send('N3,"SET",16,60,70,300,4,1780268400,1780311600,2000'));
   assert.equal(p.streak,0);assert.equal(p.cfg.seconds,16);
   assert(!send('N6,4,88,""'));assert(!send('N6,,88,""'));
 });
