@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/sample_dashboards/setup_shared.css">
   <style>
     body{font:14px/1.4 system-ui,sans-serif;margin:14px}
-    form,#rows,.pair,.row{display:grid;gap:10px}.pair{grid-template-columns:1fr 1fr}
+    form,#rows,.common,.row{display:grid;gap:10px}.common{grid-template-columns:1fr 1fr 1.4fr}
     .row{padding-block:10px;border-top:1px solid #8293a859;grid-template-columns:1fr 1.4fr 1.4fr auto auto;align-items:end}
     input{display:block;font:inherit;border-radius:8px;padding:8px;box-sizing:border-box;width:100%;min-width:0;color:inherit;background:transparent;border:1px solid #8197a8;margin-top:4px}
     label{min-width:0}.active{display:flex;align-items:center;gap:5px;min-height:36px}
@@ -15,13 +15,14 @@
     button{padding:8px 12px;min-height:36px;cursor:pointer;border:1px solid #8197a8;background:transparent;border-radius:8px;color:inherit;font:inherit;justify-self:start}
     button:disabled{opacity:.4;cursor:default}#add{background:#0967bb;color:white;border-color:transparent}
     small{grid-column:1/-1}small:empty,[hidden]{display:none!important}.merge{grid-column:1/-1}
-    @media(max-width:650px){.row{grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.device,.key{grid-column:1/-1}.active{grid-area:1/2}.remove{grid-area:1/3}}
+    @media(max-width:650px){.common{grid-template-columns:1fr 1fr}.sync{grid-column:1/-1}.row{grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.device,.key{grid-column:1/-1}.active{grid-area:1/2}.remove{grid-area:1/3}}
   </style>
 </head>
 <body>
-<form autocomplete="off" onsubmit="return false">
-  <div class="pair"><label>Tên trại<input id="title" maxlength="50" required></label>
-    <label>Người thao tác<input id="operator" maxlength="50" required></label></div>
+<form id="settings" autocomplete="off" onsubmit="return false">
+  <div class="common"><label>Tên trại<input id="title" maxlength="50" required></label>
+    <label>Người thao tác<input id="operator" maxlength="50" required></label>
+    <label class="sync">SyncID tính phí chung<input id="syncId" spellcheck="false" autocapitalize="off" required></label></div>
   <div id="rows"></div>
   <button type="button" id="add">+ Thêm ao</button>
 </form>
@@ -30,7 +31,14 @@
 <script>
 const el=id=>document.getElementById(id),L=ShrimpFeeding,C=L.cameras,bridge=DashboardSetupBridge;
 let config,creating=false,saving=false,initId='',ponds=[];
-const target=sessionId=>({sessionId,syncId:config.syncId});
+const sync=el('syncId');
+const target=sessionId=>({sessionId,syncId:sync.value.trim()});
+function invalidate(p){
+  p.rev=Symbol();p.loaded='';p.rows=[];p.key.value='';p.key.placeholder='Nhập khóa API';
+  p.active.checked=true;p.active.disabled=true;p.info.textContent='';p.merge.hidden=true;
+}
+sync.oninput=()=>ponds.forEach(invalidate);
+sync.onchange=()=>ponds.forEach(load);
 function buttons(){for(const p of ponds)p.remove.disabled=ponds.length===1;}
 function addPond({title,sessionId}){
   const node=document.createElement('div');
@@ -51,14 +59,11 @@ function addPond({title,sessionId}){
     if(saving||ponds.length===1)return;
     ponds=ponds.filter(x=>x!==p);node.remove();buttons();
   };
-  p.device.oninput=()=>{
-    p.rev=Symbol();p.loaded='';p.rows=[];p.key.value='';p.key.placeholder='Nhập khóa API';
-    p.active.checked=true;p.active.disabled=true;p.info.textContent='';p.merge.hidden=true;
-  };
+  p.device.oninput=()=>invalidate(p);
   p.device.onchange=()=>load(p);
   p.merge.onclick=async()=>{
     const id=p.device.value.trim();
-    if(saving||p.loaded!==id||p.merge.disabled)return;
+    if(saving||p.loaded!==id||p.syncId!==sync.value.trim()||p.merge.disabled)return;
     p.merge.disabled=true;p.device.disabled=true;
     try{await p.client.merge();await load(p);}
     catch(e){p.info.textContent=e.message;}
@@ -71,7 +76,9 @@ function addPond({title,sessionId}){
 function load(p){
   const id=p.device.value.trim(),token=p.rev=Symbol();
   p.loaded=id;p.rows=[];p.merge.hidden=true;p.info.textContent='';p.active.disabled=true;
-  p.install=creating&&id===config.sessionId;
+  p.syncId=sync.value.trim();
+  p.install=creating&&id===config.sessionId&&p.syncId===config.syncId;
+  if(!p.syncId)return;
   if(!id||!id.includes('@'))return;
   // Use the editor's account-bound fetch for camera reads, writes and database merges.
   p.client=C.client(target(id),(url,options)=>window.parent.fetch(url,options));
@@ -101,20 +108,22 @@ bridge.start({
     config={...initial};
     if(!config.sessionId||config.sessionId.includes('<<'))config.sessionId=context.sessionId;
     if(!config.syncId||config.syncId.includes('<<'))config.syncId=context.syncId;
+    sync.value=config.syncId||'';
     creating=mode==='create';ponds=[];
     el('title').value=config.title;el('operator').value=config.operator;
     el('rows').replaceChildren();L.devices(config).forEach(addPond);
   }
 });
 async function collect(){
-  const title=el('title').value.trim(),operator=el('operator').value.trim();
+  const title=el('title').value.trim(),operator=el('operator').value.trim(),syncId=sync.value.trim();
+  if(!syncId||/[\s<>/?#]/.test(syncId))throw Error('Kiểm tra SyncID tính phí chung.');
   if(!title||!operator||/[<>]/.test(title+operator))throw Error('Kiểm tra tên trại và người thao tác.');
   const sessions=ponds.map(p=>({title:p.name.value.trim(),sessionId:p.device.value.trim()}));
   L.checkDevices(sessions);
   if(ponds.some(p=>p.merge.disabled))throw Error('Chờ gộp database mẫu.');
   const inputs=ponds.map(p=>p.key.value.trim()).filter(Boolean);
   if(new Set(inputs).size!==inputs.length)throw Error('Mỗi camera cần một khóa riêng.');
-  await Promise.all(ponds.map((p,i)=>p.loaded===sessions[i].sessionId?p.ready:load(p)));
+  await Promise.all(ponds.map((p,i)=>p.loaded===sessions[i].sessionId&&p.syncId===syncId?p.ready:load(p)));
   const updates=ponds.map((p,i)=>{
     const s=sessions[i];
     if(!p.rows.length&&!p.install)throw Error(s.title+' · '+(p.info.textContent||'Chưa đọc được camera.'));
@@ -133,14 +142,14 @@ async function collect(){
   }
   const primary=ponds.find(p=>p.initial===config.sessionId)||ponds[0];
   const sessionId=creating?config.sessionId:primary.device.value.trim();
-  return {title,operator,sessions,sessionId,syncId:config.syncId};
+  return {title,operator,sessions,sessionId,syncId};
 }
 window.addEventListener('message',async event=>{
   if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='dashboardSetup:collect'||saving)return;
-  saving=true;el('rows').inert=true;
+  saving=true;el('settings').inert=true;
   try{bridge.submit(await collect());}
   catch(error){bridge.error(error.message);}
-  finally{saving=false;el('rows').inert=false;}
+  finally{saving=false;el('settings').inert=false;}
 });
 </script>
 </body>

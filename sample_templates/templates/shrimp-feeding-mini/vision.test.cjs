@@ -141,14 +141,14 @@ test('Sửa trang uses the account-bound request and saves the selected device a
   const devices={'IO265A@one':create(t),'IO265B@two':create(t)};
   const stored=id=>devices[id].db.prepare('SELECT api_key FROM system_ai_cameras').get().api_key;
   const calls=[];
-  let failRead=false;
+  let failRead=false,expectedSync='farm';
   const parent={async fetch(url,options){
     const body=JSON.parse(options.body);
     const id=decodeURIComponent(url.split('/')[2]);
     calls.push([id,body.macro]);
     if(url==='/api/sample-dashboards/database')return Response.json({ok:true});
     if(failRead){failRead=false;return Response.json({error:'busy'},{status:503});}
-    assert.equal(url,'/api/'+encodeURIComponent(id)+'/farm/data');
+    assert.equal(url,'/api/'+encodeURIComponent(id)+'/'+expectedSync+'/data');
     const {macro,...args}=body;
     return Response.json(devices[id].macro(macro,args));
   }};
@@ -160,7 +160,7 @@ test('Sửa trang uses the account-bound request and saves the selected device a
       sessions:[{title:'Ao',sessionId:'IO265A@one'}]},context:{},mode:'edit'});}},
     fetch:async()=>Response.json({code:'ACCOUNT_CONTEXT_CHANGED'},{status:409})});
   vm.runInContext(read('feeding.js'),sandbox);
-  const {p,collect}=vm.runInContext(script+'\n;({p:ponds[0],collect})',sandbox);
+  const {p,collect,addPond,sync}=vm.runInContext(script+'\n;({p:ponds[0],collect,addPond,sync})',sandbox);
   await p.ready;
   assert.equal(p.info.textContent,'');
   assert.equal(p.active.disabled,false);
@@ -183,6 +183,18 @@ test('Sửa trang uses the account-bound request and saves the selected device a
   assert.deepEqual(calls.map(x=>x[1]),['shrimp-cameras','shrimp-camera-save','shrimp-cameras','shrimp-cameras','shrimp-camera-save']);
   await p.merge.onclick();
   assert.deepEqual(calls.at(-2),['sample-dashboards',undefined]);
+  assert.equal(sync.value,'farm');
+  const other=addPond({title:'Ao 2',sessionId:'IO265A@one'});
+  await other.ready;
+  sync.value=' ';sync.oninput();
+  await assert.rejects(collect(),/SyncID/);
+  const start=calls.length;
+  expectedSync='other-farm';
+  sync.value=' other-farm ';sync.oninput();sync.onchange();
+  await Promise.all([p.ready,other.ready]);
+  assert.equal((await collect()).syncId,expectedSync);
+  assert.deepEqual(calls.slice(start),[['IO265B@two','shrimp-cameras'],['IO265A@one','shrimp-cameras']]);
+  assert.equal(p.info.textContent+other.info.textContent,'');
 });
 test('a changed ROSA account is distinguished from an invalid device key',async()=>{
   const C=require('./feeding.js').cameras;
