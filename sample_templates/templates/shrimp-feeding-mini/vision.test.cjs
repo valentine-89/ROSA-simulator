@@ -132,3 +132,61 @@ test('one backend saves each observation, sends N6 only once, honours flash, tim
     if(allowed)assert(Buffer.byteLength(calls[0])<255);
   }
 });
+
+// Run the actual setup handlers with a parent that supplies the ROSA account context.
+// The unbound iframe gets the same HTTP 409 as production. No live credentials or camera calls.
+test('Sửa trang uses the account-bound request and saves the selected device and its camera together',async t=>{
+  const vm=require('node:vm'),read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+  const source=read('setup_vi.html'),script=source.split('<script>').at(-1).split('</script>')[0];
+  const devices={'IO265A@one':create(t),'IO265B@two':create(t)};
+  const stored=id=>devices[id].db.prepare('SELECT api_key FROM system_ai_cameras').get().api_key;
+  const calls=[];
+  let failRead=false;
+  const parent={async fetch(url,options){
+    const body=JSON.parse(options.body);
+    const id=decodeURIComponent(url.split('/')[2]);
+    calls.push([id,body.macro]);
+    if(url==='/api/sample-dashboards/database')return Response.json({ok:true});
+    if(failRead){failRead=false;return Response.json({error:'busy'},{status:503});}
+    assert.equal(url,'/api/'+encodeURIComponent(id)+'/farm/data');
+    const {macro,...args}=body;
+    return Response.json(devices[id].macro(macro,args));
+  }};
+  const element=()=>({dataset:{},value:'',textContent:'',append(){},setAttribute(){},replaceChildren(){},querySelector(){return element();}});
+  const elements={};
+  const document={getElementById:id=>elements[id]??=element(),createElement:element};
+  const sandbox=vm.createContext({window:{parent,addEventListener(){}},document,AbortSignal,
+    DashboardSetupBridge:{start({onInit}){onInit({config:{sessionId:'IO265A@one',syncId:'farm',title:'Trại',operator:'NV',
+      sessions:[{title:'Ao',sessionId:'IO265A@one'}]},context:{},mode:'edit'});}},
+    fetch:async()=>Response.json({code:'ACCOUNT_CONTEXT_CHANGED'},{status:409})});
+  vm.runInContext(read('feeding.js'),sandbox);
+  const {p,collect}=vm.runInContext(script+'\n;({p:ponds[0],collect})',sandbox);
+  await p.ready;
+  assert.equal(p.info.textContent,'');
+  assert.equal(p.active.disabled,false);
+  p.key.value='test-first';
+  const first=await collect();
+  assert.equal(stored('IO265A@one'),'test-first');
+  assert(!JSON.stringify(first).includes('test-first'));
+  p.device.value='IO265B@two';p.device.oninput();
+  failRead=true;
+  await p.device.onchange();
+  assert.ok(p.info.textContent);
+  p.key.value='test-second';
+  const saved=await collect();
+  assert.equal(saved.sessionId,'IO265B@two');
+  assert.equal(saved.sessions[0].sessionId,saved.sessionId);
+  assert.equal(stored('IO265A@one'),'test-first');
+  assert.equal(stored('IO265B@two'),'test-second');
+  assert.equal(p.key.value,'');
+  assert(!JSON.stringify(saved).includes('test-second'));
+  assert.deepEqual(calls.map(x=>x[1]),['shrimp-cameras','shrimp-camera-save','shrimp-cameras','shrimp-cameras','shrimp-camera-save']);
+  await p.merge.onclick();
+  assert.deepEqual(calls.at(-2),['sample-dashboards',undefined]);
+});
+test('a changed ROSA account is distinguished from an invalid device key',async()=>{
+  const C=require('./feeding.js').cameras;
+  const client=C.client({sessionId:'IO265A@one',syncId:'farm'},
+    async()=>Response.json({code:'ACCOUNT_CONTEXT_CHANGED'},{status:409}));
+  await assert.rejects(client.read(),/Phiên tài khoản/);
+});

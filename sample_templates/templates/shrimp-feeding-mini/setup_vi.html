@@ -26,7 +26,7 @@
   <button type="button" id="add">+ Thêm ao</button>
 </form>
 <script src="/sample_dashboards/setup_bridge.js"></script>
-<script src="/sample_dashboards/shrimp-feeding-mini/feeding.js?v=20"></script>
+<script src="/sample_dashboards/shrimp-feeding-mini/feeding.js?v=23"></script>
 <script>
 const el=id=>document.getElementById(id),L=ShrimpFeeding,C=L.cameras,bridge=DashboardSetupBridge;
 let config,creating=false,saving=false,initId='',ponds=[];
@@ -42,7 +42,7 @@ function addPond({title,sessionId}){
     '<button type="button" class="remove">Xóa</button><small role="status"></small>'+
     '<button type="button" class="merge" hidden>Gộp database mẫu</button>';
   const q=s=>node.querySelector(s);
-  const p={node,name:q('.name'),device:q('.device input'),key:C.keyField(0),active:q('.active input'),
+  const p={node,initial:sessionId,name:q('.name'),device:q('.device input'),key:C.keyField(0),active:q('.active input'),
     info:q('small'),merge:q('.merge'),remove:q('.remove'),rows:[]};
   q('.key').append(p.key);
   p.name.value=title;p.device.value=sessionId;
@@ -60,7 +60,7 @@ function addPond({title,sessionId}){
     const id=p.device.value.trim();
     if(saving||p.loaded!==id||p.merge.disabled)return;
     p.merge.disabled=true;p.device.disabled=true;
-    try{await C.client(target(id)).merge();await load(p);}
+    try{await p.client.merge();await load(p);}
     catch(e){p.info.textContent=e.message;}
     finally{p.merge.disabled=false;p.device.disabled=false;}
   };
@@ -73,13 +73,15 @@ function load(p){
   p.loaded=id;p.rows=[];p.merge.hidden=true;p.info.textContent='';p.active.disabled=true;
   p.install=creating&&id===config.sessionId;
   if(!id||!id.includes('@'))return;
-  p.client=C.client(target(id));
+  // Use the editor's account-bound fetch for camera reads, writes and database merges.
+  p.client=C.client(target(id),(url,options)=>window.parent.fetch(url,options));
   return p.ready=p.client.read().then(rows=>{
     if(token!==p.rev)return;
     p.rows=rows;C.show([p.key],rows,[p.active]);p.active.disabled=false;
   }).catch(e=>{
     if(token!==p.rev)return;
     if(p.install&&e.missing){p.active.disabled=false;return;}
+    if(!e.missing)p.loaded='';
     p.info.textContent=e.message;
     p.merge.hidden=!e.missing;
   });
@@ -129,7 +131,9 @@ async function collect(){
       p.key.value='';C.show([p.key],p.rows,[p.active]);
     }
   }
-  return {title,operator,sessions,sessionId:config.sessionId,syncId:config.syncId};
+  const primary=ponds.find(p=>p.initial===config.sessionId)||ponds[0];
+  const sessionId=creating?config.sessionId:primary.device.value.trim();
+  return {title,operator,sessions,sessionId,syncId:config.syncId};
 }
 window.addEventListener('message',async event=>{
   if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='dashboardSetup:collect'||saving)return;

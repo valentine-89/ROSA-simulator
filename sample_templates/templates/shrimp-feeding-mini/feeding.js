@@ -162,18 +162,22 @@
       return [{camera:el.dataset.camera,key,enabled,area:names[i]?.trim()||undefined}];
     });
   }
-  function cameraClient(cfg){
+  function cameraClient(cfg,request=(url,options)=>fetch(url,options)){
     const {sessionId,syncId}=cfg;
     const url='/api/'+encodeURIComponent(sessionId)+'/'+encodeURIComponent(syncId)+'/data';
     async function call(body){
       if(!sessionId||!syncId||sessionId.includes('<<')||syncId.includes('<<'))throw Error('Chọn thiết bị và SyncID của ao.');
       let res,data;
       try{
-        res=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+        res=await request(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
           body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
         data=await res.json();
-      }catch{throw Error('Chưa nhận được phản hồi. Mở lại Thiết lập để kiểm tra.');}
+      }catch(e){
+        if(e.message?.includes('Tài khoản đã thay đổi'))throw e;
+        throw Error('Chưa nhận được phản hồi. Mở lại Thiết lập để kiểm tra.');
+      }
       if(!res.ok){
+        if(data?.code==='ACCOUNT_CONTEXT_CHANGED')throw Error('Phiên tài khoản đã thay đổi. Tải lại ROSA rồi mở lại Sửa trang.');
         if(/macro ["']?shrimp-camera[s-].*not found|no such table: system_macros|database(?: for [\w-]+ was)? not found/i.test(String(data?.error||data?.message||''))){
           const err=Error('Chưa có dữ liệu camera. Chọn Database mẫu → Gộp.');err.missing=true;throw err;
         }
@@ -200,7 +204,7 @@
     }
     async function merge(){
       const sim=sessionId.endsWith('@simulate');
-      const res=await fetch('/api/sample-dashboards/database',{method:'POST',redirect:'error',
+      const res=await request('/api/sample-dashboards/database',{method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
         body:JSON.stringify({sessionId,syncId,mode:'merge',templateId:sim?'shrimp-feeding-mini':'monitoring-aquaculture-ponds',
           locale:sim?'vi':'shrimp-feeding-vi'})});
