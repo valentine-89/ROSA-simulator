@@ -281,6 +281,14 @@ function tray(p,r=p.last){
   if(!r?.image)return '<span class="noimage">'+icon('camera')+'</span>';
   return '<img class="tray" referrerpolicy="no-referrer" loading="lazy" src="'+esc(r.image)+'" alt="Nhá '+pondName(p.id)+'">';
 }
+const twoDigits=n=>String(n).padStart(2,'0');
+function readingTime(p,r){
+  if(!(r?.at>0))return '';
+  const date=dateAt(r.at);
+  if(!Number.isFinite(date.getTime()))return '';
+  return '<time class="reading-time" id="reading-time-'+p.id+'" datetime="'+date.toISOString()+'" title="'+dt(r.at)+'">'+
+    twoDigits(date.getDate())+'/'+twoDigits(date.getMonth()+1)+' · '+hour(r.at)+'</time>';
+}
 function measurements({leftover_level:food,shrimp_length_mm:size}) {
   const amount=['Hết','Ít','Vừa','Nhiều'][food];
   const residue=amount?amount+' <small>'+food+'/3</small>':'—';
@@ -302,7 +310,8 @@ function card(p) {
     'role="switch" aria-checked="'+!!on+'" aria-label="'+switchLabel+'" title="'+switchLabel+'" '+
     (L.canIssue(p,on?'STOP':'RESUME')?'':'disabled'));
   const period=c.period!=null?' / '+c.period/60+' phút':'';
-  const result=r?(r.edited||r.status!=='ok'?hour(r.at)+' · '+status(p):''):p.historyError?'Chưa có dữ liệu nhá':'Chưa đọc nhá';
+  const stamp=readingTime(p,r);
+  const result=r?(r.edited||r.status!=='ok'?status(p):''):p.historyError?'Chưa có dữ liệu nhá':'Chưa đọc nhá';
   const trayLabel=r?.status==='lost' && !r.edited?'Nhập tay':'Xem và sửa';
   return '<div class="card-top"><button data-do="details" class="pond-name" title="Nhật ký '+pondName(p.id)+'">'+pondName(p.id)+'</button>'+
       '<span class="io" title="'+(live?'Trực tuyến':'Ngoại tuyến')+'"><i class="dot '+(live?'':'off')+'"></i>'+esc(p.io)+'</span>'+
@@ -310,8 +319,8 @@ function card(p) {
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt'+period+'</div>'+
     (phase?'<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div>':'')+'</div>'+
-    '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
-      '<span class="photo">'+tray(p)+'</span>'+
+    '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="'+(stamp?'reading-time-'+p.id+' ':'')+'metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
+      '<span class="photo">'+tray(p)+stamp+'</span>'+
       '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+diseaseNote(v)+
       (result?'<span class="reading-state">'+result+'</span>':'')+'</button>';
 }

@@ -27,6 +27,27 @@ function setup(){
     setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)});
   return {...nodes,...window.ui,p:window.ui.ponds[0],requests,timers,body};
 }
+test('card shows the timestamp of the displayed reading once, including after edits',async()=>{
+  const u=setup();
+  u.render();
+  assert.doesNotMatch(u.body.innerHTML,/<time /);
+  for(const record of [row(94),{...row(94),patch:'{"leftover_level":2}'},row(95,null)]){
+    const pending=u.refreshHistory();
+    u.requests.at(-1).reply([record]);
+    await pending;
+    const date=new Date(record.at*1000);
+    const short=[date.getDate(),date.getMonth()+1].map(n=>String(n).padStart(2,'0')).join('/');
+    const hour=date.toLocaleTimeString('vi-VN',{hour12:false});
+    assert.match(u.body.innerHTML,/<span class="photo">.*<time class="reading-time"/);
+    assert.ok(u.body.innerHTML.includes('datetime="'+date.toISOString()+'"'));
+    assert.ok(u.body.innerHTML.includes('>'+short+' · '+hour+'</time>'));
+    assert.equal(u.body.innerHTML.replace(/<[^>]+>/g,'').split(hour).length,2);
+  }
+  const page=u.openHistory(u.p);
+  u.requests.at(-1).reply([row(95),row(94)]);
+  await page;
+  assert.doesNotMatch(u.panel.innerHTML,/class="reading-time"/);
+});
 test('history opens immediately and ignores a reply after closing or reopening',async()=>{
   const u=setup();
   await u.handle('readings',null,1);

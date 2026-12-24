@@ -122,8 +122,13 @@ nav .selected span{background:color-mix(in srgb,var(--onkey) 18%,transparent)}
 .ai-note b{color:var(--accent);font-weight:600;margin-right:4px}
 .tray-reading .ai-note{padding:5px var(--pad) 0}
 .readings tr.reading-note td{padding:0 8px 9px;border-top:0}
-.tray-reading .photo{width:100%;max-width:none;border-radius:0;background:var(--dim);grid-template:100% / 100%}
+.tray-reading .photo{position:relative;width:100%;max-width:none;border-radius:0;background:var(--dim);grid-template:100% / 100%}
 .tray-reading .photo .tray{min-width:0;object-fit:contain}
+.reading-time{
+  position:absolute;top:8px;right:8px;padding:3px 7px;border-radius:5px;
+  color:#fff;background:rgb(8 22 32 / 76%);font-size:12px;font-weight:600;line-height:1.35;
+  font-variant-numeric:tabular-nums;white-space:nowrap
+}
 .tray-reading .noimage{background:none}
 .tray-reading .noimage .ic{width:38px;height:38px}
 .measurements{
