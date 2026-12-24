@@ -319,10 +319,12 @@ function card(p) {
     '<div class="dose-line"><div class="dose"><b>'+(c.seconds??'—')+'</b> s / lượt'+period+'</div>'+
     (phase?'<div class="schedule">'+(scheduled?'<small>Lượt kế</small><b>'+L.time(p.next)+'</b>':
         '<span class="phase '+(L.active(p)?'moving':'')+'">'+esc(phase)+'</span>')+'</div>':'')+'</div>'+
+    '<div class="tray-box">'+btn('camera-settings',icon('settings')+'Camera','camera-settings',
+      'title="Cài đặt camera" aria-label="Cài đặt camera '+pondName(p.id)+'"')+
     '<button class="tray-reading" data-do="vision" aria-label="'+trayLabel+' nhá '+pondName(p.id)+'" aria-describedby="'+(stamp?'reading-time-'+p.id+' ':'')+'metrics-'+p.id+'" title="'+trayLabel+'" '+(!r?'disabled':'')+'>'+
       '<span class="photo">'+tray(p)+stamp+'</span>'+
       '<span class="measurements" id="metrics-'+p.id+'">'+measurements(v)+(r?icon('edit'):'')+'</span>'+diseaseNote(v)+
-      (result?'<span class="reading-state">'+result+'</span>':'')+'</button>';
+      (result?'<span class="reading-state">'+result+'</span>':'')+'</button></div>';
 }
 function pondShell(p){
   return '<article class="pond" data-id="'+p.id+'" aria-label="'+pondName(p.id)+'">'+
@@ -362,13 +364,77 @@ const field=(label,name,v,min=0,max=86400,unit='',step=1)=>
   '<label>'+label+'<span class="field"><input type="number" inputmode="decimal" name="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(v)+'" required>'+unit+'</span></label>';
 const select=(label,name,choices,active)=>'<label>'+label+'<select name="'+name+'">'+Object.entries(choices).map(([k,v])=>option(k,v,active)).join('')+'</select></label>';
 const when=(label,name,t)=>'<label>'+label+'<input type="time" name="'+name+'" value="'+(t==null?'':L.time(t))+'" required></label>';
+const visionConfig='https://vision.ioeasy.com/config';
+async function savedCameraKey(p,signal){
+  // The editor session is shared between tabs. Pin both calls to this pond.
+  const ioid=p.io,options={credentials:'same-origin',cache:'no-store',redirect:'error',signal};
+  const auth=await fetch('/api/backends',{...options,method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'connect',ioid,sessionId:sessions[ioid]})});
+  if(!auth.ok||(await auth.json()).ioid!==ioid)throw Error('Phiên thiết bị không khớp.');
+  const query=new URLSearchParams({ioid,syncId:cfg.syncId,name:'ket-qua-nha'});
+  const res=await fetch('/api/ai-cameras/'+encodeURIComponent(p.camera)+'/events?'+query,options);
+  if(!res.ok)throw Error('Không tải được cấu hình Vision.');
+  const url=new URL((await res.json()).config_url),key=url.searchParams.get('apikey');
+  if(url.origin+url.pathname!==visionConfig||!key)throw Error('Liên kết Vision không hợp lệ.');
+  return key;
+}
+async function cameraSettings(p){
+  const C=L.cameras,sessionId=sessions[p.io],client=C.client({sessionId,syncId:cfg.syncId});
+  const demo=sessionId.endsWith('@simulate')||!!window.ROSA_SIMULATOR_CONTEXT;
+  $('panel').innerHTML='<div id="camera-form"><label id="camera-key">Khóa API camera</label>'+
+    '<div class="line"><label class="camera-check"><input type="checkbox" disabled>Bật camera</label>'+
+    '<button type="button" id="camera-config" disabled>Cấu hình Vision ↗</button></div></div>';
+  footer(btn('close','Hủy')+'<button type="button" class="primary" id="camera-save" disabled>Lưu</button>');
+  const form=$('camera-form'),key=C.keyField(0),enabled=form.querySelector('input'),link=$('camera-config'),save=$('camera-save');
+  const active=()=>form.isConnected&&$('drawer').open;
+  key.disabled=true;key.placeholder='Đang tải…';$('camera-key').append(key);
+  let rows,savedKey='';
+  try{rows=await client.read();}
+  catch(e){if(active()){key.placeholder='Chưa tải được';fail(e);}return;}
+  if(!active())return;
+  C.show([key],rows,[enabled]);
+  key.disabled=enabled.disabled=save.disabled=false;
+  const update=()=>{link.disabled=demo||!(key.value.trim()||savedKey);};
+  key.oninput=update;
+  link.onclick=()=>{
+    const value=key.value.trim()||savedKey;
+    if(value&&!demo)window.open(visionConfig+'?apikey='+encodeURIComponent(value),'_blank','noopener,noreferrer');
+  };
+  save.onclick=async()=>{
+    $('error').hidden=true;
+    key.disabled=enabled.disabled=save.disabled=true;
+    try{
+      const edits=C.edits([key],rows,[enabled]);
+      if(edits.length){
+        rows=await client.save(rows,edits);
+        if(key.value.trim())savedKey=key.value.trim();
+        key.value='';C.show([key],rows,[enabled]);
+      }
+      if(!demo)await client.enable(rows);
+      if(active()){close();message('Đã lưu camera · '+cfg.names[p.id-1]);}
+    }catch(e){
+      if(active()){key.disabled=enabled.disabled=save.disabled=false;update();fail(e);}
+    }
+  };
+  if(demo||!Number(rows[0].has_key))return;
+  const revision=rows[0].revision;
+  link.textContent='Đang tải Vision…';
+  try{
+    const value=await savedCameraKey(p,AbortSignal.timeout(20000));
+    if(active()&&rows[0].revision===revision)savedKey=value;
+  }catch{
+    if(active()&&rows[0].revision===revision&&!key.value.trim())fail(Error('Chưa mở được Vision. Kiểm tra khóa camera và mở lại.'));
+  }finally{
+    if(active()){link.textContent='Cấu hình Vision ↗';update();}
+  }
+}
 function close(){ historyRequest=null;$('drawer').close(); }
 function footer(html){$('actions').innerHTML=html;}
 function modal(view,id=focusId,recordId=null,loading=false){
   historyRequest=null;
   focusId=id;$('error').hidden=true;
   const p=current(),dlg=$('drawer'),panel=$('panel');
-  const titles={all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
+  const titles={camera:'Cài đặt camera',all:'Nhật ký',readings:'Lịch sử đọc nhá',config:'Chỉnh cho ăn',vision:'Đọc nhá',log:'Nhật ký'};
   $('heading').textContent=view==='all'?titles.all:(titles[view]?titles[view]+' · ':'')+cfg.names[id-1];
   dlg.classList.toggle('reading-history',view==='readings');
   footer('');
@@ -376,6 +442,7 @@ function modal(view,id=focusId,recordId=null,loading=false){
     if(loading)panel.innerHTML='<p class="empty" role="status">Đang tải lịch sử…</p>';
     else{panel.innerHTML=trayLog(p);historyFooter(p);}
   }
+  if(view==='camera')void cameraSettings(p);
   if(view==='config'){
     base=null;
     panel.innerHTML='<div id="settings-state" role="status" hidden></div><div id="settings-form"></div>';
@@ -554,6 +621,7 @@ async function handle(a,v,id){
   $('error').hidden=true;
   switch(a){
     case 'close':return close();
+    case 'camera-settings':return modal('camera',id);
     case 'details':return modal('log',id);
     case 'reading-detail':return modal('vision',focusId,Number(v));
     case 'enlarge':return enlargePhoto(current(),v);
@@ -624,6 +692,9 @@ function init(){
   $('history').innerHTML=icon('list')+'<span>Nhật ký</span>';
   $('history').onclick=()=>modal('all');
   $('close').onclick=close;
+  $('drawer').addEventListener('close',()=>{
+    if(!$('drawer').open&&$('camera-form')){$('panel').replaceChildren();footer('');}
+  });
   const viewer=$('photo-viewer');
   $('close-photo').innerHTML=icon('close');
   $('close-photo').onclick=()=>viewer.close();

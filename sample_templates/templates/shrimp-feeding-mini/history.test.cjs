@@ -27,6 +27,35 @@ function setup(){
     setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)});
   return {...nodes,...window.ui,p:window.ui.ponds[0],requests,timers,body};
 }
+test('camera settings are accessible independently of a reading or a live IO',()=>{
+  const u=setup();
+  u.render();
+  assert.match(u.body.innerHTML,/data-do="camera-settings"[^>]+aria-label="Cài đặt camera Ao 01"[^>]*>.*?Camera<\/button><button class="tray-reading"[^>]+disabled/);
+});
+test('camera configuration uses only the selected IO, its SyncID and a trusted Vision URL',async()=>{
+  const calls=[],config={sessions:[{title:'Ao A',sessionId:'IO265A@one'},{title:'Ao B',sessionId:'IO265B@two'}],syncId:'farm 1'};
+  let editor='IO265B',url='https://vision.ioeasy.com/config?apikey=demo%2Bcam%26b';
+  const fetch=async(path,options)=>{
+    calls.push({path,...options});
+    return {ok:true,json:async()=>path==='/api/backends'?{ioid:editor}:{config_url:url}};
+  };
+  const window={ShrimpFeeding:require('./'+script('feeding'))};
+  vm.runInNewContext(source.replace('window.ui={handle','window.ui={savedCameraKey,handle'),{
+    window,fetch,document:{getElementById:()=>({textContent:JSON.stringify(config)})},URLSearchParams,URL
+  });
+  const read=()=>window.ui.savedCameraKey(window.ui.ponds[1],AbortSignal.timeout(1000));
+  assert.equal(await read(),'demo+cam&b');
+  assert.equal(calls.length,2);
+  assert.deepEqual(JSON.parse(calls[0].body),{action:'connect',ioid:'IO265B',sessionId:'IO265B@two'});
+  assert.equal(calls[1].path,'/api/ai-cameras/CAM01/events?ioid=IO265B&syncId=farm+1&name=ket-qua-nha');
+  assert.equal(calls[1].method??'GET','GET');
+  assert.equal(calls[1].cache,'no-store');
+  editor='IO265A';
+  await assert.rejects(read,/không khớp/);
+  assert.equal(calls.length,3);
+  editor='IO265B';url='https://example.org/config?apikey=wrong';
+  await assert.rejects(read,/không hợp lệ/);
+});
 test('card shows the timestamp of the displayed reading once, including after edits',async()=>{
   const u=setup();
   u.render();
